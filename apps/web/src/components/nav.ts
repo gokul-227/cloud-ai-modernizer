@@ -55,3 +55,8 @@ export const NAV: NavGroup[] = [
     ],
   },
 ];
+
+export function searchPages(query: string) {
+  const term = query.trim().toLowerCase();
+  return NAV.flatMap(group => group.items).filter(item => item.href && item.label.toLowerCase().includes(term));
+}

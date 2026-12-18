@@ -24,7 +24,7 @@ export const LANDING_INTEGRATIONS: LandingIntegration[] = [
 
 export const STATUS_HEADING: Record<CatalogueStatus, string> = {
   available: "Available now",
-  needs_platform_setup: "Built — switched on when the operator configures it",
+  needs_platform_setup: "Needs setup and verification",
   planned: "Coming later",
 };
 

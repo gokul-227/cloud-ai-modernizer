@@ -132,7 +132,7 @@ async def mcp(request: Request, ctx: OrgDep, settings: SettingsDep) -> Response:
                 {
                     "protocolVersion": PROTOCOL,
                     "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": "agentic-cloud-factory", "version": "0.2.0"},
+                    "serverInfo": {"name": "cloud-ai-modernizer", "version": "0.2.0"},
                     "instructions": f"Tools for {settings.brand_name}: product reviews and findings.",
                 },
             )

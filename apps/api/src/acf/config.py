@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ACF_", env_file=(".env", "../../.env.dev"), extra="ignore")
 
     environment: Literal["development", "test", "staging", "production"] = "development"
-    brand_name: str = "Agentic Cloud Factory"
+    brand_name: str = "Cloud AI Modernizer"
     public_base_url: str = "http://localhost:3000"
 
     # The API connects with a role that is subject to row-level security.

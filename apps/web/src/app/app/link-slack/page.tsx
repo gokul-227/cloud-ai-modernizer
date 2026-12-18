@@ -36,7 +36,7 @@ function LinkSlack() {
         <p className="rounded-md bg-emerald-50 p-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
           Linked Slack user <code>{done.slack_user_id}</code>{done.workspace ? ` in ${done.workspace}` : ""}. Go back to Slack and try your command again.
         </p>
-        <Link className="text-brand-600 hover:underline" href="/app/integrations/">Manage your Slack link</Link>
+        <Link className="text-link hover:underline" href="/app/integrations/">Manage your Slack link</Link>
       </div>
     );
   }

@@ -118,6 +118,8 @@ export default function GetStarted() {
     }
   }
 
+  if (workspaces.isLoading) return <p role="status">Loading workspaces…</p>;
+  if (workspaces.error) return <ErrorNotice error={workspaces.error} />;
   const problem = step === "source" ? sourceError(draft) : null;
   const locked = done.project;
 
@@ -208,7 +210,7 @@ export default function GetStarted() {
                     rows={8}
                     value={source.requirements}
                     onChange={(e) => setSource({ ...source, requirements: e.target.value })}
-                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900"
+                    className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-brand-500 dark:border-slate-700 dark:bg-panel"
                   />
                 </Field>
               )}
@@ -220,10 +222,10 @@ export default function GetStarted() {
               {source.kind === "github" &&
                 (githubs.isLoading ? (
                   <p className="text-sm text-slate-500">Checking GitHub connection…</p>
-                ) : !githubs.data?.length ? (
+                ) : githubs.error ? <ErrorNotice error={githubs.error} /> : !githubs.data?.length ? (
                   <p className="text-sm text-slate-600 dark:text-slate-400">
                     GitHub is not connected yet. Connect it in the{" "}
-                    <Link className="text-brand-600 hover:underline" href="/app/integrations/">Integrations hub</Link>, or choose another option.
+                    <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link>, or choose another option.
                   </p>
                 ) : (
                   <>
@@ -305,7 +307,7 @@ export default function GetStarted() {
         </form>
       </Card>
       <p className="mt-4 text-center text-xs text-slate-500">
-        Prefer to set things up yourself? <Link href="/app/projects/" className="text-brand-600 hover:underline">Go to projects</Link>
+        Prefer to set things up yourself? <Link href="/app/projects/" className="text-link hover:underline">Go to projects</Link>
       </p>
     </div>
   );

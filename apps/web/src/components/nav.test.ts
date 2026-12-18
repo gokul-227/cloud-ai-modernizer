@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAV } from "./nav";
+import { NAV, searchPages } from "./nav";
 
 describe("navigation model", () => {
   const items = NAV.flatMap((g) => g.items);
@@ -9,4 +9,10 @@ describe("navigation model", () => {
   it("every item is either a working link or labelled with its delivery phase", () => {
     for (const it of items) expect(Boolean(it.href) !== Boolean(it.phase)).toBe(true);
   });
+});
+
+it("finds working pages on mobile and excludes unavailable tools", () => {
+  expect(searchPages("  AUDIT ")).toEqual([{ label: "Audit log", href: "/app/audit/" }]);
+  expect(searchPages("billing")).toEqual([]);
+  expect(searchPages("")).toHaveLength(NAV.flatMap(group => group.items).filter(item => item.href).length);
 });

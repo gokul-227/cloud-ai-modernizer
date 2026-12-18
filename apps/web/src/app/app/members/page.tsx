@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate } from "@/components/ui";
+import { RoleForm } from "@/components/RoleForm";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate } from "@/components/ui";
 import { api, type Invitation, type Member, type Page, type Role } from "@/lib/api";
 import { useMe } from "@/lib/hooks";
 
@@ -37,11 +38,11 @@ export default function Members() {
   return (
     <>
       <PageHeader title="Members & roles" description="Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Members" className="lg:col-span-2">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title="Members" className="xl:col-span-2">
           {members.isLoading ? (
             <Loading />
-          ) : (
+          ) : members.error ? null : !members.data?.length ? <Empty title="No members" /> : (
             <Table head={["Member", "Role", "Joined", ""]}>
               {members.data?.map((m) => (
                 <tr key={m.user_id}>
@@ -54,7 +55,7 @@ export default function Members() {
                       aria-label={`Role for ${m.email}`}
                       value={m.role_key}
                       onChange={(e) => changeRole.mutate({ user_id: m.user_id, role_key: e.target.value })}
-                      className="py-1"
+                      className="min-w-44 py-1"
                     >
                       {roles.data?.map((r) => (
                         <option key={r.key} value={r.key}>
@@ -112,7 +113,7 @@ export default function Members() {
             )}
           </Card>
           <Card title="Pending invitations">
-            {invites.data?.items.filter((i) => !i.accepted_at && !i.revoked_at).length ? (
+            {invites.isLoading ? <Loading /> : invites.error ? null : invites.data?.items.filter((i) => !i.accepted_at && !i.revoked_at).length ? (
               <ul className="space-y-2 text-sm">
                 {invites.data.items
                   .filter((i) => !i.accepted_at && !i.revoked_at)
@@ -135,6 +136,7 @@ export default function Members() {
         </div>
       </div>
       <Card title="Roles" className="mt-6">
+        {roles.isLoading ? <Loading /> : roles.error ? <ErrorNotice error={roles.error} /> : !roles.data?.length ? <Empty title="No roles" /> : (
         <Table head={["Role", "Type", "Permissions"]}>
           {roles.data?.map((r) => (
             <tr key={r.key}>
@@ -142,11 +144,13 @@ export default function Members() {
               <Td>
                 <Badge tone={r.builtin ? "slate" : "brand"}>{r.builtin ? "built-in" : "custom"}</Badge>
               </Td>
-              <Td className="font-mono text-[11px] text-slate-500">{r.permissions.join(", ")}</Td>
+              <Td className="font-mono text-xs text-slate-500">{r.permissions.join(", ")}</Td>
             </tr>
           ))}
         </Table>
+        )}
       </Card>
+      <RoleForm />
     </>
   );
 }

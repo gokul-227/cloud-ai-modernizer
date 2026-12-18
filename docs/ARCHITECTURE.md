@@ -1,4 +1,4 @@
-# Architecture — Agentic Cloud Factory
+# Architecture — Cloud AI Modernizer
 
 Status: Phase 0 proposal, 2026-12-05. Decisions marked **[D-n]** are in `DECISIONS.md`; those marked *open* need the owner before Phase 1.
 

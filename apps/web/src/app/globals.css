@@ -3,24 +3,60 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-500: #3b6ef6;
-  --color-brand-600: #2753e0;
-  --color-brand-700: #1f42b5;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-sm: 15px;
+  --text-xs: 13px;
+  --color-brand-50: #ebf5ff;
+  --color-brand-100: #c9e3ff;
+  --color-brand-500: #0866ff;
+  --color-brand-600: #0866ff;
+  --color-brand-700: #064ebf;
+  --color-slate-50: #f0f2f5;
+  --color-slate-100: #e4e6eb;
+  --color-slate-200: #dadde1;
+  --color-slate-400: #b0b3b8;
+  --color-slate-500: #65686c;
+  --color-slate-600: #505357;
+  --color-slate-800: #383a3c;
+  --color-slate-900: #080809;
+  --color-slate-950: #1c1c1d;
+  --color-panel: white;
+  --color-link: var(--color-brand-700);
+  --shadow-card: 0 1px 2px rgba(0,0,0,.1);
 }
-
-:root {
-  color-scheme: light;
-}
+:root { color-scheme: light; }
 .dark {
   color-scheme: dark;
+  --color-panel: #252728;
+  --color-link: #90bfff;
+  --color-slate-500: #b0b3b8;
 }
-body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+@layer base {
+  body {
+    @apply bg-slate-50 text-sm text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    overflow-wrap: anywhere;
+  }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-link; }
+  button, select, summary { cursor: pointer; }
+  button, select, input:not([type=checkbox]), summary, a { min-height: 24px; }
+  a { display: inline-block; }
+  input, select, textarea, img, svg, pre { max-width: 100%; }
+  pre { overflow: auto; }
+  :where(div, section, article, form, li, main, fieldset) { min-width: 0; }
+  html { scroll-padding-block: 4rem 5rem; }
+  dialog { @apply m-auto w-full max-w-md rounded-lg bg-panel p-4 text-inherit shadow-card; }
+  dialog::backdrop { background: rgb(0 0 0 / 40%); }
+  @media (width < 640px) {
+    dialog { margin-bottom: 0; max-width: none; border-radius: 12px 12px 0 0; padding-bottom: max(1rem,env(safe-area-inset-bottom)); }
+    button, select, input:not([type=checkbox]), summary { min-height: 44px; }
+  }
 }
-:focus-visible {
-  @apply outline-2 outline-offset-2 outline-brand-500;
+@utility panel {
+  @apply rounded-lg bg-panel shadow-card;
+}
+@utility action {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
+}
+@utility round-control {
+  @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 hover:brightness-95 sm:size-10 dark:bg-slate-800;
 }

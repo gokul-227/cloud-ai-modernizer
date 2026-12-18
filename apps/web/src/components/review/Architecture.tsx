@@ -45,7 +45,7 @@ function SideList({ title, hint, items }: { title: string; hint: string; items: 
           <li key={`${it.name}-${i}`}>
             <span className="font-medium">{it.name}</span>
             {it.meta && <span className="text-slate-600 dark:text-slate-400"> · {it.meta}</span>}
-            {!!it.evidence.length && <span className="ml-1 font-mono text-[11px] text-slate-500">{paths(it.evidence)}</span>}
+            {!!it.evidence.length && <span className="ml-1 font-mono text-xs text-slate-500">{paths(it.evidence)}</span>}
           </li>
         ))}
       </ul>
@@ -119,7 +119,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                         </span>
                       )}
                     </td>
-                    <td className="py-1 pr-3 font-mono text-[11px] text-slate-500">{paths(n.evidence)}</td>
+                    <td className="py-1 pr-3 font-mono text-xs text-slate-500">{paths(n.evidence)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -153,7 +153,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
       ) : target ? (
         <div className="space-y-4">
           {target.platform && (
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-panel">
               <span className="font-semibold">Compute platform: </span>
               {target.platform}
               {view.platformReason && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{view.platformReason}</p>}
@@ -183,7 +183,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                       {r.name}
                       <div className="mt-0.5"><KindBadge kind={r.kind} /></div>
                     </td>
-                    <td className="py-1 pr-3">{r.current ?? <span className="text-slate-400">new</span>}</td>
+                    <td className="py-1 pr-3">{r.current ?? <span className="text-slate-500">new</span>}</td>
                     <td className="py-1 pr-3">
                       {svc.existing && <Badge tone="green">Existing resource</Badge>} {svc.service}
                       {r.note && <div className="mt-0.5 text-slate-500">{r.note}</div>}
@@ -193,10 +193,10 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                       {view.aiStrategies[r.component] ? (
                         STRATEGY_LABEL[view.aiStrategies[r.component]] ?? view.aiStrategies[r.component]
                       ) : (
-                        <span className="text-slate-400">{narrativePending ? "pending" : "—"}</span>
+                        <span className="text-slate-500">{narrativePending ? "pending" : "—"}</span>
                       )}
                     </td>
-                    <td className="py-1 pr-3 font-mono text-[11px] text-slate-500">{r.evidence.join(", ")}</td>
+                    <td className="py-1 pr-3 font-mono text-xs text-slate-500">{r.evidence.join(", ")}</td>
                   </tr>
                   );
                 })}

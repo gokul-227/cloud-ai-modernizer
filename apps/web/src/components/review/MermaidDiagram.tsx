@@ -32,8 +32,8 @@ export function MermaidDiagram({ chart, label }: { chart: string; label: string 
   if (error)
     return (
       <div>
-        <p className="mb-2 text-xs text-amber-600">Diagram could not be rendered ({error}). Mermaid source:</p>
-        <pre className="overflow-x-auto rounded bg-slate-50 p-2 text-xs dark:bg-slate-900">{chart}</pre>
+        <p className="mb-2 text-xs text-amber-800 dark:text-amber-300">Diagram could not be rendered ({error}). Mermaid source:</p>
+        <pre className="overflow-x-auto rounded bg-slate-50 p-2 text-xs dark:bg-panel">{chart}</pre>
       </div>
     );
   return (

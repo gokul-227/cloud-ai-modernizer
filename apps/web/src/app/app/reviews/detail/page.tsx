@@ -34,7 +34,7 @@ import { anyRetryPending, findingMeta, groupFindings, SEV_TONE, countsSummary } 
 
 
 function scoreColor(v: number) {
-  return v >= 80 ? "text-emerald-600" : v >= 50 ? "text-amber-600" : "text-red-600";
+  return v >= 80 ? "text-emerald-700 dark:text-emerald-300" : v >= 50 ? "text-amber-800 dark:text-amber-300" : "text-red-700 dark:text-red-300";
 }
 
 function FindingCard({
@@ -90,7 +90,7 @@ function FindingCard({
                 {meta.aiContext.map((c, i) => (
                   <li key={i}>
                     <span className="font-medium">{c.title}</span>
-                    {!c.verified && <span className="text-amber-600"> (location not verified)</span>}: {c.text}
+                    {!c.verified && <span className="text-amber-800 dark:text-amber-300"> (location not verified)</span>}: {c.text}
                   </li>
                 ))}
               </ul>
@@ -135,7 +135,7 @@ function FindingCard({
                   <summary className="cursor-pointer text-sm font-medium">{meta.advisories.length} advisor{meta.advisories.length === 1 ? "y" : "ies"}</summary>
                   <ul className="mt-1 flex flex-wrap gap-2 pl-4 font-mono text-xs">
                     {meta.advisories.map((a) => (
-                      <li key={a.id}>{a.url ? <a className="text-brand-600 hover:underline" href={a.url} target="_blank" rel="noreferrer">{a.id}</a> : a.id}</li>
+                      <li key={a.id}>{a.url ? <a className="text-link hover:underline" href={a.url} target="_blank" rel="noreferrer">{a.id}</a> : a.id}</li>
                     ))}
                   </ul>
                 </details>
@@ -148,11 +148,11 @@ function FindingCard({
             {f.effort && <span className="ml-2 text-xs text-slate-500">Effort {f.effort}</span>}
           </p>}
           {!grouped && f.evidence.some((e) => e.path || e.url || e.source) && (
-            <ul className="space-y-1 rounded bg-slate-50 p-2 font-mono text-xs dark:bg-slate-900">
+            <ul className="space-y-1 rounded bg-slate-50 p-2 font-mono text-xs dark:bg-panel">
               {f.evidence.map((e, i) =>
                 e.url ? (
                   <li key={i}>
-                    <a className="text-brand-600 hover:underline" href={e.url} target="_blank" rel="noreferrer">{e.id}</a>
+                    <a className="text-link hover:underline" href={e.url} target="_blank" rel="noreferrer">{e.id}</a>
                   </li>
                 ) : e.path || e.source ? (
                   <li key={i}>
@@ -235,11 +235,11 @@ function Report() {
       <PageHeader
         title={`Product review${project.data ? ` — ${project.data.name}` : ""}`}
         description={`Started ${fmtDate(r.created_at)} · stage: ${r.product_stage} · cloud: ${r.target_cloud ?? "undecided"}`}
-        actions={project.data && <Link className="text-sm text-brand-600 hover:underline" href={`/app/projects/detail/?id=${r.project_id}`}>Back to project</Link>}
+        actions={project.data && <Link className="text-sm text-link hover:underline" href={`/app/projects/detail/?id=${r.project_id}`}>Back to project</Link>}
       />
       {pr && (
         <p className="mb-4 text-sm">
-          <a className="text-brand-600 hover:underline" href={pr.url} target="_blank" rel="noreferrer">
+          <a className="text-link hover:underline" href={pr.url} target="_blank" rel="noreferrer">
             Pull request #{pr.number} in {pr.repository}
           </a>
           {pr.title && <span className="text-slate-500"> — {pr.title}</span>}
@@ -251,17 +251,17 @@ function Report() {
           <div className="flex items-center gap-3">
             <Badge tone={statusTone(r.status)}>{r.status}</Badge>
             {r.stage && <span className="text-sm">{r.stage}…</span>}
-            {r.error && <span className="text-sm text-red-600">{r.error}</span>}
+            {r.error && <span className="text-sm text-red-700 dark:text-red-300">{r.error}</span>}
           </div>
         </Card>
       )}
       {done && (
         <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 xl:grid-cols-3">
             <Card title="Overall health">
-              <div className={clsx("text-5xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>
+              <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>
                 {r.overall_score != null ? Math.round(r.overall_score) : "—"}
-                <span className="text-lg text-slate-400">/100</span>
+                <span className="text-lg text-slate-500">/100</span>
               </div>
               <p className="mt-2 text-xs text-slate-500">
                 Average of the areas analysed. Each area starts at 100 and loses points per finding by severity.
@@ -280,7 +280,7 @@ function Report() {
                 <p className="mt-2 text-xs text-slate-500">Not in the counts above: {countsSummary(r.finding_counts).extras.join(", ")}.</p>
               )}
             </Card>
-            <Card title="Summary" className="lg:col-span-2">
+            <Card title="Summary" className="xl:col-span-2">
               {r.summary ? <p className="text-sm leading-6">{r.summary}</p> : <p className="text-sm text-slate-500">No AI summary for this review.</p>}
               <dl className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 sm:grid-cols-4">
                 <div><dt>Files analysed</dt><dd className="font-semibold">{r.coverage.files_analysed ?? 0}</dd></div>
@@ -293,25 +293,26 @@ function Report() {
                   Cloud options are being generated, check back in a few minutes.
                 </p>
               )}
-              {r.coverage.ai?.partial && !cloudOptionsPending(r) && <p className="mt-2 text-xs text-amber-600">AI analysis partial: {r.coverage.ai.partial_reason}</p>}
-              {!r.coverage.ai?.used && r.coverage.ai?.reason && <p className="mt-2 text-xs text-amber-600">AI analysis unavailable: {r.coverage.ai.reason}</p>}
-              {r.coverage.dependencies?.error && <p className="mt-1 text-xs text-amber-600">{r.coverage.dependencies.error}</p>}
+              {r.coverage.ai?.partial && !cloudOptionsPending(r) && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis partial: {r.coverage.ai.partial_reason}</p>}
+              {!r.coverage.ai?.used && r.coverage.ai?.reason && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis unavailable: {r.coverage.ai.reason}</p>}
+              {r.coverage.dependencies?.error && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{r.coverage.dependencies.error}</p>}
             </Card>
           </div>
 
           <Card title="Scores by area">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-9">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
               {areas.map((a) => {
                 const v = r.scores[a];
                 return (
                   <button
                     key={a}
                     onClick={() => setArea(area === a ? "all" : a)}
-                    className={clsx("rounded-md border p-3 text-left", area === a ? "border-brand-600" : "border-slate-200 dark:border-slate-800")}
+                    aria-pressed={area === a}
+                    className={clsx("rounded-md p-3 text-left", area === a ? "bg-brand-50 text-link dark:bg-brand-700/20" : "bg-slate-50 dark:bg-slate-800")}
                   >
                     <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
-                    <div className={clsx("text-2xl font-semibold", v != null ? scoreColor(v) : "text-slate-400")}>{v ?? "—"}</div>
-                    {v == null && <div className="text-[10px] text-slate-400">not analysed</div>}
+                    <div className={clsx("text-2xl font-semibold", v != null ? scoreColor(v) : "text-slate-500")}>{v ?? "—"}</div>
+                    {v == null && <div className="text-xs text-slate-500">not analysed</div>}
                   </button>
                 );
               })}
@@ -360,7 +361,7 @@ function Report() {
           <Card
             title={`Findings (${shown.length})`}
             actions={
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Select value={area} onChange={(e) => setArea(e.target.value as Area | "all")} aria-label="Area">
                   <option value="all">All areas</option>
                   {areas.map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
@@ -375,7 +376,7 @@ function Report() {
               </div>
             }
           >
-            {findings.isLoading ? <Loading /> : !shown.length ? <Empty title="No findings match" /> : (
+            {findings.isLoading ? <Loading /> : findings.error ? null : !shown.length ? <Empty title="No findings match" /> : (
               <ul className="space-y-2">{groupFindings(shown).map(({ finding: f, children }) => (
                 <FindingCard
                   key={f.id}
@@ -388,6 +389,7 @@ function Report() {
               ))}</ul>
             )}
             <ErrorNotice error={findings.error} />
+            <ErrorNotice error={integrations.error ?? tickets.error} />
           </Card>
         </div>
       )}

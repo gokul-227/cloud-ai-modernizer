@@ -15,15 +15,15 @@ export default function Reviews() {
     <>
       <PageHeader title="Product reviews" description="End-to-end reviews of requirements, architecture, cloud, code, security, performance and cost. Start one from a project." />
       <Card>
-        {reviews.isLoading ? <Loading /> : !reviews.data?.items.length ? (
+        {reviews.isLoading ? <Loading /> : reviews.error ? null : !reviews.data?.items.length ? (
           <Empty title="No reviews yet">
-            Open a <Link className="text-brand-600 hover:underline" href="/app/projects/">project</Link>, add requirements or code, and start a review.
+            Open a <Link className="text-link hover:underline" href="/app/projects/">project</Link>, add requirements or code, and start a review.
           </Empty>
         ) : (
           <Table head={["Project", "Started", "Stage", "Score", "Findings", "Status"]}>
             {reviews.data.items.map((r) => (
               <tr key={r.id}>
-                <Td><Link className="text-brand-600 hover:underline" href={`/app/reviews/detail/?id=${r.id}`}>{name(r.project_id)}</Link></Td>
+                <Td><Link className="text-link hover:underline" href={`/app/reviews/detail/?id=${r.id}`}>{name(r.project_id)}</Link></Td>
                 <Td className="text-slate-500">{fmtDate(r.created_at)}</Td>
                 <Td>{r.product_stage}</Td>
                 <Td className="font-semibold">{r.overall_score != null ? Math.round(r.overall_score) : "—"}</Td>
@@ -39,7 +39,7 @@ export default function Reviews() {
             ))}
           </Table>
         )}
-        <ErrorNotice error={reviews.error} />
+        <ErrorNotice error={reviews.error ?? projects.error} />
       </Card>
     </>
   );

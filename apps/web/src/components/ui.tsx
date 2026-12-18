@@ -17,10 +17,10 @@ export function Button({
       {...props}
       disabled={props.disabled || loading}
       className={clsx(
-        "inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "action shrink-0 whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50",
         variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700",
         variant === "secondary" &&
-          "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800",
+          "bg-slate-100 hover:brightness-95 dark:bg-slate-800",
         variant === "danger" && "bg-red-600 text-white hover:bg-red-700",
         variant === "ghost" && "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
         className,
@@ -43,7 +43,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const inputCls =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 dark:border-slate-700 dark:bg-slate-900";
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-500 focus:border-brand-500 dark:border-slate-700 dark:bg-panel";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={clsx(inputCls, props.className)} />;
@@ -55,14 +55,14 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 export function Card({ title, actions, children, className }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={clsx("rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900", className)}>
+    <section className={clsx("panel", className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
-          {title && <h2 className="text-sm font-semibold">{title}</h2>}
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
+          {title && <h2 className="text-[17px] font-semibold">{title}</h2>}
           {actions}
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-4">{children}</div>
     </section>
   );
 }
@@ -86,9 +86,9 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{description}</p>}
       </div>
       {actions}
@@ -118,7 +118,7 @@ export function ErrorNotice({ error }: { error: unknown }) {
   const e = error instanceof ApiError ? error : null;
   const message =
     e?.status === 403
-      ? `You don't have permission for this (${(e.body?.permission as string) ?? "missing permission"}).`
+      ? `Access denied. ${typeof e.body?.permission === "string" ? `You need the ${e.body.permission} permission.` : "Ask your organization owner for access."}`
       : e?.detail || e?.title || (error instanceof Error ? error.message : "Something went wrong");
   return (
     <div role="alert" className="flex gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
@@ -134,7 +134,7 @@ export function ErrorNotice({ error }: { error: unknown }) {
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <table className="w-full text-left text-sm [overflow-wrap:normal]">
         <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800">
           <tr>
             {head.map((h) => (

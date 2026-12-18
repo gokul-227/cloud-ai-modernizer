@@ -1,4 +1,4 @@
-# Agentic Cloud Factory
+# Cloud AI Modernizer
 
 Product and cloud-modernization review platform. It reads a customer's requirements, code and configuration (never executing them), reviews the product across nine areas, extracts the current architecture and proposes target architectures on AWS, Azure and Google Cloud. Results flow into Jira/Linear tickets, GitHub pull-request comments, Slack and MCP-capable AI assistants. Scanning live cloud accounts is a secondary capability.
 

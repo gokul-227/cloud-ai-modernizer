@@ -44,12 +44,12 @@ export default function Projects() {
   return (
     <>
       <PageHeader title="Projects" description="A project is one application or system you want to understand, modernize or migrate." />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         <Card
           title="Projects"
-          className="lg:col-span-2"
+          className="xl:col-span-2"
           actions={
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Input aria-label="Search projects" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="w-36 py-1" />
               <Select aria-label="Filter by workspace" value={filter} onChange={(e) => setFilter(e.target.value)} className="w-40 py-1">
                 <option value="">All workspaces</option>
@@ -71,7 +71,7 @@ export default function Projects() {
               {projects.data.items.map((p) => (
                 <tr key={p.id}>
                   <Td>
-                    <Link href={`/app/projects/detail/?id=${p.id}`} className="font-medium text-brand-600 hover:underline">
+                    <Link href={`/app/projects/detail/?id=${p.id}`} className="font-medium text-link hover:underline">
                       {p.name}
                     </Link>
                     {p.description && <p className="text-xs text-slate-500">{p.description}</p>}
@@ -86,9 +86,9 @@ export default function Projects() {
           )}
         </Card>
         <Card title="New project">
-          {workspaces.data?.items.length === 0 ? (
+          {workspaces.isLoading ? <Loading /> : workspaces.error ? <ErrorNotice error={workspaces.error} /> : workspaces.data?.items.length === 0 ? (
             <Empty title="Create a workspace first">
-              <Link href="/app/workspaces/" className="text-brand-600 hover:underline">
+              <Link href="/app/workspaces/" className="text-link hover:underline">
                 Go to workspaces
               </Link>
             </Empty>

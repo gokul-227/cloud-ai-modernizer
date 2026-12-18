@@ -52,7 +52,7 @@ export function GitHubLinkCard({ project }: { project: Project }) {
       {current && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
           <span>Linked to</span>
-          <a className="font-mono text-brand-600 hover:underline" href={`https://github.com/${current.repository}`} target="_blank" rel="noreferrer">
+          <a className="font-mono text-link hover:underline" href={`https://github.com/${current.repository}`} target="_blank" rel="noreferrer">
             {current.repository}
           </a>
           <Badge tone={current.review_prs ? "green" : "slate"}>{current.review_prs ? "PR reviews on" : "PR reviews off"}</Badge>
@@ -63,10 +63,10 @@ export function GitHubLinkCard({ project }: { project: Project }) {
       )}
       {integrations.isLoading ? (
         <Loading />
-      ) : !github.length ? (
+      ) : integrations.error ? null : !github.length ? (
         <p className="text-sm text-slate-500">
           No GitHub connection yet.{" "}
-          <Link className="text-brand-600 hover:underline" href="/app/integrations/">
+          <Link className="text-link hover:underline" href="/app/integrations/">
             Connect GitHub
           </Link>{" "}
           to link a repository.

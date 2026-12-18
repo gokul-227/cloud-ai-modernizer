@@ -31,7 +31,7 @@ function OptionBody({ o }: { o: CloudOption }) {
         <div className="grid gap-3 md:grid-cols-2">
           {o.components.map((c, i) => (
             <div key={`${c.name}-${i}`} className="rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800">
-              <div className="font-medium">{c.name} <span className="text-brand-600">· {c.service}</span></div>
+              <div className="font-medium">{c.name} <span className="text-link">· {c.service}</span></div>
               <div className="text-slate-600 dark:text-slate-400">{c.why}</div>
             </div>
           ))}
@@ -135,7 +135,7 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
         </>
       ) : (
         <>
-          <p className="mb-3 text-sm text-amber-600">
+          <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
             AI cloud proposals are not available for this review{aiReason ? `: ${aiReason}` : "."} The ranking and service mapping below are computed without AI.
           </p>
           {copy && (
@@ -153,7 +153,7 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
             <thead className="text-slate-500">
               <tr>
                 <th className="py-1 pr-3">Capability</th>
-                {CLOUD_KEYS.map((k) => <th key={k} className={clsx("py-1 pr-3", k === tab && hasOptions && "text-brand-600")}>{CLOUD_NAME[k]}</th>)}
+                {CLOUD_KEYS.map((k) => <th key={k} className={clsx("py-1 pr-3", k === tab && hasOptions && "text-link")}>{CLOUD_NAME[k]}</th>)}
               </tr>
             </thead>
             <tbody>

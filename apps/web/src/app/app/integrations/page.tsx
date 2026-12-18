@@ -27,7 +27,7 @@ const STATUS = {
 function McpSetup() {
   const [copied, setCopied] = useState(false);
   const snippet = JSON.stringify(
-    { mcpServers: { "agentic-cloud-factory": { type: "http", url: `${API_URL}/mcp`, headers: { Authorization: "Bearer <your API key>" } } } },
+    { mcpServers: { "cloud-ai-modernizer": { type: "http", url: `${API_URL}/mcp`, headers: { Authorization: "Bearer <your API key>" } } } },
     null,
     2,
   );
@@ -35,7 +35,7 @@ function McpSetup() {
     <Card title="Connect your AI agent (MCP)">
       <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
         Claude, Cursor, VS Code and other MCP clients can list projects, start reviews and work through findings. Create an{" "}
-        <Link className="text-brand-600 hover:underline" href="/app/api-keys/">API key</Link> (its role limits what the agent can do), then add:
+        <Link className="text-link hover:underline" href="/app/api-keys/">API key</Link> (its role limits what the agent can do), then add:
       </p>
       <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{snippet}</pre>
       <Button
@@ -58,7 +58,7 @@ function MySlackLink() {
   });
   return (
     <Card title="Your Slack link">
-      {links.isLoading ? <Loading /> : !links.data?.length ? (
+      {links.isLoading ? <Loading /> : links.error ? null : !links.data?.length ? (
         <p className="text-sm text-slate-500">
           Not linked. Message the Slack bot (say <code>link</code>) to get a one-time link; the bot only runs commands for linked users.
         </p>
@@ -119,7 +119,7 @@ export default function IntegrationsHub() {
         {params?.get("error") && <p className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">Connection failed: {params.get("error")?.replaceAll("_", " ")}.</p>}
         <ErrorNotice error={connectGithub.error ?? connectSlack.error ?? connectTracker.error} />
         <Card title="Connected">
-          {installed.isLoading ? <Loading /> : !installed.data?.length ? (
+          {installed.isLoading ? <Loading /> : installed.error ? null : !installed.data?.length ? (
             <p className="text-sm text-slate-500">
               Nothing connected yet. Uploads and public repositories need no connection: add them on a project.
             </p>
@@ -156,7 +156,7 @@ export default function IntegrationsHub() {
 
         <McpSetup />
 
-        {catalogue.isLoading ? <Loading /> : (
+        {catalogue.isLoading ? <Loading /> : catalogue.error ? null : !catalogue.data?.length ? <p>No integrations available</p> : (
           CATEGORIES.map(({ key, label, icon: Icon }) => {
             const items = catalogue.data?.filter((c) => c.category === key) ?? [];
             if (!items.length) return null;
@@ -167,7 +167,7 @@ export default function IntegrationsHub() {
                 </h2>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                   {items.map((c) => (
-                    <div key={c.key} className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                    <div key={c.key} className="panel p-4">
                       <div className="mb-2 flex items-center justify-between">
                         <span className="font-medium">{c.name}</span>
                         <span className="flex gap-1">
@@ -197,7 +197,7 @@ export default function IntegrationsHub() {
                         <CloudConnect provider={c.key as CloudProvider} />
                       )}
                       {c.key === "upload" || c.key === "public_git" ? (
-                        <Link className="mt-3 inline-block text-sm text-brand-600 hover:underline" href="/app/projects/">Add on a project →</Link>
+                        <Link className="mt-3 inline-block text-sm text-link hover:underline" href="/app/projects/">Add on a project →</Link>
                       ) : null}
                     </div>
                   ))}

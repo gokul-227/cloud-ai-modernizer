@@ -82,7 +82,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
               type="button"
               onClick={() => setCloud(c)}
               aria-pressed={cloud === c}
-              className={clsx("rounded-md border px-2 py-0.5 text-xs", cloud === c ? "border-brand-600 text-brand-600" : "border-slate-200 dark:border-slate-800")}
+              className={clsx("rounded-md border px-2 py-0.5 text-xs", cloud === c ? "border-brand-600 text-link" : "border-slate-200 dark:border-slate-800")}
             >
               {CLOUD_NAME[c]}
             </button>
@@ -108,7 +108,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
           <ul className="space-y-2 text-sm">
             {pricing.map((p, i) => (
               <li key={i}>
-                <span className="font-medium">{p.name}</span> <span className="text-brand-600">· {p.service}</span>
+                <span className="font-medium">{p.name}</span> <span className="text-link">· {p.service}</span>
                 <div className="text-slate-600 dark:text-slate-400">{p.pricing}</div>
               </li>
             ))}

@@ -1,10 +1,13 @@
 "use client";
 
+import { chooseOrganization } from "@/lib/organization";
+
 import { useQueryClient } from "@tanstack/react-query";
+import { Brand } from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
-import { api, session, type Org, type Workspace } from "@/lib/api";
+import { api, type Org, type Workspace } from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/hooks";
 
 export default function Onboarding() {
@@ -22,10 +25,9 @@ export default function Onboarding() {
     setError(null);
     try {
       const org = await api<Org>("/api/v1/organizations", { body: { name: orgName }, org: false, idempotencyKey: keys.org });
-      session.setOrg(org.id);
+      chooseOrganization(qc, org.id);
       const slug = wsName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").padEnd(3, "0").slice(0, 63);
       await api<Workspace>("/api/v1/workspaces", { body: { name: wsName, slug }, idempotencyKey: keys.ws });
-      qc.removeQueries({ queryKey: ["me"] }); // drop stale membership list before navigating
       router.replace("/app/get-started/");
     } catch (err) {
       setError(err);
@@ -35,10 +37,11 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-20">
-      <h1 className="text-xl font-semibold">Set up your organization</h1>
+    <div className="mx-auto max-w-lg px-4 py-12">
+      <div className="mb-5"><Brand /></div>
+      <h1 className="text-2xl font-bold">Set up your organization</h1>
       <p className="mt-1 text-sm text-slate-500">You become its owner. You can invite your team afterwards.</p>
-      <form onSubmit={submit} className="mt-6 space-y-4 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <form onSubmit={submit} className="mt-6 space-y-4 panel p-6">
         <Field label="Organization name">
           <Input required minLength={2} value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Acme Ltd" />
         </Field>

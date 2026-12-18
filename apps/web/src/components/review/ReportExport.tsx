@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Select, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Loading, Select, fmtDate } from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   EXPORT_FORMATS,
@@ -79,6 +79,9 @@ export function ReportExport({ reviewId }: { reviewId: string }) {
             <span className="w-full text-xs text-slate-500">Anyone with this link can view the report until it expires or is revoked. It is shown only once.</span>
           </div>
         )}
+        {shares.isLoading && <Loading label="Loading links" />}
+        <ErrorNotice error={shares.error} />
+        {shares.data?.length === 0 && <p>No shared links yet</p>}
         {shares.data && shares.data.length > 0 && (
           <ul className="space-y-1" aria-label="Share links">
             {shares.data.map((s) => {

@@ -30,13 +30,13 @@ export default function ApiKeys() {
         title="API keys"
         description="Keys authenticate automation against the REST API. Each key belongs to this organization and acts with the role you choose."
         actions={
-          <a className="text-sm text-brand-600 hover:underline" href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer">
+          <a className="text-sm text-link hover:underline" href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer">
             API reference
           </a>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Keys" className="lg:col-span-2">
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title="Keys" className="xl:col-span-2">
           {keys.isLoading ? (
             <Loading />
           ) : keys.error ? (
@@ -88,7 +88,9 @@ export default function ApiKeys() {
             <Field label="Expires after (days)">
               <Input type="number" min={1} max={365} value={form.expires_in_days} onChange={(e) => setForm({ ...form, expires_in_days: Number(e.target.value) })} />
             </Field>
-            <ErrorNotice error={create.error} />
+            {roles.isLoading && <Loading label="Loading roles" />}
+            {roles.data?.length === 0 && <Empty title="No roles available" />}
+            <ErrorNotice error={roles.error ?? create.error} />
             <Button type="submit" loading={create.isPending}>
               Create key
             </Button>

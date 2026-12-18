@@ -38,7 +38,7 @@ async def test_mcp_end_to_end(client, make_user):
     )
     key = await api_key(client, u)
     init = await rpc(client, key, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}})
-    assert init["result"]["serverInfo"]["name"] == "agentic-cloud-factory"
+    assert init["result"]["serverInfo"]["name"] == "cloud-ai-modernizer"
     note = await client.post(
         "/mcp",
         json={"jsonrpc": "2.0", "method": "notifications/initialized"},

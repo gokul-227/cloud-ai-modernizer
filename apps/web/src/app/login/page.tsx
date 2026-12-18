@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes } from "lucide-react";
+import { Brand } from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
@@ -41,14 +41,15 @@ export default function Login() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2 font-semibold">
-          <Boxes className="size-5 text-brand-600" aria-hidden /> Sign in
+          <Brand />
         </div>
         {mode === "dev" || demo ? (
-          <form onSubmit={submit} className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <form onSubmit={submit} className="space-y-4 panel p-6">
+            <h1 className="text-2xl font-bold">Sign in</h1>
             <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
               {demo
-                ? "Demo environment. Enter the demo passcode you were given; data here may be reset at any time."
-                : "Development sign-in. Production uses single sign-on through the identity provider."}
+                ? "Demo environment. Enter the demo passcode you were given. Demo data may be reset."
+                : "Development sign-in. Use your work email."}
             </p>
             <Field label="Work email">
               <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -67,7 +68,7 @@ export default function Login() {
             </Button>
           </form>
         ) : (
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="panel p-6 text-sm">
             Single sign-on is not configured for this deployment yet.
           </div>
         )}

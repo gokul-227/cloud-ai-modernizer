@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate } from "@/components/ui";
 import { ProjectCloud } from "@/components/cloud/ProjectCloud";
 import { ProductReview } from "@/components/review/ProductReview";
 import { GitHubLinkCard } from "@/components/GitHubLinkCard";
@@ -56,16 +56,16 @@ function Detail() {
         <ProjectCloud projectId={id} />
       </div>
       <ProductReview projectId={id} />
-      <h2 className="mt-10 mb-3 text-lg font-semibold">Integrations</h2>
+      <h2 className="mt-6 mb-3 text-lg font-semibold">Integrations</h2>
       <div className="grid gap-6 lg:grid-cols-2">
         <GitHubLinkCard project={p} />
       </div>
-      <h2 className="mt-10 mb-3 text-lg font-semibold">Environments</h2>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card title="Environments" className="lg:col-span-2">
+      <h2 className="mt-6 mb-3 text-lg font-semibold">Environments</h2>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Card title="Environments" className="xl:col-span-2">
           {envs.isLoading ? (
             <Loading />
-          ) : (
+          ) : envs.error ? null : !envs.data?.length ? <Empty title="No environments yet" /> : (
             <Table head={["Key", "Name", "Tier", "Created", ""]}>
               {envs.data?.map((e) => (
                 <tr key={e.id}>

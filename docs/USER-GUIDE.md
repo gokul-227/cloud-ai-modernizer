@@ -1,15 +1,19 @@
-# User guide
+# Cloud AI Modernizer user guide
 
 How to use the product end to end. The product reads your code and documents to review your product and plan its move to the cloud. It never runs your code.
 
 ## 1. Sign in
-Open the web app and sign in. Production uses your company login (WorkOS, SSO where configured); the demo uses a shared passcode you receive from us.
+Open Cloud AI Modernizer and sign in. For a demo, enter the passcode you received. Company sign-in is unverified in this web app.
 
 ## 2. Organization, workspace, project
 - **Organization**: your company. Invite colleagues under *Members* and give them roles (owner, admin, member, read-only, or custom roles).
 - **Workspace**: a group of projects, for example a team or business unit.
 - **Project**: one product or service you want reviewed.
-You can leave an organization from *Settings* (the last owner cannot leave).
+Use the organization selector to switch teams. On a phone, open **Menu** in the bottom bar. Choose your initials to see your organizations or create another one. You can leave from **Settings** unless you are the last owner.
+
+Under **Members & roles**, you can invite people and manage access. To create a role, enter a name and a short key, then select the permissions. The server checks whether you can manage roles and grant each permission.
+
+Open **Audit log** to filter events by action, actor ID or resource type. Choose **Verify integrity** to check the event chain.
 
 ## 3. Add sources to a project
 Open the project and add one or more sources:

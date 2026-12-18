@@ -23,13 +23,14 @@ export function ProjectCloud({ projectId }: { projectId: string }) {
   });
 
   if (current.isLoading || integrations.isLoading) return <Loading />;
+  if (current.error || integrations.error) return <ErrorNotice error={current.error ?? integrations.error} />;
   const options = selectableClouds(integrations.data ?? []);
   return (
     <Card title="Cloud account">
       {!options.length ? (
         <p className="text-sm text-slate-500">
           No verified cloud connection yet.{" "}
-          <Link className="text-brand-600 hover:underline" href="/app/integrations/">Connect AWS, Azure or Google Cloud</Link>{" "}
+          <Link className="text-link hover:underline" href="/app/integrations/">Connect AWS, Azure or Google Cloud</Link>{" "}
           (read-only) to include live cloud, cost and security findings in reviews.
         </p>
       ) : (

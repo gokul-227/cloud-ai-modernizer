@@ -80,12 +80,12 @@ export function ProductReview({ projectId }: { projectId: string }) {
   const busy = reviews.data?.items.some((r) => r.status === "queued" || r.status === "running");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Card title="What should we review?" className="lg:col-span-2">
+    <div className="grid gap-4 xl:grid-cols-3">
+      <Card title="What should we review?" className="xl:col-span-2">
         <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
           Add anything you have: an idea or requirements document, a public repository, or a zip of your code. Code is read, never executed.
         </p>
-        <div className="mb-4 flex gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           {(["requirements", "github", "git", "archive"] as const).map((t) => (
             <Button key={t} variant={tab === t ? "primary" : "secondary"} onClick={() => setTab(t)} type="button">
               {t === "requirements" ? "Requirements / idea" : t === "github" ? "Your GitHub repos" : t === "git" ? "Public GitHub repo" : "Upload code (.zip)"}
@@ -104,7 +104,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
                 rows={7}
                 value={req.content}
                 onChange={(e) => setReq({ ...req, content: e.target.value })}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-panel"
               />
             </Field>
             <ErrorNotice error={addReq.error} />
@@ -112,9 +112,9 @@ export function ProductReview({ projectId }: { projectId: string }) {
           </form>
         )}
         {tab === "github" && (
-          !githubs.data?.length ? (
+          githubs.isLoading ? <Loading /> : githubs.error ? <ErrorNotice error={githubs.error} /> : !githubs.data?.length ? (
             <p className="text-sm text-slate-600 dark:text-slate-400">
-              Connect GitHub in the <Link className="text-brand-600 hover:underline" href="/app/integrations/">Integrations hub</Link> to review private repositories.
+              Connect GitHub in the <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link> to review private repositories.
             </p>
           ) : (
             <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), addGh.mutate())}>
@@ -160,7 +160,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
         )}
 
         <h3 className="mt-6 mb-2 text-sm font-semibold">Sources</h3>
-        {sources.isLoading ? <Loading /> : !sources.data?.length ? (
+        {sources.isLoading ? <Loading /> : sources.error ? null : !sources.data?.length ? (
           <p className="text-sm text-slate-500">No sources yet.</p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -216,13 +216,13 @@ export function ProductReview({ projectId }: { projectId: string }) {
           </form>
         </Card>
         <Card title="Reviews">
-          {reviews.isLoading ? <Loading /> : !reviews.data?.items.length ? (
+          {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} /> : !reviews.data?.items.length ? (
             <Empty title="No reviews yet" />
           ) : (
             <ul className="space-y-2 text-sm">
               {reviews.data.items.map((r) => (
-                <li key={r.id} className="flex items-center justify-between gap-2">
-                  <Link className="text-brand-600 hover:underline" href={`/app/reviews/detail/?id=${r.id}`}>
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <Link className="text-link hover:underline" href={`/app/reviews/detail/?id=${r.id}`}>
                     {fmtDate(r.created_at)}
                   </Link>
                   <span className="flex items-center gap-2">

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Dialog } from "@/components/Dialog";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader } from "@/components/ui";
 import { api, session, type Org } from "@/lib/api";
 import { leaveErrorMessage, leaveOrganization } from "@/lib/membership";
@@ -70,15 +71,17 @@ function SettingsForm({ org: current }: { org: Org }) {
             You lose access to {current.name} immediately. An owner can invite you again. The last owner cannot leave.
           </p>
           <div className="mt-4">
-            <Button
-              variant="danger"
-              loading={leave.isPending}
-              onClick={() => {
-                if (window.confirm(`Leave ${current.name}? You will lose access to it immediately.`)) leave.mutate();
-              }}
-            >
-              Leave organization
-            </Button>
+            <Dialog title="Leave organization?" trigger={open =>
+              <Button variant="danger" loading={leave.isPending} onClick={open}>Leave organization</Button>
+            }>
+              {close => <>
+                <p>You will lose access to {current.name} immediately.</p>
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button variant="secondary" onClick={close}>Cancel</Button>
+                  <Button onClick={() => { close(); leave.mutate(); }}>Leave</Button>
+                </div>
+              </>}
+            </Dialog>
           </div>
           {leave.error ? (
             <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">

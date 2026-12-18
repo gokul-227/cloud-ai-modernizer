@@ -1,19 +1,35 @@
 "use client";
 
+import { chooseOrganization } from "@/lib/organization";
+
 import clsx from "clsx";
-import { Boxes, LogOut, Moon, Sun } from "lucide-react";
+import { Building2, ClipboardList, FileSearch, Folder, House, KeyRound, LogOut, Menu, Moon, Plug, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { NAV } from "@/components/nav";
-import { Loading } from "@/components/ui";
+import { NAV, searchPages } from "@/components/nav";
+import { Dialog } from "@/components/Dialog";
+import { Mark, BRAND } from "@/components/Brand";
+import { Input, Loading } from "@/components/ui";
 import { session } from "@/lib/api";
 import { useAuthMode, useCurrentMembership } from "@/lib/hooks";
 
-const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Agentic Cloud Factory";
+const icons: Record<string, LucideIcon> = {
+  "/app/dashboard/": House, "/app/projects/": Folder, "/app/reviews/": FileSearch,
+  "/app/integrations/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
+  "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings,
+};
+const tabs = ["/app/dashboard/", "/app/projects/", "/app/reviews/", "/app/integrations/"];
+
+const shortLabels: Record<string, string> = {
+  "/app/dashboard/": "Home",
+  "/app/reviews/": "Reviews",
+  "/app/integrations/": "Connect",
+};
 
 export default function AppLayout({ children }: { children: ReactNode }) {
+  const [query, setQuery] = useState("");
   const router = useRouter();
   const pathname = usePathname();
   const qc = useQueryClient();
@@ -48,89 +64,97 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     router.replace("/login/");
   };
   const switchOrg = (id: string) => {
-    session.setOrg(id);
-    qc.clear();
+    chooseOrganization(qc, id);
     router.replace("/app/dashboard/");
   };
 
+  const pages = searchPages("");
+  const results = searchPages(query);
+  const navigation = (close?: () => void) => (
+    <>
+      <label className="block px-2 font-semibold" htmlFor={close ? "dialog-org" : "rail-org"}>Organization</label>
+      <select id={close ? "dialog-org" : "rail-org"} value={membership.organization.id}
+        onChange={e => { close?.(); switchOrg(e.target.value); }}
+        className="mt-2 mb-4 w-full rounded-md bg-panel p-2 shadow-card">
+        {me.memberships.map(({ organization }) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
+      </select>
+      <nav aria-label="Main" className="space-y-4">
+        {NAV.map(group => {
+          const links = group.items.filter(item => item.href);
+          return links.length > 0 && (
+            <section key={group.label}>
+              <h2 className="mb-1 px-2 text-[17px] font-semibold text-slate-500">{group.label}</h2>
+              {links.map(({ href, label }) => {
+                const Icon = icons[href!] ?? Folder;
+                return (
+                  <Link key={href} href={href!} onClick={close} aria-current={pathname.startsWith(href!) ? "page" : undefined}
+                    className="flex items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:text-link dark:hover:bg-slate-800 dark:aria-[current=page]:bg-brand-700/20">
+                    <span className="grid size-9 place-items-center rounded-full bg-slate-100 dark:bg-slate-800"><Icon size={20} /></span>
+                    {label}
+                  </Link>
+                );
+              })}
+            </section>
+          );
+        })}
+        <details className="px-2 text-xs text-slate-500">
+          <summary className="font-semibold">Planned tools</summary>
+          {NAV.flatMap(group => group.items).filter(item => !item.href).map(item =>
+            <p key={item.label} className="py-1">{item.label} · Phase {item.phase}</p>)}
+        </details>
+      </nav>
+    </>
+  );
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <Boxes className="size-5 text-brand-600" aria-hidden />
-          <span className="text-sm font-semibold">{BRAND}</span>
+    <>
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-panel px-2 shadow-card sm:px-4">
+        <div className="flex items-center gap-2">
+          <Link href="/app/dashboard/" aria-label={BRAND}><Mark /></Link>
+          <Dialog title="Find a page" trigger={open => (
+            <button className="round-control" aria-label="Search pages" onClick={() => { setQuery(""); open(); }}><Search size={20} /></button>
+          )}>
+            {close => <>
+              <Input type="search" aria-label="Page name" placeholder="Search pages" value={query} onChange={e => setQuery(e.target.value)} />
+              {results.length === 0 && <p className="mt-4">No matching pages</p>}
+              {results.map(item => <Link key={item.href} href={item.href!} onClick={close} className="block rounded-md p-3 hover:bg-slate-100 dark:hover:bg-slate-800">{item.label}</Link>)}
+            </>}
+          </Dialog>
+          <span className="hidden text-lg font-bold xl:inline">{BRAND}</span>
         </div>
-        <div className="px-3 pb-3">
-          <label className="sr-only" htmlFor="org-switch">
-            Organization
-          </label>
-          <select
-            id="org-switch"
-            value={membership.organization.id}
-            onChange={(e) => switchOrg(e.target.value)}
-            className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
-          >
-            {me.memberships.map((m) => (
-              <option key={m.organization.id} value={m.organization.id}>
-                {m.organization.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-          {NAV.map((g) => (
-            <div key={g.label}>
-              <p className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g.label}</p>
-              <ul className="space-y-0.5">
-                {g.items.map((it) =>
-                  it.href ? (
-                    <li key={it.label}>
-                      <Link
-                        href={it.href}
-                        aria-current={pathname?.startsWith(it.href) ? "page" : undefined}
-                        className={clsx(
-                          "block rounded-md px-2 py-1.5 text-sm",
-                          pathname?.startsWith(it.href)
-                            ? "bg-brand-50 font-medium text-brand-700 dark:bg-brand-700/20 dark:text-brand-100"
-                            : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-                        )}
-                      >
-                        {it.label}
-                      </Link>
-                    </li>
-                  ) : (
-                    <li key={it.label} className="flex items-center justify-between px-2 py-1.5 text-sm text-slate-400" title="Not available yet">
-                      <span>{it.label}</span>
-                      <span className="text-[10px]">Phase {it.phase}</span>
-                    </li>
-                  ),
-                )}
-              </ul>
-            </div>
-          ))}
+        <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:absolute lg:inset-y-0 lg:left-1/2 lg:w-[440px] lg:-translate-x-1/2 lg:pb-0 lg:shadow-none">
+          {tabs.map(path => {
+            const Icon = icons[path];
+            const label = pages.find(item => item.href === path)?.label;
+            return <Link key={path} href={path} title={label} aria-label={label} aria-current={pathname.startsWith(path) ? "page" : undefined}
+              className={clsx("flex h-14 min-w-0 flex-1 flex-col items-center justify-center border-b-[3px]", pathname.startsWith(path) ? "border-brand-600 text-link" : "border-transparent text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800")}>
+              <Icon size={24} />
+              <span aria-hidden className="max-w-full truncate text-[11px] leading-4 lg:hidden">{shortLabels[path] ?? label}</span>
+            </Link>;
+          })}
+          <Dialog title="Menu" trigger={open => <button className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center lg:hidden" aria-label="Open menu" onClick={open}><Menu size={24} /><span aria-hidden className="text-[11px] leading-4">Menu</span></button>}>
+            {close => navigation(close)}
+          </Dialog>
         </nav>
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        {authMode === "demo" && (
-          <div role="status" className="bg-amber-100 px-6 py-1 text-center text-xs font-medium text-amber-900 dark:bg-amber-900 dark:text-amber-100">
-            Demo environment: data is shared and may be reset.
-          </div>
-        )}
-        <header className="flex items-center justify-end gap-2 border-b border-slate-200 bg-white px-6 py-2.5 dark:border-slate-800 dark:bg-slate-900">
-          <span className="mr-auto text-sm text-slate-500 md:hidden">{membership.organization.name}</span>
-          <span className="hidden text-sm text-slate-500 sm:inline">
-            {me.display_name} · {membership.role_name}
-          </span>
-          <button onClick={toggleTheme} className="rounded-md p-2 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Toggle colour theme">
-            <Sun className="hidden size-4 dark:block" aria-hidden />
-            <Moon className="size-4 dark:hidden" aria-hidden />
+        <div className="flex items-center gap-2">
+          <button onClick={toggleTheme} className="round-control" aria-label="Toggle colour theme">
+            <Sun className="hidden size-5 dark:block" /><Moon className="size-5 dark:hidden" />
           </button>
-          <button onClick={signOut} className="rounded-md p-2 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Sign out">
-            <LogOut className="size-4" />
-          </button>
-        </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+          <button onClick={signOut} className="round-control" aria-label="Sign out"><LogOut size={20} /></button>
+          <Link href="/select/" className="round-control font-bold text-link" aria-label={`Choose organization, ${me.display_name}, ${membership.role_name}`} title={`${me.display_name} · ${membership.role_name}`}>
+            {(me.display_name || me.email).slice(0, 1).toUpperCase()}
+          </Link>
+        </div>
+      </header>
+      <div className="mx-auto flex max-w-[1600px]">
+        <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[300px] shrink-0 overflow-y-auto p-4 lg:block xl:w-80">
+          {navigation()}
+        </aside>
+        <main key={membership.organization.id} className="mx-auto w-full max-w-6xl px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-8">
+          {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-amber-100 px-3 py-2 text-center text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">Demo environment. Data is shared and may be reset.</div>}
+          {children}
+        </main>
       </div>
-    </div>
+    </>
   );
 }

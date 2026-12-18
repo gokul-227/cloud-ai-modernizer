@@ -1,15 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const brand = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Agentic Cloud Factory";
+import { BRAND as brand } from "@/components/Brand";
 
 export const metadata: Metadata = {
   title: { default: brand, template: `%s · ${brand}` },
-  description: "Understand, design, modernize and operate software and cloud estates on AWS, Azure and GCP.",
+  description: "Review code, map your architecture and compare cloud options with Cloud AI Modernizer.",
 };
 
 // Applies the saved or system colour scheme before first paint to avoid a flash.
@@ -17,7 +14,7 @@ const themeScript = `try{const t=localStorage.getItem('acf.theme');if(t==='dark'
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

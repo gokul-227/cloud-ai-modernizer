@@ -39,13 +39,13 @@ export default function Workspaces() {
 
   return (
     <>
-      <PageHeader title="Workspaces" description="Workspaces group projects, for example by business unit, product line or client engagement." />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <PageHeader title="Workspaces" description="Group projects by team, product or client." />
+      <div className="grid gap-4 xl:grid-cols-3">
         <Card
           title="All workspaces"
-          className="lg:col-span-2"
+          className="xl:col-span-2"
           actions={
-            <label className="flex items-center gap-2 text-xs text-slate-500">
+            <label className="flex min-h-11 items-center gap-2 text-xs text-slate-500">
               <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
             </label>
           }

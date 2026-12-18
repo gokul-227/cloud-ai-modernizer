@@ -52,7 +52,7 @@ export function TicketControl({ f, trackers, tickets }: { f: Finding; trackers: 
       {tickets.map((t) => (
         <p key={t.id} className="text-xs">
           <span className="text-slate-500">{t.provider === "jira" ? "Jira" : "Linear"} ticket: </span>
-          <a className="text-brand-600 hover:underline" href={t.url} target="_blank" rel="noreferrer">{t.external_key}</a>
+          <a className="text-link hover:underline" href={t.url} target="_blank" rel="noreferrer">{t.external_key}</a>
         </p>
       ))}
       {available.length > 0 && (

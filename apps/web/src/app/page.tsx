@@ -1,5 +1,4 @@
 import {
-  Boxes,
   ClipboardList,
   Cloud,
   Coins,
@@ -15,7 +14,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui";
 import { LANDING_INTEGRATIONS, STATUS_HEADING, groupByStatus, statusLabel } from "@/lib/landing";
 
-const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Agentic Cloud Factory";
+import { Brand, BRAND } from "@/components/Brand";
 
 const STEPS = [
   { icon: Link2, title: "Connect", text: "Paste requirements, import a public repository, upload a .zip, or connect GitHub. Idea-stage products need only a description." },
@@ -67,57 +66,55 @@ const SECURITY = [
 export default function Landing() {
   const groups = groupByStatus(LANDING_INTEGRATIONS);
   return (
-    <div className="min-h-screen bg-white dark:bg-slate-950">
+    <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2 focus:text-sm">
         Skip to content
       </a>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <span className="flex items-center gap-2 font-semibold">
-          <Boxes className="size-5 text-brand-600" aria-hidden /> {BRAND}
-        </span>
+      <header className="flex h-14 items-center justify-between gap-2 bg-panel px-3 shadow-card sm:px-6">
+        <Brand />
         <nav aria-label="Primary" className="flex items-center gap-4 text-sm">
           <a href="#how" className="hidden text-slate-600 hover:text-slate-900 sm:inline dark:text-slate-400 dark:hover:text-white">How it works</a>
           <a href="#integrations" className="hidden text-slate-600 hover:text-slate-900 sm:inline dark:text-slate-400 dark:hover:text-white">Integrations</a>
           <a href="#faq" className="hidden text-slate-600 hover:text-slate-900 sm:inline dark:text-slate-400 dark:hover:text-white">FAQ</a>
-          <Link href="/login/" className="rounded-md bg-brand-600 px-3.5 py-2 font-medium text-white hover:bg-brand-700">
+          <Link href="/login/" className="action bg-brand-600 text-white hover:bg-brand-700">
             Sign in
           </Link>
         </nav>
       </header>
 
-      <main id="main" className="mx-auto max-w-6xl px-6">
-        <section className="py-16 sm:py-20" aria-labelledby="hero">
-          <p className="flex items-center gap-1.5 text-sm font-medium text-brand-600">
+      <main id="main" className="mx-auto max-w-6xl px-3 sm:px-6">
+        <section className="panel mt-4 p-5" aria-labelledby="hero">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-link">
             <Sparkles className="size-4" aria-hidden /> Product and cloud architecture review
           </p>
-          <h1 id="hero" className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl">
-            A complete review of your product, from first idea to running system.
+          <h1 id="hero" className="mt-3 max-w-3xl text-2xl font-bold">
+            Review your code and plan your move to the cloud
           </h1>
-          <p className="mt-5 max-w-2xl text-lg text-slate-600 dark:text-slate-400">
+          <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
             {BRAND} reads your requirements and code — without running it — to refine what you are building, map your current
             architecture, redesign it for AWS, Azure or Google Cloud with a migration plan, and surface security, quality, feature
             and cost improvements.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/login/" className="rounded-md bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link href="/login/" className="action bg-brand-600 text-white hover:bg-brand-700">
               Start a review
             </Link>
-            <a href="#report" className="rounded-md border border-slate-300 px-4 py-2.5 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-900">
+            <a href="#report" className="action bg-slate-100 dark:bg-slate-800">
               See what you get
             </a>
           </div>
         </section>
 
-        <section id="how" className="border-t border-slate-200 py-14 dark:border-slate-800" aria-labelledby="how-h">
-          <h2 id="how-h" className="text-2xl font-semibold tracking-tight">How it works</h2>
-          <ol className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <section id="how" className="py-4" aria-labelledby="how-h">
+          <h2 id="how-h" className="text-xl font-bold">How it works</h2>
+          <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="rounded-lg border border-slate-200 p-5 dark:border-slate-800">
+              <li key={title} className="panel p-5">
                 <div className="flex items-center gap-2">
                   <span className="flex size-7 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 dark:bg-brand-700/20 dark:text-brand-100">
                     {i + 1}
                   </span>
-                  <Icon className="size-5 text-brand-600" aria-hidden />
+                  <Icon className="size-5 text-link" aria-hidden />
                 </div>
                 <h3 className="mt-3 font-semibold">{title}</h3>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{text}</p>
@@ -126,15 +123,15 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section id="report" className="border-t border-slate-200 py-14 dark:border-slate-800" aria-labelledby="report-h">
-          <h2 id="report-h" className="text-2xl font-semibold tracking-tight">What you get</h2>
+        <section id="report" className="py-4" aria-labelledby="report-h">
+          <h2 id="report-h" className="text-xl font-bold">What you get</h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
             Each review is a single report with these sections. What it covers depends on what you share and the stage of your product.
           </p>
-          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {REPORT.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-lg border border-slate-200 p-5 dark:border-slate-800">
-                <Icon className="size-5 text-brand-600" aria-hidden />
+              <li key={title} className="panel p-5">
+                <Icon className="size-5 text-link" aria-hidden />
                 <h3 className="mt-3 font-semibold">{title}</h3>
                 <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{text}</p>
               </li>
@@ -142,19 +139,19 @@ export default function Landing() {
           </ul>
         </section>
 
-        <section id="integrations" className="border-t border-slate-200 py-14 dark:border-slate-800" aria-labelledby="int-h">
-          <h2 id="int-h" className="text-2xl font-semibold tracking-tight">Integrations</h2>
+        <section id="integrations" className="py-4" aria-labelledby="int-h">
+          <h2 id="int-h" className="text-xl font-bold">Integrations</h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
-            One bot, many places to work with it. Every integration is optional; statuses below are current.
+            Connections are optional. Check the integrations hub for availability in your organisation.
           </p>
           {groups.map(([status, items]) => (
-            <div key={status} className="mt-8">
+            <div key={status} className="mt-4">
               <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300">{STATUS_HEADING[status]}</h3>
               <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((it) => {
                   const s = statusLabel(it.status);
                   return (
-                    <li key={it.key} className="rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+                    <li key={it.key} className="panel p-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium">{it.name}</span>
                         <Badge tone={s.tone}>{s.label}</Badge>
@@ -169,33 +166,33 @@ export default function Landing() {
           ))}
         </section>
 
-        <section id="security" className="border-t border-slate-200 py-14 dark:border-slate-800" aria-labelledby="sec-h">
-          <h2 id="sec-h" className="text-2xl font-semibold tracking-tight">Security and privacy</h2>
+        <section id="security" className="py-4" aria-labelledby="sec-h">
+          <h2 id="sec-h" className="text-xl font-bold">Security and privacy</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-2">
             {SECURITY.map((t) => (
               <li key={t} className="flex gap-3 text-sm text-slate-600 dark:text-slate-400">
-                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden /> {t}
+                <ShieldCheck className="mt-0.5 size-5 shrink-0 text-link" aria-hidden /> {t}
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="faq" className="border-t border-slate-200 py-14 dark:border-slate-800" aria-labelledby="faq-h">
-          <h2 id="faq-h" className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2>
-          <div className="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+        <section id="faq" className="py-4" aria-labelledby="faq-h">
+          <h2 id="faq-h" className="text-xl font-bold">Frequently asked questions</h2>
+          <div className="mt-6 divide-y divide-slate-200 panel dark:divide-slate-800">
             {FAQ.map(({ q, a }) => (
               <details key={q} className="group px-5 py-4">
-                <summary className="cursor-pointer font-medium marker:text-brand-600">{q}</summary>
+                <summary className="cursor-pointer font-medium marker:text-link">{q}</summary>
                 <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <section className="my-14 rounded-lg bg-brand-50 px-6 py-10 text-center dark:bg-brand-700/20" aria-labelledby="cta-h">
-          <h2 id="cta-h" className="text-2xl font-semibold tracking-tight">Ready to review your product?</h2>
+        <section className="my-5 rounded-lg bg-brand-50 px-4 py-5 text-center dark:bg-brand-700/20" aria-labelledby="cta-h">
+          <h2 id="cta-h" className="text-xl font-bold">Ready to review your product?</h2>
           <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">Sign in, describe your product or point to its code, and start your first review.</p>
-          <Link href="/login/" className="mt-6 inline-block rounded-md bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700">
+          <Link href="/login/" className="mt-4 action bg-brand-600 text-white hover:bg-brand-700">
             Sign in to get started
           </Link>
         </section>

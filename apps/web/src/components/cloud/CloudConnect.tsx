@@ -85,7 +85,7 @@ export function CloudConnect({ provider }: { provider: CloudProvider }) {
             {pending.instructions.map((s) => <li key={s}>{s}</li>)}
           </ol>
           {pending.quick_create_url && (
-            <a className="inline-flex items-center gap-1 text-brand-600 hover:underline" href={pending.quick_create_url} target="_blank" rel="noreferrer noopener">
+            <a className="inline-flex items-center gap-1 text-link hover:underline" href={pending.quick_create_url} target="_blank" rel="noreferrer noopener">
               Open CloudFormation (read-only role) <ExternalLink className="size-3" />
             </a>
           )}

@@ -1,7 +1,7 @@
 [project]
 name = "acf-api"
 version = "0.1.0"
-description = "Agentic Cloud Factory control-plane API"
+description = "Cloud AI Modernizer control-plane API"
 requires-python = ">=3.13"
 license = { text = "Proprietary" }
 dependencies = [
