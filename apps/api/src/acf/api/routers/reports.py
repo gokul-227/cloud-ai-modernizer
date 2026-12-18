@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.api.deps import OrgDep, SessionDep, _bind
 from acf.domains.audit.service import Actor, record
+from acf.domains.platform.service import feature_enabled
 from acf.domains.review import report
 from acf.domains.review.models import Finding, Review
 from acf.domains.review.shares import MAX_DAYS, ReviewShare, new_token, token_hash
@@ -134,6 +135,8 @@ async def create_share(review_id: uuid.UUID, body: ShareIn, ctx: OrgDep) -> Shar
     rv, p = await _readable(ctx, review_id)
     # Publishing outside the organization needs more than read access.
     await ctx.require_scoped(P.REPO_ANALYZE, workspace_id=p.workspace_id, project_id=p.id)
+    if not await feature_enabled(ctx.session, "new_report_links"):
+        raise ProblemError(403, "sharing_paused", "Creating new report links is paused")
     if rv.status != "completed":
         raise ProblemError(409, "review_not_completed", "Only completed reviews can be shared")
     token = new_token()

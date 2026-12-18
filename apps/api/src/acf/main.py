@@ -22,6 +22,7 @@ from acf.api.routers import (
     reports,
     reviews,
     slack,
+    staff,
     tickets,
     workspaces,
 )
@@ -115,6 +116,7 @@ def create_app() -> FastAPI:
         integrations.router,
         github.router,
         slack.router,
+        staff.router,
         tickets.router,
         cloud.router,
         mcp.router,

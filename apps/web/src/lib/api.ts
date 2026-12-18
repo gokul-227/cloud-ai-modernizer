@@ -47,6 +47,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 // ---- API types (mirror apps/api schemas)
 export type Org = { id: string; name: string; slug: string; created_at: string };
 export type Me = {
+  is_staff?: boolean;
   id: string;
   email: string;
   display_name: string;

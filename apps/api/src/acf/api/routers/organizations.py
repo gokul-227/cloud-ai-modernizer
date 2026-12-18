@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +18,7 @@ from acf.api.deps import IdentityDep, OrgDep, SessionDep, SettingsDep, _bind
 from acf.auth import issue_dev_token
 from acf.domains.audit.service import Actor, record
 from acf.domains.identity.models import User
+from acf.domains.platform import service as platform
 from acf.domains.tenancy.models import Membership, Organization
 from acf.errors import Conflict, Forbidden, ProblemError
 from acf.rbac import BUILTIN_ROLES, P
@@ -98,6 +100,7 @@ class MembershipOut(BaseModel):
 
 
 class MeOut(BaseModel):
+    is_staff: bool
     id: uuid.UUID
     email: str
     display_name: str
@@ -105,7 +108,7 @@ class MeOut(BaseModel):
 
 
 @router.get("/me", response_model=MeOut, tags=["auth"])
-async def me(session: SessionDep, identity: IdentityDep) -> MeOut:
+async def me(session: SessionDep, identity: IdentityDep, settings: SettingsDep) -> MeOut:
     if identity.kind != "user":
         raise Forbidden("user_session")
     user = (await session.execute(select(User).where(User.id == identity.user_id))).scalar_one()
@@ -118,6 +121,7 @@ async def me(session: SessionDep, identity: IdentityDep) -> MeOut:
         )
     ).all()
     return MeOut(
+        is_staff=platform.eligible(settings, identity.claims.get("sub")) and bool(await platform.role(session)),
         id=user.id,
         email=user.email,
         display_name=user.display_name,
@@ -138,7 +142,9 @@ class OrgCreate(BaseModel):
 
 
 @router.post("/organizations", status_code=201, response_model=OrgOut)
-async def create_organization(body: OrgCreate, request: Request, session: SessionDep, identity: IdentityDep):
+async def create_organization(
+    body: OrgCreate, request: Request, session: SessionDep, identity: IdentityDep
+) -> JSONResponse:
     if identity.kind != "user":
         raise Forbidden("user_session")
 

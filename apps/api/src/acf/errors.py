@@ -63,6 +63,9 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # FastAPI parses malformed JSON before it runs authentication dependencies.
+        if request.url.path.startswith("/api/v1/staff/") and not getattr(request.state, "staff_authenticated", False):
+            return _body(404, "not_found", "Not found", "Page was not found", request)
         errors = [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
         return _body(422, "validation_error", "Invalid request", "Request validation failed", request, errors=errors)
 

@@ -117,7 +117,7 @@ export function ErrorNotice({ error }: { error: unknown }) {
   if (!error) return null;
   const e = error instanceof ApiError ? error : null;
   const message =
-    e?.status === 403
+    e?.status === 403 && !["suspended", "sharing_paused"].includes(e.code)
       ? `Access denied. ${typeof e.body?.permission === "string" ? `You need the ${e.body.permission} permission.` : "Ask your organization owner for access."}`
       : e?.detail || e?.title || (error instanceof Error ? error.message : "Something went wrong");
   return (

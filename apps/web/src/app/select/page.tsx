@@ -17,7 +17,7 @@ export default function SelectOrganization() {
 
   useEffect(() => {
     if (!session.token()) router.replace("/login/");
-    else if (me && !isFetching && me.memberships.length === 0) router.replace("/onboarding/");
+    else if (me && !isFetching && !me.is_staff && me.memberships.length === 0) router.replace("/onboarding/");
   }, [me, isFetching, router]);
 
   if (isLoading || !me) return error ? <ErrorNotice error={error} /> : <Loading />;
@@ -31,6 +31,8 @@ export default function SelectOrganization() {
       <div className="mb-5"><Brand /></div>
       <h1 className="text-2xl font-bold">Choose an organization</h1>
       <p className="mt-1 text-sm text-slate-500">Signed in as {me.email}</p>
+      {me.is_staff && <Button className="mt-4" onClick={() => router.push("/staff/")}>Staff</Button>}
+      {me.memberships.length === 0 && <p className="mt-4">You have no organisations.</p>}
       <ul className="mt-6 divide-y divide-slate-200 panel dark:divide-slate-800">
         {me.memberships.map((m) => (
           <li key={m.organization.id}>

@@ -45,6 +45,23 @@ async def _bind(session: AsyncSession, *, org: uuid.UUID | None, user: uuid.UUID
         {"o": str(org) if org else "", "u": str(user) if user else "", "p": principal},
     )
 
+    blocked = await session.scalar(
+        text("""
+        SELECT CASE WHEN acf.suspended('users',acf.current_user_id()) THEN 'User account'
+            WHEN acf.suspended('organizations',acf.current_org()) THEN 'Organization' END""")
+    )
+    if blocked:
+        if (
+            org
+            and user
+            and blocked == "Organization"
+            and not await session.scalar(
+                select(Membership.user_id).where(Membership.organization_id == org, Membership.user_id == user)
+            )
+        ):
+            raise NotFound("Organization")
+        raise ProblemError(403, "suspended", f"{blocked} suspended", f"{blocked} suspended. Contact support for help.")
+
 
 async def get_identity(request: Request, session: SessionDep, settings: SettingsDep) -> Identity:
     header = request.headers.get("authorization", "")

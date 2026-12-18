@@ -78,6 +78,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         className="mt-2 mb-4 w-full rounded-md bg-panel p-2 shadow-card">
         {me.memberships.map(({ organization }) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
       </select>
+      {me.is_staff && <Link href="/staff/" onClick={close} className="action mb-3 bg-brand-50 text-brand-700">Staff</Link>}
       <nav aria-label="Main" className="space-y-4">
         {NAV.map(group => {
           const links = group.items.filter(item => item.href);
