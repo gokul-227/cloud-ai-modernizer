@@ -15,7 +15,9 @@ function open(section: string, data: unknown, role = "support") {
   location.hash = section;
   session.setOrg("tenant");
   const fetcher = vi.spyOn(globalThis,"fetch").mockImplementation(async path =>
-    String(path).endsWith("/me") ? Response.json({ role, id: "actor" }) : Response.json(data));
+    String(path).endsWith("/me") ? Response.json({ role, id: "actor" }) :
+      String(path).endsWith("/users/search") && section.startsWith("users/")
+        ? Response.json({ items: [], more: false }) : Response.json(data));
   render(<Providers><StaffPage /></Providers>);
   return fetcher;
 }
@@ -28,7 +30,7 @@ it("does not render a directory after denial", async () => {
 });
 
 it("distinguishes missing usage from zero", async () => {
-  const fetcher = open("usage",{ items:[{reviews:0,model_tokens:null,model_calls:null}] });
+  const fetcher = open("usage",{ items:[{name:"Organisation",reviews:0,model_tokens:null,model_calls:null}] });
   await screen.findByText("0");
   expect(screen.getAllByText("Not recorded")).toHaveLength(2);
   for (const [,init] of fetcher.mock.calls) expect(init?.headers).not.toHaveProperty("X-Organization-Id");
@@ -57,4 +59,32 @@ it("only owners see staff controls and cannot edit themselves", async () => {
 it.each(["organizations","audit","jobs","users","flags","operators"])("handles empty %s lists", async view => {
   open(view,{items:[],more:false});
   await screen.findByText("No results found.");
+});
+
+it("finds the newest organisation even on later alphabetical pages", async () => {
+  const fetcher = vi.spyOn(globalThis,"fetch").mockImplementation(async path => {
+    const url = String(path);
+    if (url.endsWith("/me")) return Response.json({role:"support",id:"actor"});
+    if (url.endsWith("/overview")) return Response.json({reviews:34});
+    if (url.includes("organizations?")) {
+      const first = url.includes("page=1");
+      return Response.json({items:[{id:String(first),name:first?"Earlier":"Newest",created_at:first?"2025-01-01":"2026-01-01"}],more:first});
+    }
+    return Response.json({items:[],more:false});
+  });
+  render(<Providers><StaffPage /></Providers>);
+  await screen.findByText("Newest");
+  expect(screen.getAllByRole("listitem")[0].textContent).toContain("Newest");
+  expect(screen.getByText("34")).toBeTruthy();
+  expect(fetcher.mock.calls.some(([path]) => String(path).includes("q=failed"))).toBe(true);
+});
+
+it("keeps paging available when a page filter has no matches", async () => {
+  const fetcher = open("organizations",{items:[{name:"First",suspended:false}],more:true});
+  await screen.findByText("First");
+  fireEvent.click(screen.getByRole("button",{name:"Suspended"}));
+  await screen.findByText("No results found.");
+  fetcher.mockResolvedValueOnce(Response.json({items:[{name:"Second",suspended:true}],more:false}));
+  fireEvent.click(screen.getByRole("button",{name:"Next"}));
+  await screen.findByText("Second");
 });

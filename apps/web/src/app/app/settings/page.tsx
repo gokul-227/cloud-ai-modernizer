@@ -45,10 +45,10 @@ function SettingsForm({ org: current }: { org: Org }) {
   return (
     <>
       <PageHeader title="Organization settings" />
-      <div className="max-w-2xl space-y-6">
-        <Card title="General">
+      <div className="grid items-start gap-3 md:grid-cols-2">
+        <Card title="General" className="md:col-span-2">
           <form
-            className="space-y-4"
+            className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
             onSubmit={(e) => {
               e.preventDefault();
               save.mutate();
@@ -60,11 +60,11 @@ function SettingsForm({ org: current }: { org: Org }) {
             <Field label="Slug">
               <Input value={current.slug} disabled />
             </Field>
-            <ErrorNotice error={save.error} />
             <Button type="submit" loading={save.isPending}>
               Save
             </Button>
           </form>
+          <ErrorNotice error={save.error} />
         </Card>
         <Card title="Leave organization">
           <p className="text-sm text-slate-600 dark:text-slate-400">
@@ -93,7 +93,8 @@ function SettingsForm({ org: current }: { org: Org }) {
           <p className="text-sm text-slate-600 dark:text-slate-400">
             The organization becomes inaccessible immediately. Its data is purged by the retention process. Only owners can do this.
           </p>
-          <div className="mt-4 flex gap-2">
+          <p className="mt-3 text-xs">Type the organization slug to confirm deletion.</p>
+          <div className="mt-2 flex items-center gap-2">
             <Input aria-label="Type the organization slug to confirm" placeholder={current.slug} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             <Button variant="danger" disabled={confirm !== current.slug} loading={remove.isPending} onClick={() => remove.mutate()}>
               Delete

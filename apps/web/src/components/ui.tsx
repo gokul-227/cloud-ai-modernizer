@@ -11,16 +11,17 @@ export function Button({
   className,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "ghost"; loading?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "soft" | "danger" | "ghost"; loading?: boolean }) {
   return (
     <button
       {...props}
       disabled={props.disabled || loading}
       className={clsx(
-        "action shrink-0 whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-50",
+        "action max-w-full transition disabled:cursor-not-allowed disabled:opacity-50",
         variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700",
         variant === "secondary" &&
           "bg-slate-100 hover:brightness-95 dark:bg-slate-800",
+        variant === "soft" && "soft hover:brightness-95",
         variant === "danger" && "bg-red-600 text-white hover:bg-red-700",
         variant === "ghost" && "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
         className,
@@ -43,7 +44,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const inputCls =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-500 focus:border-brand-500 dark:border-slate-700 dark:bg-panel";
+  "h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-500 focus:border-brand-500 dark:border-slate-700 dark:bg-panel";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={clsx(inputCls, props.className)} />;
@@ -76,7 +77,7 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
         tone === "green" && "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
         tone === "amber" && "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
         tone === "red" && "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
-        tone === "brand" && "bg-brand-50 text-brand-700 dark:bg-brand-700/20 dark:text-brand-100",
+        tone === "brand" && "soft",
       )}
     >
       {children}
@@ -98,7 +99,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
-    <div role="status" className="flex items-center gap-2 py-10 text-sm text-slate-500">
+    <div role="status" className="flex items-center gap-2 py-4 text-sm text-slate-500">
       <Loader2 className="size-4 animate-spin" aria-hidden /> {label}…
     </div>
   );
@@ -106,7 +107,7 @@ export function Loading({ label = "Loading" }: { label?: string }) {
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-slate-300 px-6 py-10 text-center dark:border-slate-700">
+    <div className="panel px-4 py-5 text-center">
       <p className="text-sm font-medium">{title}</p>
       {children && <div className="mt-2 text-sm text-slate-500">{children}</div>}
     </div>
@@ -131,9 +132,9 @@ export function ErrorNotice({ error }: { error: unknown }) {
   );
 }
 
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+export function Table({ head, children, responsive }: { responsive?: boolean; head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
+    <div className={responsive ? "admin-table" : "overflow-x-auto"}>
       <table className="w-full text-left text-sm [overflow-wrap:normal]">
         <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800">
           <tr>
@@ -150,8 +151,8 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
   );
 }
 
-export const Td = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <td className={clsx("px-3 py-2.5 align-top", className)}>{children}</td>
+export const Td = ({ children, className, label }: { label?: string; children: ReactNode; className?: string }) => (
+  <td data-label={label} className={clsx("px-3 py-2.5 align-top", className)}>{children}</td>
 );
 
 export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : "—");

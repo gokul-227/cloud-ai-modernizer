@@ -20,6 +20,7 @@ const icons: Record<string, LucideIcon> = {
   "/app/integrations/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings,
 };
+const adminPaths = ["/app/members/", "/app/api-keys/", "/app/audit/", "/app/integrations/", "/app/workspaces/", "/app/settings/"];
 const tabs = ["/app/dashboard/", "/app/projects/", "/app/reviews/", "/app/integrations/"];
 
 const shortLabels: Record<string, string> = {
@@ -69,6 +70,11 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   };
 
   const pages = searchPages("");
+  const admin = adminPaths.some(path => pathname.startsWith(path)) || pathname.startsWith("/app/link-slack/");
+  const groups = admin ? [
+    { label: "Organization settings", items: adminPaths.flatMap(path => pages.filter(item => item.href === path)) },
+    { label: "Workspace", items: pages.filter(item => !adminPaths.includes(item.href!)) },
+  ] : NAV;
   const results = searchPages(query);
   const navigation = (close?: () => void) => (
     <>
@@ -78,9 +84,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         className="mt-2 mb-4 w-full rounded-md bg-panel p-2 shadow-card">
         {me.memberships.map(({ organization }) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
       </select>
-      {me.is_staff && <Link href="/staff/" onClick={close} className="action mb-3 bg-brand-50 text-brand-700">Staff</Link>}
+      {me.is_staff && <Link href="/staff/" onClick={close} className="action mb-3 soft">Staff</Link>}
       <nav aria-label="Main" className="space-y-4">
-        {NAV.map(group => {
+        {groups.map(group => {
           const links = group.items.filter(item => item.href);
           return links.length > 0 && (
             <section key={group.label}>
@@ -88,7 +94,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               {links.map(({ href, label }) => {
                 const Icon = icons[href!] ?? Folder;
                 return (
-                  <Link key={href} href={href!} onClick={close} aria-current={pathname.startsWith(href!) ? "page" : undefined}
+                  <Link key={href} href={href!} onClick={close} aria-current={(pathname.startsWith(href!) || (pathname.startsWith("/app/link-slack/") && href === "/app/integrations/")) ? "page" : undefined}
                     className="flex items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:text-link dark:hover:bg-slate-800 dark:aria-[current=page]:bg-brand-700/20">
                     <span className="grid size-9 place-items-center rounded-full bg-slate-100 dark:bg-slate-800"><Icon size={20} /></span>
                     {label}
@@ -151,7 +157,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[300px] shrink-0 overflow-y-auto p-4 lg:block xl:w-80">
           {navigation()}
         </aside>
-        <main key={membership.organization.id} className="mx-auto w-full max-w-6xl px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-8">
+        <main key={membership.organization.id} className="flex-1 px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-8">
           {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-amber-100 px-3 py-2 text-center text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">Demo environment. Data is shared and may be reset.</div>}
           {children}
         </main>

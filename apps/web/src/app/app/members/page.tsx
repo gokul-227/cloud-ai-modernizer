@@ -35,27 +35,70 @@ export default function Members() {
   const revoke = useMutation({ mutationFn: (id: string) => api(`/api/v1/invitations/${id}`, { method: "DELETE" }), onSuccess: refresh });
   const inviteLink = created?.accept_token ? `${window.location.origin}/accept/?token=${created.accept_token}` : null;
 
+  const [search, setSearch] = useState("");
+  const visible = members.data?.filter(item =>
+    [item.display_name,item.email,roleName(item.role_key)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
+
   return (
     <>
       <PageHeader title="Members & roles" description="Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Card title="Members" className="xl:col-span-2">
+      <div className="space-y-3">
+        <Card title="Invite a member">
+          <form
+            className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendInvite.mutate();
+            }}
+          >
+            <Field label="Email">
+              <Input type="email" required value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
+            </Field>
+            <Field label="Role">
+              <Select value={invite.role_key} onChange={(e) => setInvite({ ...invite, role_key: e.target.value })}>
+                {roles.data?.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Button type="submit" disabled={!roles.data?.length} loading={sendInvite.isPending}>
+              Create invitation
+            </Button>
+            <div className="col-span-full empty:hidden">
+              {roles.isLoading && <Loading label="Loading roles" />}
+              {roles.data?.length === 0 && <p>No roles available</p>}
+              <ErrorNotice error={roles.error ?? sendInvite.error} />
+            </div>
+          </form>
+          {inviteLink && (
+            <div className="mt-4 space-y-1 text-xs">
+              <p className="font-medium">Share this link with {created?.email}. It is shown only once and expires in 7 days.</p>
+              <code className="block break-all rounded bg-slate-100 p-2 dark:bg-slate-800">{inviteLink}</code>
+              <p className="text-slate-500">Send the link yourself. Email delivery is unavailable.</p>
+            </div>
+          )}
+        </Card>
+        <Card title="Members" actions={<Input type="search" className="sm:max-w-xs" aria-label="Search members"
+          placeholder="Search members" value={search} onChange={e => setSearch(e.target.value)} />}>
           {members.isLoading ? (
             <Loading />
-          ) : members.error ? null : !members.data?.length ? <Empty title="No members" /> : (
-            <Table head={["Member", "Role", "Joined", ""]}>
-              {members.data?.map((m) => (
+          ) : members.error ? null : !members.data?.length ? <Empty title="No members">Use the form above to invite someone.</Empty> : (
+            !visible?.length ? <Empty title="No matches"><Button variant="secondary" onClick={() => setSearch("")}>Clear search</Button></Empty> :
+            <Table responsive head={["Member", "Role", "Joined", ""]}>
+              {visible?.map((m) => (
                 <tr key={m.user_id}>
-                  <Td>
+                  <Td label="Member">
                     <span className="font-medium">{m.display_name}</span>
                     <p className="text-xs text-slate-500">{m.email}</p>
                   </Td>
-                  <Td>
+                  <Td label="Role">
                     <Select
                       aria-label={`Role for ${m.email}`}
                       value={m.role_key}
                       onChange={(e) => changeRole.mutate({ user_id: m.user_id, role_key: e.target.value })}
-                      className="min-w-44 py-1"
+                      className="py-1"
                     >
                       {roles.data?.map((r) => (
                         <option key={r.key} value={r.key}>
@@ -64,7 +107,7 @@ export default function Members() {
                       ))}
                     </Select>
                   </Td>
-                  <Td className="text-slate-500">{fmtDate(m.joined_at)}</Td>
+                  <Td label="Joined" className="text-slate-500">{fmtDate(m.joined_at)}</Td>
                   <Td className="text-right">
                     {m.user_id !== me.data?.id && (
                       <Button variant="ghost" onClick={() => remove.mutate(m.user_id)}>
@@ -78,79 +121,53 @@ export default function Members() {
           )}
           <ErrorNotice error={members.error ?? changeRole.error ?? remove.error} />
         </Card>
-        <div className="space-y-6">
-          <Card title="Invite a member">
-            <form
-              className="space-y-4"
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendInvite.mutate();
-              }}
-            >
-              <Field label="Email">
-                <Input type="email" required value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
-              </Field>
-              <Field label="Role">
-                <Select value={invite.role_key} onChange={(e) => setInvite({ ...invite, role_key: e.target.value })}>
-                  {roles.data?.map((r) => (
-                    <option key={r.key} value={r.key}>
-                      {r.name}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-              <ErrorNotice error={sendInvite.error} />
-              <Button type="submit" loading={sendInvite.isPending}>
-                Create invitation
-              </Button>
-            </form>
-            {inviteLink && (
-              <div className="mt-4 space-y-1 text-xs">
-                <p className="font-medium">Share this link with {created?.email}. It is shown only once and expires in 7 days.</p>
-                <code className="block break-all rounded bg-slate-100 p-2 dark:bg-slate-800">{inviteLink}</code>
-                <p className="text-slate-500">Email delivery arrives with the notification service.</p>
-              </div>
-            )}
-          </Card>
-          <Card title="Pending invitations">
-            {invites.isLoading ? <Loading /> : invites.error ? null : invites.data?.items.filter((i) => !i.accepted_at && !i.revoked_at).length ? (
-              <ul className="space-y-2 text-sm">
-                {invites.data.items
-                  .filter((i) => !i.accepted_at && !i.revoked_at)
-                  .map((i) => (
-                    <li key={i.id} className="flex items-center justify-between gap-2">
-                      <span>
-                        {i.email} <Badge>{roleName(i.role_key)}</Badge>
-                      </span>
-                      <Button variant="ghost" onClick={() => revoke.mutate(i.id)}>
-                        Revoke
-                      </Button>
-                    </li>
-                  ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-slate-500">None</p>
-            )}
-            <ErrorNotice error={invites.error ?? revoke.error} />
-          </Card>
-        </div>
+        <Card title="Pending invitations">
+          {invites.isLoading ? <Loading /> : invites.error ? null : invites.data?.items.filter((i) => !i.accepted_at && !i.revoked_at).length ? (
+            <ul className="space-y-2 text-sm">
+              {invites.data.items
+                .filter((i) => !i.accepted_at && !i.revoked_at)
+                .map((i) => (
+                  <li key={i.id} className="flex items-center justify-between gap-2">
+                    <span>
+                      {i.email} <Badge>{roleName(i.role_key)}</Badge>
+                    </span>
+                    <Button variant="ghost" onClick={() => revoke.mutate(i.id)}>
+                      Revoke
+                    </Button>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-slate-500">No pending invitations.</p>
+          )}
+          <ErrorNotice error={invites.error ?? revoke.error} />
+        </Card>
       </div>
-      <Card title="Roles" className="mt-6">
-        {roles.isLoading ? <Loading /> : roles.error ? <ErrorNotice error={roles.error} /> : !roles.data?.length ? <Empty title="No roles" /> : (
-        <Table head={["Role", "Type", "Permissions"]}>
-          {roles.data?.map((r) => (
-            <tr key={r.key}>
-              <Td className="font-medium">{r.name}</Td>
-              <Td>
-                <Badge tone={r.builtin ? "slate" : "brand"}>{r.builtin ? "built-in" : "custom"}</Badge>
-              </Td>
-              <Td className="font-mono text-xs text-slate-500">{r.permissions.join(", ")}</Td>
-            </tr>
-          ))}
-        </Table>
-        )}
-      </Card>
-      <RoleForm />
+      <div className="mt-3 grid items-start gap-3 xl:grid-cols-2">
+        <Card title="Roles">
+          {roles.isLoading ? <Loading /> : roles.error ? <ErrorNotice error={roles.error} /> : !roles.data?.length ? <Empty title="No roles" /> : (
+            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              {roles.data.map((r) => (
+                <li key={r.key}>
+                  <details className="py-2">
+                    <summary className="font-semibold">
+                      <span className="ml-1 mr-2">{r.name}</span>
+                      <Badge tone={r.builtin ? "slate" : "brand"}>{r.builtin ? "Built-in" : "Custom"}</Badge>
+                      <span className="ml-2 text-xs font-normal text-slate-500">
+                        {r.permissions.length} {r.permissions.length === 1 ? "permission" : "permissions"}
+                      </span>
+                    </summary>
+                    <ul className="flex flex-wrap gap-1 pb-1 pt-2" aria-label={`Permissions for ${r.name}`}>
+                      {r.permissions.map((permission) => <li key={permission}><Badge>{permission}</Badge></li>)}
+                    </ul>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <RoleForm />
+      </div>
     </>
   );
 }

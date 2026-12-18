@@ -24,7 +24,7 @@ export function RoleForm() {
   });
 
   return (
-    <Card title="Create a role" className="mt-4">
+    <Card title="Create a role">
       <p className="mb-3 text-slate-500">You need permission to manage roles. You can only grant permissions you have.</p>
       {permissions.isLoading ? <Loading /> : permissions.error ? <ErrorNotice error={permissions.error} /> :
         !permissions.data?.length ? <Empty title="No permissions available" /> : (
@@ -39,7 +39,7 @@ export function RoleForm() {
                 <Input required name="key" pattern="[a-z0-9_]{2,50}" />
               </Field>
             </div>
-            <fieldset className="grid gap-x-3 sm:grid-cols-2 xl:grid-cols-3">
+            <fieldset className="grid gap-x-3 sm:grid-cols-2">
               <legend className="mb-2 font-semibold">Permissions</legend>
               {permissions.data.map(permission => (
                 <label key={permission} className="flex min-h-11 items-center gap-2 sm:min-h-9">

@@ -40,10 +40,29 @@ export default function Workspaces() {
   return (
     <>
       <PageHeader title="Workspaces" description="Group projects by team, product or client." />
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="space-y-3">
+        <Card title="New workspace">
+          <form
+            className="grid items-start gap-3 md:grid-cols-[1fr_1fr_auto] md:[&>button]:mt-7"
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate();
+            }}
+          >
+            <Field label="Name">
+              <Input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label="Slug" hint="Lowercase letters, numbers and dashes.">
+              <Input value={slug} placeholder={slugify(name)} onChange={(e) => setSlug(e.target.value)} />
+            </Field>
+            <Button type="submit" loading={create.isPending}>
+              Create workspace
+            </Button>
+            <div className="col-span-full empty:hidden"><ErrorNotice error={create.error} /></div>
+          </form>
+        </Card>
         <Card
           title="All workspaces"
-          className="xl:col-span-2"
           actions={
             <label className="flex min-h-11 items-center gap-2 text-xs text-slate-500">
               <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
@@ -58,14 +77,14 @@ export default function Workspaces() {
             <Empty title="No workspaces yet">Create one to start organizing projects.</Empty>
           ) : (
             <>
-              <Table head={["Name", "Slug", "Created", ""]}>
+              <Table responsive head={["Name", "Slug", "Created", ""]}>
                 {items.map((w) => (
                   <tr key={w.id}>
-                    <Td>
+                    <Td label="Name">
                       <span className="font-medium">{w.name}</span> {w.archived_at && <Badge tone="amber">archived</Badge>}
                     </Td>
-                    <Td className="font-mono text-xs">{w.slug}</Td>
-                    <Td className="text-slate-500">{fmtDate(w.created_at)}</Td>
+                    <Td label="Slug" className="font-mono text-xs">{w.slug}</Td>
+                    <Td label="Created" className="text-slate-500">{fmtDate(w.created_at)}</Td>
                     <Td className="text-right">
                       <Button variant="ghost" onClick={() => toggleArchive.mutate(w)}>
                         {w.archived_at ? "Restore" : "Archive"}
@@ -82,26 +101,6 @@ export default function Workspaces() {
               <ErrorNotice error={toggleArchive.error} />
             </>
           )}
-        </Card>
-        <Card title="New workspace">
-          <form
-            className="space-y-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              create.mutate();
-            }}
-          >
-            <Field label="Name">
-              <Input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} />
-            </Field>
-            <Field label="Slug" hint="Lowercase letters, numbers and dashes.">
-              <Input value={slug} placeholder={slugify(name)} onChange={(e) => setSlug(e.target.value)} />
-            </Field>
-            <ErrorNotice error={create.error} />
-            <Button type="submit" loading={create.isPending}>
-              Create workspace
-            </Button>
-          </form>
         </Card>
       </div>
     </>

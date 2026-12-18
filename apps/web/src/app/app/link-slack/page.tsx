@@ -56,7 +56,7 @@ function LinkSlack() {
     }
   };
   return (
-    <div className="space-y-4 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm sm:[&>p]:flex-1">
       <p>
         Link your Slack account to <strong>{me?.display_name}</strong> in <strong>{membership?.organization.name}</strong>?
         The bot will then act with your permissions in this organization.
@@ -70,7 +70,7 @@ function LinkSlack() {
 export default function LinkSlackPage() {
   return (
     <>
-      <PageHeader title="Link your Slack account" />
+      <PageHeader title="Link your Slack account" actions={<Link className="action soft" href="/app/integrations/">Integrations</Link>} />
       <Card>
         <Suspense fallback={<Loading />}>
           <LinkSlack />

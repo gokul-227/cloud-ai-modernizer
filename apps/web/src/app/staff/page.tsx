@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Building2, ChartColumn, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Users } from "lucide-react";
+import { Activity, Building2, ChartColumn, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Users, X } from "lucide-react";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { Overview } from "./overview";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Brand } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
-import { Button, Card, ErrorNotice, Input, Loading, Select } from "@/components/ui";
+import { Button, Card, ErrorNotice, Input, Loading, Badge, Table, Td } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 import { Actions, type Actor, type Row } from "./actions";
 
@@ -20,10 +21,22 @@ const prompts: Record<string, string> = {
   audit: "Action, actor ID or target", operators: "Staff role or user ID",
 };
 const labels: Record<string, string> = {
-  organizations: "Organisations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
-  duration_seconds: "Duration (seconds)", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
+  name: "Name", email: "Email", action: "Action", organizations: "Organisations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
+  duration_seconds: "Duration (sec)", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
   suspended: "Account status", model_calls: "Model calls", model_tokens: "Model tokens",
+  created_at: "Created", occurred_at: "Time", role: "Role", status: "Status", reviews: "Reviews",
+  actor: "Actor", target: "Target", reason: "Reason", enabled: "Enabled", error_code: "Error code",
 };
+const notes: Record<string, string> = {
+  organizations: "Find an organisation, see its details and suspend or restore it. Every change needs a reason.",
+  users: "Look up a person by exact email or user ID. Email addresses stay hidden until you give a reason.",
+  jobs: "Product review jobs across all organisations, newest first.",
+  usage: "Reviews and model use for each organisation. Not recorded means no data, not zero.",
+  flags: "Switch platform features on or off for everyone. Changes are recorded in the platform audit.",
+  operators: "People with staff access. Only the owner can add, change or remove staff.",
+  audit: "Platform events: who did what, to what, when and why.",
+};
+const sentence = (text: string) => text ? text[0].toUpperCase() + text.slice(1) : "All";
 const root = "/api/v1/staff/";
 type Results = { items: Row[]; more: boolean };
 
@@ -34,7 +47,7 @@ function format(key: string, value: unknown): string {
   if (key === "error_code" && !value) return "None";
   if (key === "integrations" || (key === "organizations" && typeof value !== "number")) {
     if (!value) return "None";
-    if (Array.isArray(value)) return value.join(", ");
+    if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
     return Object.entries(value).map(([provider, count]) => `${provider} (${count})`).join(", ");
   }
   if (value == null) return "Not recorded";
@@ -42,63 +55,154 @@ function format(key: string, value: unknown): string {
   return String(value);
 }
 
-function Records({ view, id, actor, initial }: { view: string; id?: string; actor: Actor; initial: string }) {
+const columns: Record<string, string[]> = {
+  organizations: ["name","created_at","suspended"],
+  users: ["email","suspended"],
+  operators: ["email","role","created_at","suspended","disabled_at"],
+  jobs: ["name","created_at","status","duration_seconds","error_code"],
+  usage: ["name","reviews","model_calls","model_tokens"],
+  audit: ["action","occurred_at","actor","target","reason"],
+  flags: ["name","enabled"],
+};
+const options: Record<string,string[]> = {
+  organizations: ["Active","Suspended"], users: ["Active","Suspended"],
+  jobs: ["queued","running","completed","failed"], operators: ["Active","Disabled"],
+  usage: ["With reviews","No reviews"], audit: ["Today","Last 7 days"],
+};
+
+function matches(row: Row, choice: string, view: string) {
+  if (!choice) return true;
+  if (view === "usage") return Boolean(row.reviews) === (choice === "With reviews");
+  if (view === "audit") {
+    const start = new Date();
+    start.setHours(0,0,0,0);
+    if (choice === "Last 7 days") start.setDate(start.getDate()-6);
+    return Date.parse(String(row.occurred_at)) >= start.getTime();
+  }
+  return Boolean(view === "operators" ? row.disabled_at : row.suspended) === (choice !== "Active");
+}
+
+function cell(row: Row, key: string) {
+  const value = format(key,row[key]);
+  if (["status","suspended","disabled_at","enabled"].includes(key)) {
+    const tone = ["failed","Suspended","Disabled"].includes(value) ? "red" :
+      ["Active","completed","On"].includes(value) ? "green" : "slate";
+    return <Badge tone={tone}>{sentence(value)}</Badge>;
+  }
+  return value;
+}
+
+function Detail({actor,view,id}: {actor: Actor; view: string; id: string}) {
+  const panel = useRef<HTMLDialogElement>(null);
+  const cache = useQueryClient();
+  useLayoutEffect(() => {
+    const node = panel.current!;
+    if (node.showModal) node.showModal();
+    else node.open = true;
+    return () => node.close?.();
+  }, []);
+  const close = () => { location.hash = view; };
+  const {data,error,refetch} = useQuery({
+    queryKey: ["staff",actor.id,view,id], gcTime: 0, retry:false,
+    queryFn: () => api<Row>(root+view+"/"+id,{org:false}),
+  });
+  return <dialog ref={panel} className="detail-panel" aria-labelledby="detail-title"
+    onCancel={event => {
+      // React also delivers cancel events from the confirmation dialogs nested in this panel.
+      if (event.target !== event.currentTarget) return;
+      event.preventDefault();
+      close();
+    }}>
+    <header className="relative mb-4 flex min-h-11 items-center justify-center px-12">
+      <h2 id="detail-title" className="text-xl font-bold">{view === "users" ? "User" : "Organisation"} details</h2>
+      <button className="round-control absolute right-0" aria-label="Close" onClick={close}><X/></button>
+    </header>
+    {error ? <><ErrorNotice error={error}/><Button onClick={() => refetch()}>Try again</Button></> :
+      !data ? <Loading/> : <>
+        <strong className="text-lg">{data.name ?? data.email}</strong>
+        <dl className="my-4 divide-y divide-slate-100 dark:divide-slate-800">
+          {Object.keys(data).filter(key => !["name","email"].includes(key)).map(key =>
+            <div key={key} className="grid grid-cols-[36%_1fr] gap-2 py-2">
+              <dt className="text-slate-500 first-letter:uppercase">{labels[key] ?? key.replaceAll("_"," ")}</dt>
+              <dd>{cell(data,key)}</dd>
+            </div>)}
+        </dl>
+        <Actions view={view} row={data} actor={actor} refresh={() => cache.invalidateQueries({queryKey:["staff",actor.id]})}/>
+      </>}
+    <a className="action mt-3 bg-slate-100 dark:bg-slate-800" href={"#"+view}>Back to list</a>
+  </dialog>;
+}
+
+function Records({ view, actor, initial }: { view: string; actor: Actor; initial: string }) {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState(initial);
-  const filter = (value: string) => { setPage(1); setQ(value); };
+  const [term,setTerm] = useState(initial);
+  const [choice,setChoice] = useState("");
+  const jobs = view === "jobs";
   const directory = view === "users" || view === "organizations";
-  const overview = view === "overview";
+  const controls = directory || view === "flags" || (view === "operators" && actor.role === "owner");
   const { data, error, refetch } = useQuery({
-    queryKey: ["staff", actor.id, view, id, page, q], gcTime: 0, retry: false,
-    queryFn: async (): Promise<Results> => {
-      if (id || overview) {
-        const item = await api<Row>(root + view + (id ? "/" + id : ""), { org: false });
-        return { items: [item], more: false };
-      }
-      if (view === "users") return api(root + "users/search", { org: false, body: { q, page } });
-      return api(root + view + "?" + new URLSearchParams({ q, page: String(page) }), { org: false });
-    },
+    queryKey: ["staff",actor.id,view,page,q], gcTime: 0, retry:false,
+    queryFn: (): Promise<Results> => view === "users"
+      ? api(root+"users/search",{org:false,body:{q,page}})
+      : api(root+view+"?"+new URLSearchParams({q,page:String(page)}),{org:false}),
   });
-  return <>
-    {id && <a className="action bg-panel text-link" href={"#" + view}>Back to list</a>}
-    {!id && prompts[view] && <form className="flex items-center gap-2" onSubmit={event => {
-      event.preventDefault();
-      filter(String(new FormData(event.currentTarget).get("search")).trim());
-    }}>
-      <Input type="search" defaultValue={initial} name="search" aria-label={prompts[view]} placeholder={prompts[view]} maxLength={320}
-        onChange={event => { if (!event.target.value) filter(""); }} />
-      <Button><Search size={18} />Search</Button>
-    </form>}
-    {view === "jobs" && <Select aria-label="Job status" onChange={e => filter(e.target.value)}>
-      <option value="">All statuses</option>
-      {["queued","running","completed","failed"].map(s => <option key={s}>{s}</option>)}
-    </Select>}
-    {error ? <><ErrorNotice error={error} /><Button onClick={() => refetch()}>Try again</Button></> :
-      !data ? <Loading /> : <>
-        {!data.items.length && <Card>No results found.</Card>}
-        {data.items.map(row => {
-          const title = view === "flags" ? "New report links" : row.name || row.email || String(row.action ?? "");
-          return <Card key={row.id ?? view} title={title}>
-            <dl className={overview ? "grid grid-cols-2 gap-5 sm:grid-cols-3" : "space-y-2"}>
-              {Object.entries(row).filter(([key]) => !["name","email","action"].includes(key)).map(([key, value]) =>
-                <div key={key} className={overview ? "" : "grid grid-cols-[36%_1fr] gap-3"}>
-                  <dt className="text-slate-500 first-letter:uppercase">{labels[key] ?? key.replaceAll("_"," ")}</dt>
-                  <dd className={overview ? "text-2xl font-bold" : "min-w-0"}>{format(key,value)}</dd>
-                </div>)}
-            </dl>
-            {directory && !id ? <a href={`#${view}/${row.id}`} className="action mt-3 bg-brand-50 text-brand-700">View details</a> :
-              (id || view === "operators" || view === "flags") && <div className="mt-3">
-                <Actions view={view} row={row} actor={actor} refresh={refetch} />
-              </div>}
-          </Card>;
-        })}
-        {(page > 1 || data.more) && <div className="flex items-center justify-between">
-          <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page-1)}>Previous</Button>
-          Page {page}
-          <Button disabled={!data.more} onClick={() => setPage(page+1)}>Next</Button>
-        </div>}
-      </>}
-  </>;
+  const rows = error ? undefined : data?.items.filter(row => jobs
+    ? [row.name,row.id,row.error_code].some(v => v?.toString().toLowerCase().includes(term.trim().toLowerCase()))
+    : matches(row,choice,view));
+  const keys = columns[view];
+  const head = keys.map(key => {
+    if (key === "name" && (jobs || view === "usage")) return "Organisation";
+    if (key === "name" && view === "flags") return "Feature";
+    return labels[key] ?? key.replaceAll("_"," ");
+  });
+  const prompt = jobs ? "Name or job ID on this page" : prompts[view];
+  return <Card>
+    {prompt && <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <form className="flex w-full max-w-md items-center gap-2" onSubmit={event => {
+        event.preventDefault();
+        if (!jobs) {setPage(1); setQ(term.trim());}
+      }}>
+        <Input type="search" value={term} aria-label={prompt} placeholder={prompt} maxLength={320}
+          onChange={event => {
+            setTerm(event.target.value);
+            if (!jobs && !event.target.value) {setPage(1); setQ("");}
+          }}/>
+        {!jobs && <Button><Search size={18}/>Search</Button>}
+      </form>
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="mr-1 text-xs text-slate-500">{jobs ? "Job status" : "On this page"}</span>
+        {["",...options[view]].map(value => <button key={value} aria-pressed={(jobs ? q : choice) === value}
+          className="action bg-slate-100 aria-pressed:soft dark:bg-slate-800"
+          onClick={() => {if (jobs) {setPage(1); setQ(value);} else setChoice(value);}}>{sentence(value)}</button>)}
+      </div>
+    </div>}
+    <Table responsive head={controls ? [...head,"Actions"] : head}>
+      {rows?.map((row,index) => <tr key={row.id ?? index}>
+        {keys.map((key,i) => <Td key={key} label={head[i]} className={i ? "" : "w-1/4 max-md:w-auto"}>
+          {i ? cell(row,key) : <>
+            <strong>{view === "flags" ? "New report links" : cell(row,key)}</strong>
+            {row.id != null && <p className="text-xs text-slate-500">{row.id}</p>}
+          </>}
+        </Td>)}
+        {controls && <Td>{directory ?
+          <a href={`#${view}/${row.id}`} className="action soft">View details</a> :
+          <Actions view={view} row={row} actor={actor} refresh={refetch}/>}</Td>}
+      </tr>)}
+    </Table>
+    {error ? <><ErrorNotice error={error}/><Button onClick={() => refetch()}>Try again</Button></> :
+      !data ? <Loading/> : !rows?.length && <div className="space-y-2 py-4 text-center">
+        <p>No results found.</p>
+        {term || q || choice ? <Button variant="secondary" onClick={() => {
+          setTerm(""); setQ(""); setChoice(""); setPage(1);
+        }}>Clear filters</Button> : <Button variant="secondary" onClick={() => refetch()}>Refresh</Button>}
+      </div>}
+    {prompt && <div className="mt-3 flex items-center justify-between gap-1">
+      <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page-1)}>Previous</Button>
+      <span aria-live="polite">Page {page}</span>
+      <Button variant="secondary" disabled={!data?.more || !!error} onClick={() => setPage(page+1)}>Next</Button>
+    </div>}
+  </Card>;
 }
 
 function subscribe(update: () => void) {
@@ -130,8 +234,8 @@ export default function StaffPage() {
   if (!actor) return <Loading />;
   const links = (rail: boolean, close?: () => void) => sections.slice(0, rail ? sections.length : 4).map(([key,label,Icon]) =>
     <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
-      className={rail ? "flex items-center gap-3 rounded-lg p-2 font-semibold aria-current:text-link" :
-        "flex h-14 flex-1 items-center justify-center border-b-[3px] border-transparent aria-current:border-brand-600 aria-current:text-link"}>
+      className={rail ? "flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-panel aria-[current=page]:bg-panel aria-[current=page]:text-link" :
+        "flex h-14 flex-1 items-center justify-center border-b-[3px] border-transparent aria-[current=page]:border-brand-600 aria-[current=page]:text-link"}>
       <span className={rail ? "round-control" : ""}><Icon size={22} /></span>{rail && label}
     </a>);
   const rail = (close?: () => void) => <nav>{links(true,close)}
@@ -139,7 +243,7 @@ export default function StaffPage() {
   </nav>;
   return <>
     <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 bg-panel px-3 shadow-card">
-      <Link href="/app/dashboard/" aria-label="Back to Cloud AI Modernizer" className="max-lg:[&_span]:text-[0px]"><Brand /></Link>
+      <Link href="/app/dashboard/" aria-label="Back to Cloud AI Modernizer" className="max-xl:[&_span]:text-[0px] max-xl:[&_span]:gap-0"><Brand /></Link>
       <strong className="text-lg text-link">Staff</strong>
       <Dialog title="Find a user" trigger={open => <button onClick={open} aria-label="Find a user" className="round-control"><Search size={20} /></button>}>
         {close => <form className="space-y-3" onSubmit={event => {
@@ -155,8 +259,9 @@ export default function StaffPage() {
           <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={close}>Cancel</Button><Button>Search</Button></div>
         </form>}
       </Dialog>
-      <nav className="mx-auto hidden max-w-lg flex-1 lg:flex">{links(false)}</nav>
-      <span className="hidden capitalize sm:inline">{actor.role}</span>
+      <span className="flex-1"/>
+      <nav className="absolute left-1/2 hidden w-[400px] -translate-x-1/2 lg:flex">{links(false)}</nav>
+      <span className="ml-auto hidden capitalize sm:inline">{actor.role}</span>
       <span className="round-control font-bold text-link" title={actor.role} aria-label={actor.role}>{actor.role[0].toUpperCase()}</span>
       <button className="round-control" aria-label="Sign out" onClick={() => {
         session.setToken(null);
@@ -166,16 +271,20 @@ export default function StaffPage() {
       }}><LogOut size={20} /></button>
       <button onClick={toggleTheme} aria-label="Toggle colour theme" className="round-control"><Moon size={20} /></button>
     </header>
-    <div className="mx-auto flex max-w-6xl gap-6 p-3 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <aside className="hidden w-80 shrink-0 lg:block">{rail()}</aside>
-      <main className="mx-auto w-full max-w-2xl space-y-3">
-        <h1 className="text-2xl font-bold">{title}</h1>
-        <Records initial={view === "users" ? lookup.search : ""} key={actor.id+hash+lookup.revision} view={view} id={id} actor={actor} />
+    <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <aside className="sticky top-16 hidden h-[calc(100dvh-6rem)] w-[300px] shrink-0 overflow-auto lg:block">{rail()}</aside>
+      <main className="flex-1 space-y-3">
+        <div>
+          <h1 className="text-2xl font-bold">{title}</h1>
+          {notes[view] && <p className="mt-1 max-w-2xl text-slate-500">{notes[view]}</p>}
+        </div>
+        {view === "overview" ? <Overview actor={actor.id}/> : <Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} />}
+        {id && <Detail key={id} actor={actor} view={view} id={id}/>}
       </main>
     </div>
     <nav className="fixed inset-x-0 bottom-0 flex bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
       {links(false)}
-      <Dialog title="Staff" trigger={open => <button className="flex flex-1 items-center justify-center" aria-label="All sections" onClick={open}><Menu /></button>}>
+      <Dialog title="Staff" trigger={open => <button className={"flex h-14 flex-1 items-center justify-center border-b-[3px] " + (sections.slice(4).some(([key]) => key === view) ? "border-brand-600 text-link" : "border-transparent")} aria-label="All sections" onClick={open}><Menu /></button>}>
         {close => rail(close)}
       </Dialog>
     </nav>

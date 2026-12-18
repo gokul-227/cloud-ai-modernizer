@@ -38,6 +38,7 @@
   }
   :focus-visible { @apply outline-2 outline-offset-2 outline-link; }
   button, select, summary { cursor: pointer; }
+  summary { align-content: center; }
   button, select, input:not([type=checkbox]), summary, a { min-height: 24px; }
   a { display: inline-block; }
   input, select, textarea, img, svg, pre { max-width: 100%; }
@@ -55,8 +56,42 @@
   @apply rounded-lg bg-panel shadow-card;
 }
 @utility action {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
+  @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
+}
+/* Pale blue fill with blue text for secondary emphasis; a dark blue tint in the dark theme. */
+@utility soft {
+  @apply bg-brand-50 text-brand-700 dark:bg-brand-700/25 dark:text-brand-100;
 }
 @utility round-control {
   @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 hover:brightness-95 sm:size-10 dark:bg-slate-800;
 }
+
+.admin-table {
+  container-type: inline-size;
+  table { overflow-wrap: anywhere; }
+  th { background: var(--color-slate-50); }
+  td { vertical-align: middle; padding: .5rem; }
+  tbody tr:hover { background: var(--color-brand-50); }
+}
+.dark .admin-table {
+  th, tbody tr:hover { background: var(--color-slate-800); }
+}
+@container (width < 680px) {
+  .admin-table {
+    table, tbody, tr { display: block; }
+    thead { @apply sr-only; }
+    tbody { @apply space-y-3 divide-none; }
+    tr { @apply rounded-lg bg-slate-50 p-3 dark:bg-slate-950; }
+    td { display: block; width: auto; padding: .25rem 0; text-align: left; }
+    td:empty { display: none; }
+    td[data-label] { position: relative; min-height: 1.75rem; padding-left: 7.75rem; }
+    td[data-label]::before {
+      content: attr(data-label);
+      @apply absolute left-0 w-[7.25rem] font-sans text-xs/5 font-medium text-slate-500;
+    }
+  }
+}
+@media (width >= 640px) {
+  dialog.detail-panel { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+}
+html:has(dialog[open]) { overflow: hidden; }

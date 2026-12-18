@@ -109,7 +109,7 @@ export default function IntegrationsHub() {
         title="Integrations hub"
         description="Connect where your product lives. Every connection is read-only by default; anything that changes your systems needs an approval."
       />
-      <div className="space-y-6">
+      <div className="space-y-3">
         {params?.get("connected") && <p className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Connected {params.get("connected")}.</p>}
         {skippedSites(params).length > 0 && (
           <p role="alert" className="rounded-md bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-200">
@@ -121,17 +121,17 @@ export default function IntegrationsHub() {
         <Card title="Connected">
           {installed.isLoading ? <Loading /> : installed.error ? null : !installed.data?.length ? (
             <p className="text-sm text-slate-500">
-              Nothing connected yet. Uploads and public repositories need no connection: add them on a project.
+              Nothing connected yet. Choose a service below or <Link className="text-link" href="/app/projects/">add uploads and public repositories to a project</Link> without a connection.
             </p>
           ) : (
-            <Table head={["Connector", "Account", "Status", "Connected", ""]}>
+            <Table responsive head={["Connector", "Account", "Status", "Connected", ""]}>
               {installed.data.map((i) => (
                 <tr key={i.id}>
-                  <Td>{i.provider}</Td>
-                  <Td>{i.display_name}</Td>
-                  <Td>
+                  <Td label="Connector">{i.provider}</Td>
+                  <Td label="Account">{i.display_name}</Td>
+                  <Td label="Status">
                     {needsReconnect(i) ? (
-                      <span className="flex items-center gap-2">
+                      <span className="flex flex-wrap items-center gap-2">
                         <Badge tone="amber">Reconnect</Badge>
                         {isTracker(i.provider) && (
                           <Button variant="ghost" onClick={() => connectTracker.mutate(i.provider as Tracker)} disabled={connectTracker.isPending}>
@@ -143,7 +143,7 @@ export default function IntegrationsHub() {
                       <Badge tone={i.status === "active" ? "green" : "amber"}>{i.status}</Badge>
                     )}
                   </Td>
-                  <Td className="text-slate-500">{fmtDate(i.created_at)}</Td>
+                  <Td label="Connected" className="text-slate-500">{fmtDate(i.created_at)}</Td>
                   <Td className="text-right"><Button variant="ghost" onClick={() => disconnect.mutate(i.id)}>Disconnect</Button></Td>
                 </tr>
               ))}
@@ -154,7 +154,7 @@ export default function IntegrationsHub() {
 
         {installed.data?.some((i) => i.provider === "slack") && <MySlackLink />}
 
-        <McpSetup />
+
 
         {catalogue.isLoading ? <Loading /> : catalogue.error ? null : !catalogue.data?.length ? <p>No integrations available</p> : (
           CATEGORIES.map(({ key, label, icon: Icon }) => {
@@ -162,15 +162,15 @@ export default function IntegrationsHub() {
             if (!items.length) return null;
             return (
               <section key={key}>
-                <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
+                <h2 className="mb-2 flex flex-wrap items-center gap-2 text-[17px] font-semibold">
                   <Icon className="size-4" /> {label}
                 </h2>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3">
                   {items.map((c) => (
                     <div key={c.key} className="panel p-4">
-                      <div className="mb-2 flex items-center justify-between">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="font-medium">{c.name}</span>
-                        <span className="flex gap-1">
+                        <span className="flex flex-wrap gap-1">
                           {c.extra?.verification === "unverified" && <Badge tone="amber">Unverified</Badge>}
                           <Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge>
                         </span>
@@ -207,6 +207,7 @@ export default function IntegrationsHub() {
           })
         )}
         <ErrorNotice error={catalogue.error} />
+        <McpSetup />
       </div>
     </>
   );
