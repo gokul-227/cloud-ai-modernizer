@@ -2,9 +2,9 @@
 # Deploy/redeploy the ACF demo to the shared Oracle VM. See docs/deploy/vm-demo.md.
 # Runs locally; needs ssh access and a logged-in infisical CLI. Never prints secret values.
 set -euo pipefail
-VM="${ACF_VM:-opc@VM_HOST_REDACTED}"
+VM="${ACF_VM:?set ACF_VM=user@host (kept out of the public repo)}"
 KEY="${ACF_VM_KEY:-$HOME/.ssh/oci_rap}"
-PROJECT_ID="${INFISICAL_PROJECT_ID:-INFISICAL_PROJECT_ID}"
+PROJECT_ID="${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"
 ENV_NAME="${INFISICAL_ENV:-prod}"
 REMOTE=/home/opc/acf
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
