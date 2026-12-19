@@ -19,6 +19,10 @@ Phases follow MASTER_SPEC §11; none is skipped. Each phase ends with tests, doc
 | 12 | DevOps operations: monitoring connectors, CI failure, drift, incidents, RCA, corrective PRs | Seeded incident produces RCA + corrective PR | L |
 | 13 | Enterprise readiness: SSO/SCIM, policies, billing, metering, compliance reports, DR, backup/restore, load/pen/DR tests, runbooks | Measured results recorded; nothing called enterprise-ready without evidence | XL |
 
+## Partial work on phases 5 and 9
+
+Project plans, manual checks, approvals and three-cloud Terraform starters are implemented locally. Provider validation, verified pricing and the migration execution workflow remain open. Neither phase has passed its exit criteria.
+
 ## Dependencies
 1 → everything. 2 → 3, 4, 9, 11, 12. 6 + 7 → 8 → 9, 10, 11, 12 (all change workflows). 3 → 4 → 5 → 9.
 

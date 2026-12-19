@@ -1,0 +1,177 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Columns3, FileCode, List } from "lucide-react";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td } from "./ui";
+
+type Item = {
+  id: string; name: string; kind: string; wave: number; cycle: string[];
+  target: string; strategy: string; suggested: string; reason: string; effort: string;
+  rule: string; risk: string; check: string; evidence: string; notes: string;
+};
+type Plan = {
+  version: number; revision: number; cloud: string; status: string; reason?: string;
+  cost: string; components: Item[]; truncated: boolean; proposed: boolean;
+  edges: {source: string; target: string; basis: string; evidence: string}[];
+};
+type Result = {versions: number[]; can_edit: boolean; can_approve: boolean; plan: Plan | null};
+const tabs = [["Waves", Columns3], ["Components", List], ["Terraform", FileCode]] as const;
+const strategies = ["rehost", "replatform", "refactor", "repurchase", "retire", "retain"];
+
+function Download({ root, plan, format }: { root: string; plan: Plan; format: string }) {
+  const download = useMutation({mutationFn: async () => {
+    const blob = await api<Blob>(root + "/" + plan.version + "/export/" + format, {blob:true});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "plan-" + plan.version + "." + format;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }});
+  return <div>
+    <Button variant={format === "zip" ? "primary" : "secondary"} loading={download.isPending}
+      onClick={() => download.mutate()}>{format === "zip" ? "Download ZIP" : format === "md" ? "Markdown" : "CSV"}</Button>
+    <ErrorNotice error={download.error} />
+  </div>;
+}
+
+function Terraform({ root, plan }: {root: string; plan: Plan}) {
+  const [file,setFile] = useState("README.md");
+  const files = useQuery({ queryKey:[root,plan.version,plan.revision,"files"],
+    queryFn:()=>api<Record<string,string>>(root+"/"+plan.version+"/terraform") });
+  return <div className="space-y-3">
+    <h3 className="text-[17px] font-semibold">Starter code – review before use</h3>
+    <p>These examples use container and PostgreSQL templates. Check the service choices and connections before use.</p>
+    {files.error ? <ErrorNotice error={files.error}/> : !files.data ? <Loading/> :
+      !Object.keys(files.data).length ? <Empty title="No files available"/> : <>
+        <div className="flex flex-wrap gap-2">
+          {Object.keys(files.data).map(f=><Button key={f} aria-pressed={file===f}
+            variant={file===f?"soft":"secondary"} onClick={()=>setFile(f)}>{f}</Button>)}
+        </div>
+        <pre className="max-h-96 overflow-auto rounded-md bg-slate-50 p-3 text-xs whitespace-pre-wrap [overflow-wrap:anywhere] dark:bg-slate-950">{files.data[file]}</pre>
+        <Download root={root} plan={plan} format="zip"/>
+      </>}
+  </div>;
+}
+
+function Board({plan, editable, save, busy}: {
+  plan: Plan; editable: boolean; save:(body:object)=>void; busy:boolean;
+}) {
+  const waves = Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b);
+  const items = new Map(plan.components.map(c=>[c.id,c]));
+  return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {waves.map(w=><section key={w} className="min-w-0 space-y-3">
+      <h3 className="text-[17px] font-semibold">Wave {w}</h3>
+      {plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
+        <div className="space-y-2">
+          <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
+          <p className="font-semibold text-link">{c.target}</p>
+          <p>{c.strategy} · {c.effort} · {c.rule}</p>
+          <p>Suggested {c.suggested}. {c.reason}</p>
+          <p><strong>Risk</strong> · {c.risk}</p>
+          <p><strong>Before moving</strong> · {c.check}</p>
+          {!!c.cycle.length && <p className="font-semibold">Move together with {c.cycle.filter(id=>id!==c.id).map(id=>items.get(id)?.name).join(", ")}</p>}
+          {plan.edges.filter(e=>e.source===c.id).map(e=>{
+            const dep=items.get(e.target);
+            return <p key={e.target} className="text-xs">Needs {dep?.name} · {e.basis} · {e.evidence}
+              {dep && dep.wave>=w && !c.cycle.includes(dep.id) && <strong> · Check wave order</strong>}</p>;
+          })}
+          {c.notes && <p className="whitespace-pre-wrap">{c.notes}</p>}
+          {editable && <details>
+            <summary className="min-h-11 font-semibold text-link">Edit component</summary>
+            <form className="space-y-2" onSubmit={event=>{
+              event.preventDefault();
+              const data=new FormData(event.currentTarget);
+              save({component:c.id,wave:Number(data.get("wave")),strategy:data.get("strategy"),notes:data.get("notes")});
+            }}>
+              <Field label="Wave"><Input required type="number" min={1} max={100} name="wave" defaultValue={c.wave}/></Field>
+              <Field label="Strategy"><Select name="strategy" defaultValue={c.strategy}>
+                {strategies.map(s=><option key={s}>{s}</option>)}
+              </Select></Field>
+              <Field label="Notes"><Input name="notes" maxLength={2000} defaultValue={c.notes}/></Field>
+              <Button loading={busy}>Save changes</Button>
+            </form>
+          </details>}
+        </div>
+      </Card>)}
+    </section>)}
+  </div>;
+}
+
+export function MigrationPlan({projectId}:{projectId:string}) {
+  const root="/api/v1/projects/"+projectId+"/plans";
+  const qc=useQueryClient();
+  const [version,setVersion]=useState<number>();
+  const [cloud,setCloud]=useState("");
+  const [tab,setTab]=useState<string>("Waves");
+  const result=useQuery({queryKey:[root,version],queryFn:()=>api<Result>(root+(version?"?version="+version:""))});
+  const data=result.data;
+  const plan=data?.plan;
+  const write=useMutation({
+    mutationFn:({action,body}:{action:"generate"|"edit"|"approve";body:object})=>{
+      const path=action==="generate"?"":"/"+plan?.version+(action==="approve"?"/approve":"");
+      return api<Plan>(root+path,{method:action==="edit"?"PATCH":"POST",body:action==="generate"?body:{...body,revision:plan?.revision}});
+    },
+    onSuccess:async updated=>{
+      if (data) qc.setQueryData([root,updated.version],{...data, plan:updated,
+        versions:data.versions.includes(updated.version)?data.versions:[updated.version,...data.versions]});
+      setVersion(updated.version);
+      setCloud("");
+      await qc.invalidateQueries({queryKey:[root]});
+    }
+  });
+  const draft=plan?.status==="draft";
+  return <section className="my-6 min-w-0 space-y-4" aria-label="Migration plan">
+    <Card title="Migration plan">
+      {result.error ? <ErrorNotice error={result.error}/> : !data ? <Loading/> : <div className="space-y-3">
+        {!plan && <Empty title="Run a review first">You can also use an indexed source archive.</Empty>}
+        <div className="flex flex-wrap items-end gap-2">
+          {plan && <Field label="Version"><Select value={plan.version} disabled={write.isPending} onChange={e=>{
+            setVersion(Number(e.target.value));setCloud("");write.reset();
+          }}>{data.versions.map(v=><option key={v}>{v}</option>)}</Select></Field>}
+          {data.can_edit && <>
+            <Field label="Target cloud"><Select value={cloud||plan?.cloud||""} onChange={e=>setCloud(e.target.value)}>
+              <option value="" disabled>Choose a cloud</option>
+              <option value="aws">AWS</option><option value="azure">Azure</option><option value="gcp">GCP</option>
+            </Select></Field>
+            <Button disabled={!cloud&&!plan} loading={write.isPending}
+              onClick={()=>write.mutate({action:"generate",body:{cloud:cloud||plan?.cloud}})}>
+              {plan?"Generate new version":"Create plan"}
+            </Button>
+          </>}
+          {plan && <><Download root={root} plan={plan} format="md"/><Download root={root} plan={plan} format="csv"/></>}
+        </div>
+        <ErrorNotice error={write.error}/>
+        {plan && <>
+          <p><strong>{plan.cloud.toUpperCase()} · {plan.status}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
+          {cloud && cloud!==plan.cloud && <p>Generate a new version to switch clouds. Downloads still use {plan.cloud.toUpperCase()}.</p>}
+          {plan.truncated && <p>The review graph reached its limit. Check for missing components.</p>}
+          {plan.proposed && <p>Proposed from requirements. Verify these components against the source.</p>}
+          {plan.reason && <p>Approval reason · {plan.reason}</p>}
+          {draft && data.can_approve && <form key={plan.version} className="flex flex-wrap items-end gap-2" onSubmit={e=>{
+            e.preventDefault();
+            write.mutate({action:"approve",body:{reason:new FormData(e.currentTarget).get("reason")}});
+          }}>
+            <Field label="Reason for approval"><Input name="reason" required pattern=".*\S.*" maxLength={500}/></Field>
+            <Button loading={write.isPending}>Approve and lock</Button>
+          </form>}
+          <div className="flex flex-wrap gap-1">
+            {tabs.map(([name,Icon])=><button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}
+              className={"flex min-h-11 items-center gap-1 px-2 font-semibold "+(tab===name?"border-b-[3px] border-brand-600 text-link":"text-slate-500")}>
+              <Icon size={18}/>{name}</button>)}
+          </div>
+          {tab==="Terraform" && <Terraform key={plan.version+"-"+plan.revision} root={root} plan={plan}/>}
+          {tab==="Components" && <Table responsive head={["Component","Target","Strategy","Effort","Risk"]}>
+            {plan.components.map((c,index)=><tr key={c.id} className="[overflow-wrap:anywhere]">
+              <Td label="Component">{index+1}. {c.name} · Wave {c.wave}</Td><Td label="Target">{c.target}</Td>
+              <Td label="Strategy">{c.strategy}</Td><Td label="Effort">{c.effort} · {c.rule}</Td><Td label="Risk">{c.risk}</Td>
+            </tr>)}
+          </Table>}
+        </>}
+      </div>}
+    </Card>
+    {plan && tab==="Waves" && !result.error && <Board key={plan.version+"-"+plan.revision} plan={plan}
+      editable={!!data?.can_edit&&draft} busy={write.isPending} save={body=>write.mutate({action:"edit",body})}/>}
+  </section>;
+}

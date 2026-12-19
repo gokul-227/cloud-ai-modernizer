@@ -19,6 +19,7 @@ from acf.api.routers import (
     integrations,
     mcp,
     organizations,
+    plans,
     reports,
     repository,
     reviews,
@@ -110,6 +111,7 @@ def create_app() -> FastAPI:
 
     for r in (
         organizations.router,
+        plans.router,
         access.router,
         workspaces.router,
         repository.router,

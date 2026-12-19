@@ -22,7 +22,7 @@ export const session = {
   setOrg: (o: string | null) => (o ? localStorage.setItem(ORG_KEY, o) : localStorage.removeItem(ORG_KEY)),
 };
 
-type Opts = { method?: string; body?: unknown; org?: boolean; idempotencyKey?: string };
+type Opts = { method?: string; body?: unknown; org?: boolean; idempotencyKey?: string; blob?: boolean };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -37,6 +37,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });
   if (res.status === 204) return undefined as T;
+  if (opts.blob && res.ok) return (await res.blob()) as T;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);

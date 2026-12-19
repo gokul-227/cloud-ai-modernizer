@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-19 — Migration planning
+- Added project migration waves, component decisions, versioned approval, Markdown and CSV exports and downloadable Terraform starters for three clouds. Requires additive revision 0014. Provider validation remains open.
+
 ## 2026-12-19 — Project repository exploration
 - Added Files, Code map, Wiki and Ask for the latest stored archive. Model-free mode shows cited facts and search matches. Migration 0013 adds the tenant-scoped source index.
 

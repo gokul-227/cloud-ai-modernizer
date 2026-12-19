@@ -125,3 +125,18 @@ class SourceIndex(Base):
     organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+
+
+class MigrationPlan(TimestampMixin, Base):
+    __tablename__ = "migration_plans"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "project_id", "version", name="uq_plan_version"),
+        _project_fk("fk_plan_project"),
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    version: Mapped[int] = mapped_column(Integer)
+    revision: Mapped[int] = mapped_column(Integer, default=1)
+    cloud: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(12), default="draft")
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB)

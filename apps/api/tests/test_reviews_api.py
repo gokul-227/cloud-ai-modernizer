@@ -220,3 +220,56 @@ async def test_repository_isolation(client, make_user, app_db):
                 "SELECT count(*) FROM source_indexes WHERE source_id::text = $1", upload.json()["id"]
             )
             assert count == expected
+
+
+async def test_migration_plan_access_and_history(client, make_user, app_db):
+    owner, viewer, other = [await make_user(name) for name in ("planner", "reader", "outside")]
+    pid = await setup_project(owner)
+    await setup_project(other)
+    project = f"/api/v1/projects/{pid}"
+    root = project + "/plans"
+    headers = owner.h()
+    files = {"compose.yaml": "services:\n  web:\n    build: .\n  db:\n    image: postgres:16\n"}
+    upload = await client.post(
+        project + "/sources/archive",
+        headers=headers,
+        files={"file": ("sample.zip", make_zip(files), "application/zip")},
+    )
+    assert upload.status_code == 201
+    assert (await client.get(project + "/repository/files", headers=headers)).status_code == 200
+    plan = (await client.post(root, headers=headers, json={"cloud": "aws"})).json()
+    assert plan["version"] == 1 and plan["status"] == "draft"
+    invitation = await client.post(
+        "/api/v1/invitations", json={"email": viewer.email, "role_key": "read_only"}, headers=headers
+    )
+    await client.post(
+        "/api/v1/invitations/accept", json={"token": invitation.json()["accept_token"]}, headers=viewer.h()
+    )
+    read = viewer.h(org=owner.org)
+    edit = dict(revision=1, component=plan["components"][0]["id"], wave=3, strategy="retain", notes="Keep")
+    assert (await client.get(root, headers=read)).json()["can_edit"] is False
+    assert (await client.patch(root + "/1", headers=read, json=edit)).status_code == 403
+    assert (await client.post(root, headers=read, json={"cloud": "aws"})).status_code == 403
+    for suffix in ("", "/1/terraform", "/1/export/md", "/1/export/csv", "/1/export/zip"):
+        assert (await client.get(root + suffix, headers=other.h())).status_code == 404
+        assert (await client.get(root + suffix, headers=read)).status_code == 200
+    assert (await client.patch(root + "/1", headers=headers, json=edit)).json()["revision"] == 2
+    assert (await client.patch(root + "/1", headers=headers, json=edit)).status_code == 409
+    approval = dict(revision=2, reason="Rollback reviewed")
+    url = root + "/1/approve"
+    assert (await client.post(url, headers=read, json=approval)).status_code == 403
+    assert (await client.post(url, headers=headers, json=dict(approval, reason=" "))).status_code == 422
+    assert (await client.post(url, headers=headers, json=approval)).json()["status"] == "approved"
+    assert (await client.patch(root + "/1", headers=headers, json=dict(edit, revision=3))).status_code == 409
+    assert (await client.post(root, headers=headers, json={"cloud": "gcp"})).json()["version"] == 2
+    old = (await client.get(root + "?version=1", headers=headers)).json()["plan"]
+    assert old["components"][0]["notes"] == "Keep" and old["reason"] == approval["reason"]
+    events = (await client.get("/api/v1/audit-events", headers=headers)).json()["items"]
+    assert {"plan.generated", "plan.edited", "plan.approved"} <= {e["action"] for e in events}
+    for org, expected in ((owner.org, 2), (other.org, 0)):
+        async with app_db.transaction():
+            await app_db.execute("SELECT set_config('app.org_id', $1, true)", org)
+            assert (
+                await app_db.fetchval("SELECT count(*) FROM migration_plans WHERE project_id::text = $1", pid)
+                == expected
+            )

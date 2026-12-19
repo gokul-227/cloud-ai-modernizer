@@ -49,3 +49,14 @@ Open a project and add a ZIP or Git source. Once the import is ready, **Reposito
 - **Ask** works best with a file, route or function name. Without a model, you see matching files and symbols. With a model, check each answer against its links. Keep passwords and keys out of questions. A configured model may receive your question and matching index details.
 
 The index reads code without running it. It can miss generated routes and declarations spread across several lines. Each snapshot holds up to 50,000 entries. The file list remains available when this limit is reached.
+
+## Migration plan
+
+Open a project and finish a review or open Files to index an uploaded archive. In **Migration plan**, choose AWS, Azure or GCP and select **Create plan**. Anyone who can run a review can create and edit drafts. Viewers can read and download plans.
+
+- **Waves** groups the work in order. Start with wave 1. Each card shows what the component needs, where the system found it and what to check. A related match or file start only points you to the file. Verify the connection yourself. A plan based on requirements is a proposal.
+- **Edit component** changes the wave, strategy and notes. Components in a circular dependency move together. Check any wave order warnings. Keep secrets out of notes and approval reasons.
+- **Components** compares effort, risks and suggested services. S, M and L mean small, medium and large. Cost compares the three clouds for the original workload. It does not predict a bill or change when you edit a card.
+- **Terraform** previews the files. Numbers in the README follow the Components table. Download the ZIP for technical review. Check the database engine, container settings, network and permissions. Some services need manual work. No resources are created.
+
+Use Markdown or CSV to download the selected version. An organization owner or admin can type a reason and select **Approve and lock**. Approval locks that version. It does not start a migration. **Generate new version** builds a fresh draft from the latest eligible input. Previous edits stay in their original versions. Changing the cloud takes effect when you generate a new version.

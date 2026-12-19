@@ -1,0 +1,66 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { api } from "@/lib/api";
+import { MigrationPlan } from "./MigrationPlan";
+
+vi.mock("@/lib/api", async (orig) => ({ ...await orig<object>(), api: vi.fn() }));
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+function openProject() {
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
+  render(<QueryClientProvider client={client}><MigrationPlan projectId="p" /></QueryClientProvider>);
+}
+
+const plan = {version:1, revision:1, cloud:"aws", status:"draft", cost:"similar", edges:[], components:[
+  {id:"db",name:"Inventory",kind:"database",target:"RDS",strategy:"replatform",wave:1,cycle:[],
+    notes:"",risk:"Data loss",effort:"M",check:"Restore a backup",evidence:"compose.yaml:3"},
+]};
+const result = {versions:[1],plan,can_edit:false,can_approve:false};
+
+it("shows waves, a component table and starter files to viewers",async()=>{
+  vi.mocked(api).mockImplementation(async path=>path.endsWith("terraform")?
+    {"README.md":"Read me","network.tf":"Network example"}:result);
+  openProject();
+  expect(await screen.findByText("Wave 1")).toBeTruthy();
+  expect(screen.queryByText("Edit component")).toBeNull();
+  expect(screen.queryByText("Approve and lock")).toBeNull();
+  fireEvent.click(screen.getByText("Components"));
+  expect(screen.getByRole("table").textContent).toContain("Data loss");
+  fireEvent.click(screen.getByText("Terraform"));
+  expect(screen.getByText("Starter code – review before use")).toBeTruthy();
+  fireEvent.click(await screen.findByText("network.tf"));
+  expect(screen.getByText("Network example")).toBeTruthy();
+  expect(screen.getByText("Download ZIP")).toBeTruthy();
+});
+
+it("sends the revision with changes",async()=>{
+  vi.mocked(api).mockImplementation(async (_,opts)=>opts?.method==="PATCH"?plan:{...result,can_edit:true});
+  openProject();
+  fireEvent.click(await screen.findByText("Edit component"));
+  fireEvent.change(screen.getByLabelText("Wave"),{target:{value:"2"}});
+  fireEvent.click(screen.getByText("Save changes"));
+  await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/projects/p/plans/1",{
+    method:"PATCH",body:{revision:1,component:"db",wave:2,strategy:"replatform",notes:""},
+  }));
+});
+
+it("requires a target before generating a first draft",async()=>{
+  vi.mocked(api).mockResolvedValue({...result,plan:null,versions:[],can_edit:true});
+  openProject();
+  expect(await screen.findByText("Run a review first")).toBeTruthy();
+  const button=screen.getByText("Create plan") as HTMLButtonElement;
+  expect(button.disabled).toBe(true);
+  fireEvent.change(screen.getByLabelText("Target cloud"),{target:{value:"azure"}});
+  expect(button.disabled).toBe(false);
+});
+
+it("shows a failed request",async()=>{
+  vi.mocked(api).mockRejectedValue(new Error("Plan unavailable"));
+  openProject();
+  expect(await screen.findByText(/Plan unavailable/)).toBeTruthy();
+});

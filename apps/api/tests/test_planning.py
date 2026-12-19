@@ -1,0 +1,133 @@
+from pathlib import Path
+
+from acf.domains.review.analyzers.base import load_zip
+from acf.domains.review.planning import build, export, waves
+from tests.test_review_analyzers import make_zip
+
+
+def test_waves() -> None:
+    assert waves({"a": {"b", "c"}, "b": {"d"}, "c": set(), "d": set()})["a"] == (3, [])
+    result = waves({"b": {"a", "c"}, "a": {"b"}, "c": set(), "d": {"a"}})
+    assert result["a"] == result["b"] == (2, ["a", "b"])
+    assert result["d"] == (3, [])
+
+
+def test_plan() -> None:
+    snap = load_zip(
+        make_zip(
+            {"compose.yaml": "services:\n  api:\n    build: .\n    depends_on: [db]\n  db:\n    image: postgres:16\n"}
+        )
+    )
+    p = build("aws", {}, snap, {})
+    assert p["edges"][0]["evidence"].startswith("compose.yaml:4")
+    db = next(c for c in p["components"] if c["kind"] == "database")
+    assert (db["wave"], db["strategy"], db["effort"]) == (1, "replatform", "M")
+    db["notes"] = "=formula"
+    p.update(version=1, status="draft", cloud="aws")
+    assert "'=formula" in export(p, False)
+    assert "## Wave 2" in export(p, True)
+
+
+def test_strategy() -> None:
+    from acf.domains.review.planning import advice
+
+    node = {"kind": "service"}
+    target = {"strategy": "replatform"}
+    assert advice(node, target, ["a", "b"], 1)["strategy"] == "refactor"
+    assert advice(node, dict(target, existing=True), [], 0)["strategy"] == "retain"
+
+
+def test_terraform(tmp_path: Path) -> None:
+    import io
+    import re
+    import shutil
+    import subprocess
+    import zipfile
+
+    import pytest
+
+    from acf.domains.review import starter
+
+    for cloud in starter.PROVIDERS:
+        rows = [
+            dict(kind=k, strategy="replatform", name="untrusted", notes="untrusted")
+            for k in ("service", "worker", "database", "queue", "storage")
+        ]
+        contents = starter.files(cloud, rows)
+        bundle = zipfile.ZipFile(io.BytesIO(starter.archive(contents)))
+        assert len(bundle.namelist()) == 8
+        for name, value in contents.items():
+            assert bundle.read(name).decode() == value
+            assert "untrusted" not in value and not re.search(r"\d{12}|default\s*=|AKIA", value)
+            (tmp_path / name).write_text(value)
+        binary = shutil.which("terraform")
+        if not binary:
+            pytest.skip("Terraform missing")
+        subprocess.run([binary, "fmt", "-check", "-diff"], cwd=tmp_path, check=True)
+
+
+def test_plan_contract() -> None:
+    from fastapi import FastAPI
+
+    from acf.api.routers.plans import router
+
+    app = FastAPI()
+    app.include_router(router)
+    paths = app.openapi()["paths"]
+    root = "/api/v1/projects/{project_id}/plans"
+    assert {"get", "post"} <= paths[root].keys()
+    assert "patch" in paths[root + "/{version}"]
+    for path in ("approve", "terraform", "export/{fmt}"):
+        assert root + "/{version}/" + path in paths
+
+
+def test_repeated_dependency_evidence() -> None:
+    from acf.domains.review.planning import compose_reference
+
+    text = "services:\n  api:\n    depends_on: [db]\n  worker:\n    depends_on:\n      db:\n        condition: ready"
+    assert compose_reference(text, "worker", "db") == 6
+
+
+def test_requirements_only_and_review_cost() -> None:
+    from acf.domains.review.cloud_map import requirements_targets
+
+    profile = {
+        "target_architectures": requirements_targets([("Brief", "API and PostgreSQL database")]),
+        "cloud_recommendation": {"relative_cost": {"azure": {"level": "higher"}}},
+    }
+    plan = build("azure", profile, None, {})
+    assert plan["proposed"] and plan["components"] and plan["cost"] == "higher"
+
+
+async def test_approval_and_viewer_denial() -> None:
+    import uuid
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    import pytest
+
+    from acf.api.routers import plans
+    from acf.errors import Forbidden
+
+    pid = uuid.uuid4()
+    plan = SimpleNamespace(id=uuid.uuid4(), revision=1, status="draft", version=1, payload={}, cloud="aws")
+    ctx = AsyncMock()
+    ctx.session.scalar.return_value = plan
+    body = plans.Approve(reason="  Checked rollback  ", revision=1)
+    with pytest.raises(Forbidden):
+        await plans.approve(pid, 1, ctx, {"can_approve": False}, body)
+    with pytest.raises(Forbidden):
+        await plans.edit(
+            pid,
+            1,
+            ctx,
+            {"can_edit": False},
+            plans.Edit(component="api", strategy="retain", wave=2, revision=1, notes=""),
+        )
+    ctx.session.scalar.assert_not_awaited()
+    with patch.object(plans, "record", new_callable=AsyncMock) as audit:
+        updated = await plans.approve(pid, 1, ctx, {"can_approve": True}, body)
+        assert updated["status"] == "approved"
+        assert audit.await_args is not None
+        assert audit.await_args.kwargs["action"] == "plan.approved"
+        assert audit.await_args.kwargs["details"]["reason"] == "Checked rollback"

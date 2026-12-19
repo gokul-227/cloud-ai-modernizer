@@ -1,0 +1,227 @@
+"""Private project plans, never included in staff or public report responses."""
+
+import asyncio
+import uuid
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Response
+from pydantic import BaseModel, Field, StringConstraints
+from sqlalchemy import select, text
+
+from acf.api.deps import OrgDep, SettingsDep
+from acf.domains.audit.service import record
+from acf.domains.review import planning, starter
+from acf.domains.review.models import MigrationPlan, ProductSource, Review, SourceIndex
+from acf.domains.review.planning import Cloud, Row, Strategy
+from acf.errors import Conflict, Forbidden, NotFound
+from acf.rbac import P
+
+from .repository import snapshot
+from .reviews import _project
+
+router = APIRouter(prefix="/api/v1/projects/{project_id}/plans", tags=["Migration plans"])
+
+
+class Generate(BaseModel):
+    cloud: Cloud
+
+
+class Edit(BaseModel):
+    revision: int
+    component: str
+    wave: int = Field(ge=1, le=100)
+    strategy: Strategy
+    notes: str = Field(max_length=2000)
+
+
+class Approve(BaseModel):
+    revision: int
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+async def access(project_id: uuid.UUID, ctx: OrgDep, response: Response) -> Row:
+    response.headers["Cache-Control"] = "private, no-store"
+    project = await _project(ctx, project_id)
+    await ctx.require_scoped(P.PROJECT_READ, workspace_id=project.workspace_id, project_id=project_id)
+    member = ctx.identity.kind == "user"
+    try:
+        await ctx.require_scoped(P.REPO_ANALYZE, workspace_id=project.workspace_id, project_id=project_id)
+        edit = member
+    except Forbidden:
+        edit = False
+    return dict(can_edit=edit, can_approve=member and ctx.role_key in {"org_owner", "org_admin"})
+
+
+Access = Annotated[Row, Depends(access)]
+
+
+def serialize(plan: MigrationPlan) -> Row:
+    return dict(**plan.payload, version=plan.version, revision=plan.revision, cloud=plan.cloud, status=plan.status)
+
+
+async def save(ctx: OrgDep, plan: MigrationPlan, action: str, details: Row) -> Row:
+    await ctx.session.flush()
+    await record(
+        ctx.session,
+        org_id=ctx.org_id,
+        actor=ctx.actor,
+        action="plan." + action,
+        resource_type="migration_plan",
+        resource_id=plan.id,
+        details=dict(version=plan.version, revision=plan.revision, **details),
+        ip_address=ctx.ip,
+    )
+    return serialize(plan)
+
+
+@router.get("")
+async def read(project_id: uuid.UUID, ctx: OrgDep, rights: Access, version: int | None = None) -> Row:
+    scope = (MigrationPlan.organization_id == ctx.org_id, MigrationPlan.project_id == project_id)
+    versions = list(
+        await ctx.session.scalars(select(MigrationPlan.version).where(*scope).order_by(MigrationPlan.version.desc()))
+    )
+    plan = None
+    if versions or version is not None:
+        plan = await get_plan(ctx, project_id, version if version is not None else versions[0])
+    return dict(**rights, versions=versions, plan=serialize(plan) if plan else None)
+
+
+@router.post("")
+async def generate(project_id: uuid.UUID, ctx: OrgDep, settings: SettingsDep, rights: Access, body: Generate) -> Row:
+    if not rights["can_edit"]:
+        raise Forbidden(P.REPO_ANALYZE)
+    review = await ctx.session.scalar(
+        select(Review)
+        .where(Review.organization_id == ctx.org_id, Review.project_id == project_id, Review.status == "completed")
+        .order_by(Review.finished_at.desc(), Review.id.desc())
+        .limit(1)
+    )
+    sources = (
+        select(ProductSource)
+        .where(
+            ProductSource.organization_id == ctx.org_id,
+            ProductSource.project_id == project_id,
+            ProductSource.storage_key.is_not(None),
+        )
+        .order_by(ProductSource.created_at.desc(), ProductSource.id.desc())
+    )
+    src = await ctx.session.scalar(
+        sources.join(
+            SourceIndex,
+            (SourceIndex.organization_id == ProductSource.organization_id)
+            & (SourceIndex.source_id == ProductSource.id),
+        ).limit(1)
+    )
+    profile = review.profile if review else {}
+    if src and (not review or str(src.id) not in review.source_ids):
+        if not review or not profile.get("current_architecture") or src.created_at > review.created_at:
+            profile = {}
+        else:
+            src = None
+    if not src and review and review.source_ids:
+        src = await ctx.session.scalar(
+            sources.where(ProductSource.id.in_([uuid.UUID(s) for s in review.source_ids])).limit(1)
+        )
+    index = await ctx.session.get(SourceIndex, (ctx.org_id, src.id)) if src else None
+    snap = None
+    if src:
+        try:
+            snap = await asyncio.to_thread(snapshot, settings, src)
+        except NotFound:
+            if not profile:
+                raise
+    payload = await asyncio.to_thread(planning.build, body.cloud, profile, snap, index.payload if index else {})
+    if not payload["components"]:
+        raise Conflict("No components found. Run a review or index an archive with application code.")
+    payload.update(source_id=str(src.id) if src else None, review_id=str(review.id) if review and profile else None)
+    await ctx.session.execute(text("SELECT pg_advisory_xact_lock(hashtext(:key))"), {"key": f"plan:{project_id}"})
+    latest = await ctx.session.scalar(
+        select(MigrationPlan.version)
+        .where(MigrationPlan.organization_id == ctx.org_id, MigrationPlan.project_id == project_id)
+        .order_by(MigrationPlan.version.desc())
+        .limit(1)
+    )
+    plan = MigrationPlan(
+        organization_id=ctx.org_id, project_id=project_id, version=(latest or 0) + 1, cloud=body.cloud, payload=payload
+    )
+    ctx.session.add(plan)
+    return await save(ctx, plan, "generated", dict(cloud=body.cloud))
+
+
+async def get_plan(ctx: OrgDep, project_id: uuid.UUID, version: int, revision: int | None = None) -> MigrationPlan:
+    stmt = select(MigrationPlan).where(
+        MigrationPlan.organization_id == ctx.org_id,
+        MigrationPlan.project_id == project_id,
+        MigrationPlan.version == version,
+    )
+    plan = await ctx.session.scalar(stmt.with_for_update() if revision is not None else stmt)
+    if not plan:
+        raise NotFound("Migration plan")
+    if revision is not None:
+        if plan.status != "draft" or plan.revision != revision:
+            raise Conflict("Plan changed or approved. Reload before continuing.")
+        plan.revision += 1
+    return plan
+
+
+@router.patch("/{version}")
+async def edit(project_id: uuid.UUID, version: int, ctx: OrgDep, rights: Access, body: Edit) -> Row:
+    if not rights["can_edit"]:
+        raise Forbidden(P.REPO_ANALYZE)
+    plan = await get_plan(ctx, project_id, version, body.revision)
+    payload = serialize(plan)
+    rows = payload["components"]
+    current = next((c for c in rows if c["id"] == body.component), None)
+    if not current:
+        raise NotFound("Component")
+    changes = body.model_dump(exclude={"revision", "component"})
+    moved = current["cycle"] or [body.component]
+    updated = [dict(c, **changes) if c == current else dict(c, wave=body.wave) if c["id"] in moved else c for c in rows]
+    plan.payload = {**plan.payload, "components": updated}
+    return await save(
+        ctx,
+        plan,
+        "edited",
+        dict(
+            component=body.component,
+            wave=body.wave,
+            strategy=body.strategy,
+            notes_changed=current["notes"] != body.notes,
+        ),
+    )
+
+
+@router.post("/{version}/approve")
+async def approve(project_id: uuid.UUID, version: int, ctx: OrgDep, rights: Access, body: Approve) -> Row:
+    if not rights["can_approve"]:
+        raise Forbidden("Owner or admin")
+    plan = await get_plan(ctx, project_id, version, body.revision)
+    plan.status = "approved"
+    plan.payload = {**plan.payload, "reason": body.reason}
+    return await save(ctx, plan, "approved", dict(reason=body.reason))
+
+
+@router.get("/{version}/terraform")
+async def preview(project_id: uuid.UUID, version: int, ctx: OrgDep, rights: Access) -> dict[str, str]:
+    data = serialize(await get_plan(ctx, project_id, version))
+    return starter.files(data["cloud"], data["components"])
+
+
+@router.get("/{version}/export/{fmt}")
+async def download(
+    project_id: uuid.UUID, version: int, fmt: Literal["md", "csv", "zip"], ctx: OrgDep, rights: Access
+) -> Response:
+    data = serialize(await get_plan(ctx, project_id, version))
+    content = (
+        starter.archive(starter.files(data["cloud"], data["components"]))
+        if fmt == "zip"
+        else planning.export(data, fmt == "md")
+    )
+    return Response(
+        content,
+        media_type={"zip": "application/zip", "md": "text/markdown", "csv": "text/csv"}[fmt],
+        headers={
+            "Cache-Control": "private, no-store",
+            "Content-Disposition": f'attachment; filename="plan-{version}.{fmt}"',
+        },
+    )
