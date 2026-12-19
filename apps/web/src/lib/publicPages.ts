@@ -54,6 +54,14 @@ export const publicPageEntries = [
     priority: 0.3,
   },
   {
+    path: "/legal/",
+    title: "Legal notice",
+    description: "Operator and contact details for Cloud AI Modernizer.",
+    lastModified: DEFAULT_LASTMOD,
+    changeFrequency: "yearly",
+    priority: 0.3,
+  },
+  {
     path: "/privacy/",
     title: "Privacy notice",
     description:

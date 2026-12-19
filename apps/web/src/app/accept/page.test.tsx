@@ -29,7 +29,7 @@ it("keeps invitation details out of the sign-in link and page text", () => {
   const value = crypto.randomUUID();
   params.set("token", value);
   renderInvite();
-  expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login/");
+  expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "/login/")).toBe(true);
   expect(document.body.textContent).not.toContain(value);
   expect(screen.getByText(/open the invitation link again/)).toBeTruthy();
 });

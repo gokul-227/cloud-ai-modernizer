@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Brand } from "@/components/Brand";
@@ -166,16 +166,11 @@ export function PublicShell({
             <Moon className="dark:hidden" size={20} />
             <Sun className="hidden dark:block" size={20} />
           </button>
-          {landing && (
-            <Link
-              href="/login/"
-              aria-label="Sign in"
-              className="round-control sm:w-auto sm:gap-2 sm:rounded-md sm:px-3 sm:font-semibold"
-            >
-              <UserRound size={20} />
-              <span className="hidden sm:inline">Sign in</span>
-            </Link>
-          )}
+          <div className="hidden items-center gap-2 lg:flex">
+            <Link href="/login/" className="px-2 text-sm text-slate-600 hover:underline dark:text-slate-300">Sign in</Link>
+            <Link href="/login/" className="rounded-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white">Start free</Link>
+          </div>
+          <Link href="/login/" aria-label="Start free" className="rounded-md bg-brand-600 px-2 py-2 text-xs font-semibold text-white lg:hidden">Start free</Link>
         </div>
       </header>
 
@@ -237,6 +232,7 @@ export function PublicShell({
               <li>
                 <Link href="/privacy/" className="hover:underline">Privacy</Link>
               </li>
+              <li><Link href="/legal/" className="hover:underline">Legal notice</Link></li>
               <li>
                 <Link href="/login/" className="hover:underline">Workspace sign-in</Link>
               </li>

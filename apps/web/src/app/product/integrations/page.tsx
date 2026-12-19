@@ -52,12 +52,6 @@ export default function IntegrationsPage() {
         {groupByStatus(LANDING_INTEGRATIONS).map(([status, items]) => (
           <section key={status} className="panel p-6">
             <h2 className="text-xl font-bold">{STATUS_HEADING[status]}</h2>
-            {status === "needs_platform_setup" && (
-              <p className="mt-1 text-slate-600 dark:text-slate-400">
-                Implemented in the codebase, but require OAuth app or IAM registration by the platform
-                operator and remain unverified against live customer tenants.
-              </p>
-            )}
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               {items.map((item) => (
                 <article key={item.key} className="rounded-lg bg-slate-50 p-4 dark:bg-slate-950">

@@ -108,7 +108,6 @@ export default function Landing() {
             {groupByStatus(LANDING_INTEGRATIONS).map(([status, items]) => (
               <div key={status} className="panel p-4">
                 <h3 className="text-[17px] font-semibold">{STATUS_HEADING[status]}</h3>
-                {status === "needs_platform_setup" && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">Live connections are unverified here.</p>}
                 <ul className="divide-y divide-slate-200 dark:divide-slate-800">
                   {items.map(item => (
                     <li key={item.key} id={item.key} className="py-3 last:pb-0 target:soft">

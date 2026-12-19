@@ -9,8 +9,22 @@
 		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
 	}
 }
+(page_headers) {
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy strict-origin-when-cross-origin
+	# The app is never meant to be framed (clickjacking on sign-in and settings), nor to use device APIs.
+	header X-Frame-Options DENY
+	header Content-Security-Policy "frame-ancestors 'none'"
+	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+}
 :80 {
 	encode gzip
+	@www host www.ai-software-modernizer.com
+	redir @www https://ai-software-modernizer.com{uri} 308
+	redir /signup /login/ 308
+	redir /signup/ /login/ 308
+	redir /register /login/ 308
+	redir /register/ /login/ 308
 	@api path /api/* /mcp /mcp/* /health /health/* /webhooks/* /oidc/* /docs /openapi.json
 	handle @api {
 		reverse_proxy acf-api:8000 {
@@ -19,13 +33,15 @@
 	}
 	handle {
 		root * /srv
-		try_files {path} {path}/index.html /index.html
+		try_files {path} {path}/index.html
 		file_server
-		header X-Content-Type-Options nosniff
-		header Referrer-Policy strict-origin-when-cross-origin
-		# The app is never meant to be framed (clickjacking on sign-in and settings), nor to use device APIs.
-		header X-Frame-Options DENY
-		header Content-Security-Policy "frame-ancestors 'none'"
-		header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		import page_headers
+	}
+	# Unknown pages get the exported not-found page with a real 404 status.
+	handle_errors 404 {
+		root * /srv
+		rewrite * /404.html
+		file_server
+		import page_headers
 	}
 }

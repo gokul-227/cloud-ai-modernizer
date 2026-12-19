@@ -5,14 +5,15 @@ import { chooseOrganization } from "@/lib/organization";
 import { useQueryClient } from "@tanstack/react-query";
 import { Setup } from "@/components/public/Setup";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
-import { api, type Org, type Workspace } from "@/lib/api";
+import { api, session, type Org, type Workspace } from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/hooks";
 
 export default function Onboarding() {
   const router = useRouter();
   const qc = useQueryClient();
+  useEffect(() => { if (!session.token()) router.replace("/login/"); }, [router]);
   const [orgName, setOrgName] = useState("");
   const [wsName, setWsName] = useState("Default");
   const [error, setError] = useState<unknown>(null);

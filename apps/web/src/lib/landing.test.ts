@@ -7,7 +7,7 @@ describe("landing integrations", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
   it("groups available first and drops empty groups", () => {
-    expect(groupByStatus(LANDING_INTEGRATIONS).map(([s]) => s)).toEqual(["available", "needs_platform_setup", "planned"]);
+    expect(groupByStatus(LANDING_INTEGRATIONS).map(([s]) => s)).toEqual(["available", "planned"]);
     expect(groupByStatus(LANDING_INTEGRATIONS.filter((i) => i.status === "planned")).length).toBe(1);
   });
   it("labels statuses honestly", () => {

@@ -11,14 +11,14 @@ it("labels the report as an example and sends both review actions to sign-in", (
   expect(example.getByText("FROM python:latest")).toBeTruthy();
   expect(example.getByText("Recommendation")).toBeTruthy();
   expect(screen.getAllByRole("link", { name: "Start free" }).map(a => a.getAttribute("href")))
-    .toEqual(["/login", "/login"]);
+    .toEqual(["/login", "/login", "/login", "/login"]);
 });
 
-it("distinguishes public imports from planned and unverified connections", () => {
+it("distinguishes available integrations from later integrations", () => {
   render(<Landing />);
   for (const [heading, item] of [
     ["Available now", "Public Git URL"],
-    ["Needs setup and verification", "Azure"],
+    ["Coming later", "Azure"],
     ["Coming later", "GitLab"],
   ]) {
     const group = screen.getByRole("heading", { name: heading }).parentElement!;

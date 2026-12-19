@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import * as client from "@/lib/api";
+import { session } from "@/lib/api";
 import Onboarding from "./page";
 
 const replace = vi.fn();
@@ -13,6 +14,7 @@ afterEach(() => {
 });
 
 it("keeps the workspace and displays the server error when creation fails", async () => {
+  vi.spyOn(session, "token").mockReturnValue(crypto.randomUUID());
   const request = vi.spyOn(client, "api").mockRejectedValue(new Error("Name unavailable"));
   render(<QueryClientProvider client={new QueryClient()}><Onboarding /></QueryClientProvider>);
   fireEvent.change(screen.getByLabelText(/Organization name/), { target: { value: "Team" } });

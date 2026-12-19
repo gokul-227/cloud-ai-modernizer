@@ -1,17 +1,4 @@
-import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
-import { publicMetadata } from "@/lib/publicPages";
-
+import { CONTACT_EMAIL, publicMetadata } from "@/lib/publicPages";
 export const metadata = publicMetadata("/privacy/");
-
-export default function Page() {
-  return <PublicShell>
-    <article className="panel mx-auto my-6 w-[calc(100%-2rem)] max-w-xl space-y-4 p-5">
-      <h1 className="text-2xl font-bold">Privacy notice</h1>
-      <p>WorkOS handles sign-in. We use your email and name to create your account and manage team access. This browser stores your session until you sign out or it expires.</p>
-      <p>Reviews store project material and results. AI providers may receive parts of your code and requirements. This includes platform providers during a trial or when fallback is enabled.</p>
-      <p>For questions about your data, use the contact address below.</p>
-      <Link href="/login/" className="action bg-brand-600 text-white">Start free</Link>
-    </article>
-  </PublicShell>;
-}
+export default function Page() { return <PublicShell><article className="mx-auto max-w-2xl space-y-5 p-6"><h1 className="text-2xl font-bold">Privacy notice</h1><p>Last updated: 19 December 2026</p><h2 className="text-xl font-semibold">Information stored</h2><p>WorkOS provides sign-in. The service stores account and organization records, uploaded archives or repository snapshots, review findings and audit events. AI provider keys you configure are encrypted before storage. The website is served behind Cloudflare.</p><h2 className="text-xl font-semibold">AI processing</h2><p>When you configure your own AI provider, relevant code and review context may be sent to that provider. If you use the platform trial, requests go to the platform&apos;s configured AI providers. Do not upload secrets or material you cannot share with those providers.</p><h2 className="text-xl font-semibold">Access, correction and deletion</h2><p>You can request access to, correction of or deletion of your data by emailing <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Organization owners can delete an organization in settings; it is hidden at once. To have its stored data permanently erased, or for any account-level request, email us and we will confirm when it is done.</p><p>Cloud AI Modernizer is free during launch and does not take payments.</p></article></PublicShell>; }

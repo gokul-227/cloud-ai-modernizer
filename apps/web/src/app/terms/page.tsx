@@ -1,16 +1,4 @@
-import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
-import { publicMetadata } from "@/lib/publicPages";
-
+import { CONTACT_EMAIL, publicMetadata } from "@/lib/publicPages";
 export const metadata = publicMetadata("/terms/");
-
-export default function Page() {
-  return <PublicShell>
-    <article className="panel mx-auto my-6 w-[calc(100%-2rem)] max-w-xl space-y-4 p-5">
-      <h1 className="text-2xl font-bold">Terms</h1>
-      <p>Only share code and documents you have permission to use. Keep credentials and personal information out of uploads.</p>
-      <p>Check suggestions before making changes. AI can make mistakes. Your AI provider’s terms and charges may apply.</p>
-      <Link href="/login/" className="action bg-brand-600 text-white">Start free</Link>
-    </article>
-  </PublicShell>;
-}
+export default function Page() { return <PublicShell><article className="mx-auto max-w-2xl space-y-5 p-6"><h1 className="text-2xl font-bold">Terms</h1><p>Last updated: 19 December 2026</p><h2 className="text-xl font-semibold">Using the service</h2><p>Use Cloud AI Modernizer only for code and repositories you are allowed to access. You are responsible for deciding what to upload and for checking findings, plans and AI suggestions before acting on them. AI output can be incomplete or wrong.</p><h2 className="text-xl font-semibold">Accounts and organizations</h2><p>Sign-in is provided through WorkOS. You are responsible for activity carried out through your account and for managing access for people in your organization.</p><h2 className="text-xl font-semibold">Service and contact</h2><p>The service is free during launch and does not take payments. The service is provided as available; features and availability may change. Questions: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p></article></PublicShell>; }
