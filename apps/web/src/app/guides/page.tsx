@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { GUIDES } from "@/lib/guides";
 import { publicMetadata } from "@/lib/publicPages";
+import { GuideCover } from "@/components/public/GuideCover";
 
 export const metadata = publicMetadata("/guides/");
 
@@ -41,7 +42,9 @@ export default function GuidesHubPage() {
         <h2 id="all-guides" className="text-xl font-bold">All technical guides ({GUIDES.length})</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {GUIDES.map((guide) => (
-            <article key={guide.slug} className="panel flex flex-col p-5">
+            <article key={guide.slug} className="panel flex flex-col gap-3 overflow-hidden p-3 transition hover:-translate-y-0.5">
+              <GuideCover variant={GUIDES.indexOf(guide)} />
+              <div className="p-2">
               <div className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-link">
                 <span>{guide.category}</span>
                 <span aria-hidden className="text-slate-400">·</span>
@@ -64,6 +67,7 @@ export default function GuidesHubPage() {
                 >
                   Read guide <ArrowRight size={16} aria-hidden />
                 </Link>
+              </div>
               </div>
             </article>
           ))}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { Database, FileCode2, Gauge, Globe2, History, KeyRound, ShieldCheck, UserRoundCog } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
 
@@ -39,6 +39,8 @@ const controls = [
     body: "Starter Terraform ZIP archives are generated solely from pinned local HCL templates (AWS 5.100.0, AzureRM 4.30.0, Google 6.40.0). Customer repository strings are never interpolated into Terraform files.",
   },
 ];
+const controlIcons = [ShieldCheck, Database, KeyRound, Globe2, Gauge, History, UserRoundCog, FileCode2];
+const controlTones = ["from-emerald-500 to-teal-400", "from-blue-500 to-cyan-400", "from-violet-500 to-indigo-500", "from-orange-500 to-amber-400", "from-rose-500 to-pink-400", "from-sky-500 to-blue-400", "from-fuchsia-500 to-violet-500", "from-teal-500 to-green-400"];
 
 export default function SecurityPage() {
   return (
@@ -75,12 +77,14 @@ export default function SecurityPage() {
       <section aria-labelledby="controls" className="space-y-3">
         <h2 id="controls" className="text-xl font-bold">Implemented controls</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          {controls.map((control) => (
-            <article key={control.title} className="panel p-5">
+          {controls.map((control, index) => {
+            const Icon = controlIcons[index];
+            return <article key={control.title} className="panel border-t-4 border-brand-500 p-5 transition hover:-translate-y-0.5">
+              <span className={`color-tile mb-3 grid size-11 place-items-center rounded-xl bg-gradient-to-br ${controlTones[index]} text-white`}><Icon size={20} aria-hidden /></span>
               <h3 className="text-[17px] font-semibold">{control.title}</h3>
               <p className="mt-2 text-slate-600 dark:text-slate-400">{control.body}</p>
-            </article>
-          ))}
+            </article>;
+          })}
         </div>
       </section>
 

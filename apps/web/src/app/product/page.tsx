@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, Code2, GitBranch, Layers3, Network, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { PRODUCT_CAPABILITIES } from "@/lib/productPages";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/");
+const capabilityIcons = [Code2, Network, GitBranch, Workflow, Layers3, Sparkles];
+const capabilityColours = ["from-blue-500 to-cyan-400", "from-violet-500 to-indigo-500", "from-emerald-500 to-teal-400", "from-orange-500 to-amber-400", "from-rose-500 to-pink-400", "from-sky-500 to-blue-400"];
 
 export default function ProductPage() {
   return (
@@ -42,8 +44,10 @@ export default function ProductPage() {
       <section aria-labelledby="capabilities" className="space-y-3">
         <h2 id="capabilities" className="text-xl font-bold">Core capabilities</h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {PRODUCT_CAPABILITIES.map((cap) => (
-            <article key={cap.path} className="panel flex flex-col p-5">
+          {PRODUCT_CAPABILITIES.map((cap, index) => {
+            const Icon = capabilityIcons[index % capabilityIcons.length];
+            return <article key={cap.path} className="panel flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5">
+              <span className={`color-tile mb-3 grid size-12 place-items-center rounded-2xl bg-gradient-to-br ${capabilityColours[index % capabilityColours.length]} text-white`}><Icon size={23} aria-hidden /></span>
               <p className="text-xs font-semibold text-link">{cap.label}</p>
               <h3 className="mt-1 text-[17px] font-semibold">{cap.shortTitle}</h3>
               <p className="mt-2 text-slate-600 dark:text-slate-400">{cap.summary}</p>
@@ -60,11 +64,11 @@ export default function ProductPage() {
                   href={cap.path}
                   className="inline-flex items-center gap-1 font-semibold text-link hover:underline"
                 >
-                  Explore {cap.label.toLowerCase()} <ArrowRight size={16} aria-hidden />
+                  Explore {cap.label === "BYO AI key" ? "BYO AI key" : cap.label.toLowerCase()} <ArrowRight size={16} aria-hidden />
                 </Link>
               </div>
-            </article>
-          ))}
+            </article>;
+          })}
         </div>
       </section>
 

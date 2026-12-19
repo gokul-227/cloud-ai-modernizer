@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "staging", "production"] = "development"
     brand_name: str = "Cloud AI Modernizer"
     public_base_url: str = "http://localhost:3000"
+    # Second address for the staff portal (same app). Sign-in may return here as well.
+    admin_base_url: str = ""
 
     # The API connects with a role that is subject to row-level security.
     database_url: str  # from .env.dev locally (make dev-env), Infisical elsewhere
