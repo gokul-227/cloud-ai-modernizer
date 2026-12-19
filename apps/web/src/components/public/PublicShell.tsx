@@ -1,91 +1,253 @@
 "use client";
 
-import { CircleHelp, FileSearch, House, ListChecks, Moon, Plug, Search, ShieldCheck, Sun, UserRound } from "lucide-react";
+import { BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Brand } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
+import { GUIDES } from "@/lib/guides";
 import { LANDING_INTEGRATIONS } from "@/lib/landing";
+import { PRODUCT_CAPABILITIES } from "@/lib/productPages";
+import { CONTACT_EMAIL } from "@/lib/publicPages";
 
-const sections = [
-  { id: "main", label: "Home", icon: House },
-  { id: "how", label: "How it works", icon: ListChecks },
-  { id: "report", label: "What you get", icon: FileSearch },
-  { id: "integrations", label: "Integrations", icon: Plug },
-  { id: "security", label: "Security and privacy", icon: ShieldCheck },
-  { id: "faq", label: "FAQ", icon: CircleHelp },
+const primaryNav = [
+  { href: "/", label: "Home", icon: House },
+  { href: "/product/", label: "Product", icon: Layers },
+  { href: "/guides/", label: "Guides", icon: BookOpen },
+  { href: "/security/", label: "Security", icon: ShieldCheck },
+  { href: "/faq/", label: "FAQ", icon: CircleHelp },
+];
+
+const landingAnchors = [
+  { href: "/#how", label: "How it works" },
+  { href: "/#report", label: "What you get" },
+  { href: "/#integrations", label: "Integrations" },
+  { href: "/#security", label: "Security and privacy" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 function SearchLinks({ close }: { close: () => void }) {
   const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
   const links = [
-    ...sections,
-    ...LANDING_INTEGRATIONS.map(item => ({ id: item.key, label: item.name })),
-  ].filter(item => item.label.toLowerCase().includes(query.trim().toLowerCase()));
+    ...primaryNav.map((item) => ({ href: item.href, label: item.label })),
+    { href: "/pricing/", label: "Pricing" },
+    ...PRODUCT_CAPABILITIES.map((cap) => ({ href: cap.path, label: cap.label })),
+    ...GUIDES.map((guide) => ({ href: guide.path, label: guide.headline })),
+    ...landingAnchors,
+    ...LANDING_INTEGRATIONS.map((item) => ({ href: `/#${item.key}`, label: item.name })),
+  ].filter((item) => item.label.toLowerCase().includes(needle));
   return (
     <div role="search">
-      <input type="search" aria-label="Search sections and integrations" placeholder="Search sections and integrations"
-        value={query} onChange={event => setQuery(event.target.value)} className="mb-2 w-full rounded-md bg-slate-50 p-3 dark:bg-slate-800" />
+      <input
+        type="search"
+        aria-label="Search pages, guides and integrations"
+        placeholder="Search pages, guides and integrations"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        className="mb-2 w-full rounded-md bg-slate-50 p-3 dark:bg-slate-800"
+      />
       <div className="max-h-[45dvh] overflow-auto">
-        {links.length ? links.map(({ id, label }) => (
-          <a key={id} href={`/#${id}`} onClick={close} className="block rounded-md p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">{label}</a>
-        )) : <p role="status" className="p-3">No matches. Try a section or tool name.</p>}
+        {links.length ? (
+          links.map(({ href, label }) =>
+            href.startsWith("/#") ? (
+              <a
+                key={`${href}-${label}`}
+                href={href}
+                onClick={close}
+                className="block rounded-md p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                {label}
+              </a>
+            ) : (
+              <Link
+                key={`${href}-${label}`}
+                href={href}
+                onClick={close}
+                className="block rounded-md p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                {label}
+              </Link>
+            ),
+          )
+        ) : (
+          <p role="status" className="p-3">
+            No matches. Try a topic, guide or tool name.
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-export function PublicShell({ children, landing = false }: { children: ReactNode; landing?: boolean }) {
-  const [active, setActive] = useState("main");
-  useEffect(() => {
-    if (!landing) return;
-    const elements = sections.map(({ id }) => document.getElementById(id));
-    function update() {
-      const current = elements.filter(el => el && el.getBoundingClientRect().top <= window.innerHeight * 0.4).at(-1);
-      setActive(current?.id ?? "main");
-    }
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, [landing]);
+function isCurrent(pathname: string | null, href: string): boolean {
+  if (!pathname) return false;
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(href);
+}
+
+export function PublicShell({
+  children,
+  landing = false,
+  currentPath,
+}: {
+  children: ReactNode;
+  landing?: boolean;
+  currentPath?: string;
+}) {
+  const pathname = currentPath ?? (landing ? "/" : null);
 
   return (
     <div className="min-h-dvh pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">Skip to content</a>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">
+        Skip to content
+      </a>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1 bg-panel px-2 shadow-card sm:px-4">
         <div className="flex items-center gap-2">
-          <Link href="/" className="max-sm:[&>span]:text-sm"><Brand /></Link>
-          <Dialog title="Search product information" trigger={open => (
-            <button type="button" className="round-control" aria-label="Search product information" onClick={open}><Search size={20} /></button>
-          )}>{close => <SearchLinks close={close} />}</Dialog>
+          <Link href="/" className="max-sm:[&>span]:text-sm">
+            <Brand />
+          </Link>
+          <Dialog
+            title="Search product information"
+            trigger={(open) => (
+              <button
+                type="button"
+                className="round-control"
+                aria-label="Search product information"
+                onClick={open}
+              >
+                <Search size={20} />
+              </button>
+            )}
+          >
+            {(close) => <SearchLinks close={close} />}
+          </Dialog>
         </div>
-        <nav aria-label="Product information" className="fixed inset-x-0 bottom-0 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:absolute lg:left-1/2 lg:w-[40%] lg:-translate-x-1/2 lg:pb-0 lg:shadow-none">
-          {sections.map(({ id, label, icon: Icon }) => (
-            <a key={id} href={`/#${id}`} title={label} aria-label={label}
-              aria-current={landing && active === id ? "location" : undefined}
-              className="flex h-14 max-w-24 flex-1 items-center justify-center border-b-[3px] border-transparent text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link dark:text-slate-400 dark:hover:bg-slate-800">
-              <Icon size={24} aria-hidden />
-            </a>
-          ))}
+
+        <nav
+          aria-label="Public navigation"
+          className="fixed inset-x-0 bottom-0 z-30 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:static lg:w-auto lg:gap-1 lg:pb-0 lg:shadow-none"
+        >
+          {primaryNav.map(({ href, label, icon: Icon }) => {
+            const active = landing ? href === "/" : isCurrent(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                title={label}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className="flex h-14 max-w-24 flex-1 flex-col items-center justify-center border-b-[3px] border-transparent text-xs font-medium text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:h-14 lg:max-w-none lg:flex-none lg:flex-row lg:gap-1.5 lg:px-3 lg:text-sm dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <Icon size={20} aria-hidden className="lg:hidden" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+          <Link
+            href="/pricing/"
+            aria-current={!landing && isCurrent(pathname, "/pricing/") ? "page" : undefined}
+            className="hidden h-14 items-center border-b-[3px] border-transparent px-3 text-sm font-medium text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:flex dark:text-slate-400 dark:hover:bg-slate-800"
+          >
+            Pricing
+          </Link>
         </nav>
+
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button type="button" aria-label="Switch light or dark theme" className="round-control" onClick={() => {
-            const dark = document.documentElement.classList.toggle("dark");
-            localStorage.setItem("acf.theme", dark ? "dark" : "light");
-          }}>
-            <Moon className="dark:hidden" size={20} /><Sun className="hidden dark:block" size={20} />
+          <button
+            type="button"
+            aria-label="Switch light or dark theme"
+            className="round-control"
+            onClick={() => {
+              const dark = document.documentElement.classList.toggle("dark");
+              localStorage.setItem("acf.theme", dark ? "dark" : "light");
+            }}
+          >
+            <Moon className="dark:hidden" size={20} />
+            <Sun className="hidden dark:block" size={20} />
           </button>
-          {landing && <Link href="/login/" aria-label="Sign in" className="round-control sm:w-auto sm:gap-2 sm:rounded-md sm:px-3 sm:font-semibold">
-            <UserRound size={20} /><span className="hidden sm:inline">Sign in</span>
-          </Link>}
+          {landing && (
+            <Link
+              href="/login/"
+              aria-label="Sign in"
+              className="round-control sm:w-auto sm:gap-2 sm:rounded-md sm:px-3 sm:font-semibold"
+            >
+              <UserRound size={20} />
+              <span className="hidden sm:inline">Sign in</span>
+            </Link>
+          )}
         </div>
       </header>
+
       <main id="main">{children}</main>
-      <footer className="flex flex-wrap justify-center gap-x-4 px-4 py-5 text-xs text-link">
-        <Link href="/pricing/">Pricing</Link>
-        <Link href="/terms/">Terms</Link>
-        <Link href="/privacy/">Privacy</Link>
-        <a href="mailto:contact@ai-software-modernizer.com">contact@ai-software-modernizer.com</a>
+
+      <footer className="mt-8 border-t border-slate-200 bg-panel px-4 py-8 text-xs dark:border-slate-800">
+        <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="font-bold text-slate-900 dark:text-slate-100">Product</p>
+            <ul className="mt-2 space-y-1.5 text-link">
+              <li>
+                <Link href="/product/" className="hover:underline">Overview</Link>
+              </li>
+              {PRODUCT_CAPABILITIES.map((cap) => (
+                <li key={cap.path}>
+                  <Link href={cap.path} className="hover:underline">{cap.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold text-slate-900 dark:text-slate-100">Guides</p>
+            <ul className="mt-2 space-y-1.5 text-link">
+              <li>
+                <Link href="/guides/" className="hover:underline">All guides</Link>
+              </li>
+              {GUIDES.slice(0, 4).map((guide) => (
+                <li key={guide.slug}>
+                  <Link href={guide.path} className="hover:underline">{guide.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold text-slate-900 dark:text-slate-100">Checklists & planning</p>
+            <ul className="mt-2 space-y-1.5 text-link">
+              {GUIDES.slice(4).map((guide) => (
+                <li key={guide.slug}>
+                  <Link href={guide.path} className="hover:underline">{guide.title}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="font-bold text-slate-900 dark:text-slate-100">Resources</p>
+            <ul className="mt-2 space-y-1.5 text-link">
+              <li>
+                <Link href="/security/" className="hover:underline">Security</Link>
+              </li>
+              <li>
+                <Link href="/pricing/" className="hover:underline">Pricing</Link>
+              </li>
+              <li>
+                <Link href="/faq/" className="hover:underline">FAQ</Link>
+              </li>
+              <li>
+                <Link href="/terms/" className="hover:underline">Terms</Link>
+              </li>
+              <li>
+                <Link href="/privacy/" className="hover:underline">Privacy</Link>
+              </li>
+              <li>
+                <Link href="/login/" className="hover:underline">Workspace sign-in</Link>
+              </li>
+              <li>
+                <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">
+                  {CONTACT_EMAIL}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </div>
       </footer>
     </div>
   );
