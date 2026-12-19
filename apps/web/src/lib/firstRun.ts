@@ -98,6 +98,21 @@ export const defaultStage = (kind: SourceKind) => (kind === "requirements" ? "id
 
 export const reviewHref = (id: string) => `/app/reviews/detail/?id=${encodeURIComponent(id)}`;
 
+export type FirstRunState = { projects: number; reviews: number; members: number; hasProvider: boolean };
+export function firstRunChecklist(s: FirstRunState) {
+  return [
+    { id: "code", label: "Connect code", href: "/app/get-started/", done: s.projects > 0 },
+    { id: "review", label: "Run your first review", href: "/app/get-started/", done: s.reviews > 0 },
+    { id: "provider", label: "Add your AI key", href: "/app/settings/ai-provider/", done: s.hasProvider },
+    { id: "teammate", label: "Invite a teammate", href: "/app/members/", done: s.members > 1 },
+  ];
+}
+export function trialMessage(c: { has_org_provider: boolean; trial_exhausted: boolean }) {
+  if (c.has_org_provider) return "AI reviews use your organization’s configured provider.";
+  if (c.trial_exhausted) return "Your free AI review trial is used. Add an AI key to enable AI analysis.";
+  return "Your free AI review trial is available. Add your own key any time.";
+}
+
 export function canAdvance(
   step: Step,
   s: { workspaceName: string; workspaceId: string; projectName: string; source: SourceDraft },

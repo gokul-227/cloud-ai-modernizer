@@ -1,14 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity, AlertTriangle, Check, ChevronRight, FileSearch, Folder, Plus, Users, type LucideIcon } from "lucide-react";
+import { Activity, AlertTriangle, Check, ChevronRight, FileSearch, Folder, Plus, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ReviewRow } from "@/components/review/ReviewRow";
 import { Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
 import { api, type AuditEvent, type Integration, type Member, type Page, type Project, type Review, type Workspace } from "@/lib/api";
-import { useCurrentMembership } from "@/lib/hooks";
+import { useCurrentMembership, useMe } from "@/lib/hooks";
 import { auditKeys } from "@/lib/organization";
 import { highRisk, latestByProject } from "@/lib/reviewDetails";
+import { firstRunChecklist, trialMessage } from "@/lib/firstRun";
+import { useState } from "react";
 
 function Stat({ label, value, href, icon: Icon }: { label: string; value: string; href: string; icon: LucideIcon }) {
   return (
@@ -40,23 +42,24 @@ export default function Dashboard() {
     queryFn: () => api<{ items: AuditEvent[] }>("/api/v1/audit-events?limit=8"),
     retry: false,
   });
+  const capabilities = useQuery({ queryKey: ["review-capabilities"], queryFn: () => api<{trial_exhausted:boolean;has_org_provider:boolean;platform_fallback:boolean;ai_providers:string[] }>("/api/v1/review-capabilities"), retry:false });
+  const userId = useMe().data?.id;
+  const [dismissedNow, setDismissed] = useState(false);
+  // The id only exists after the client fetch, so the first render matches the static page.
+  const dismissed = dismissedNow || !userId || localStorage.getItem(`first-run-dismissed:${userId}`) === "1";
 
   const projectName = (id: string) => projects.data?.items.find((p) => p.id === id)?.name ?? "Project";
   const latest = latestByProject(reviews.data?.items ?? []);
   const risky = latest.reduce((sum, r) => sum + highRisk(r), 0);
   const connected = integrations.data?.filter((i) => i.status === "active") ?? [];
-  const setup = [
-    { label: "Create a project", href: "/app/get-started/", done: projects.data && projects.data.items.length > 0 },
-    { label: "Run your first review", href: "/app/get-started/", done: reviews.data && reviews.data.items.length > 0 },
-    { label: "Invite your team", href: "/app/members/", done: members.data && members.data.length > 1 },
-    { label: "Connect a repository or cloud account", href: "/app/integrations/", done: integrations.data && connected.length > 0 },
-  ].filter((item) => item.done !== undefined); // Leave out steps we could not check.
+  const setup = firstRunChecklist({ projects: projects.data?.items.length ?? 0, reviews: reviews.data?.items.length ?? 0, members: members.data?.length ?? 0, hasProvider: capabilities.data?.has_org_provider ?? false });
 
   return (
     <>
       <PageHeader title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
         actions={<Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700"><Plus size={18} aria-hidden />Start a review</Link>} />
       <div className="page-grid">
+        {capabilities.data && <div className="panel col-span-full flex flex-wrap items-center justify-between gap-3 p-4"><p>{trialMessage(capabilities.data)}</p><Link className="action soft" href="/app/settings/ai-provider/">Settings → AI provider</Link></div>}
         <div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat icon={Folder} label="Projects" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
@@ -92,11 +95,11 @@ export default function Dashboard() {
           </Card>
         </div>
         <div>
-          <Card title="Set up your organization">
+          {!dismissed && <Card title="Your first steps" actions={<button type="button" aria-label="Dismiss checklist" onClick={() => { setDismissed(true); if (userId) localStorage.setItem(`first-run-dismissed:${userId}`, "1"); }}><X size={18} aria-hidden /></button>}>
             {!setup.length && <p className="text-slate-500">Checking your progress…</p>}
             <ul className="-mx-2">
-              {setup.map(({ label, href, done }) => (
-                <li key={label}>
+              {setup.map(({ id, label, href, done }) => (
+                <li key={id}>
                   <Link href={href} className="flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800">
                     <span className={done ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand-600 text-white" : "size-6 shrink-0 rounded-full border-2 border-slate-400"}>
                       {done && <Check size={16} aria-hidden />}
@@ -107,7 +110,7 @@ export default function Dashboard() {
                 </li>
               ))}
             </ul>
-          </Card>
+          </Card>}
           <Card title="Workspaces" actions={<Link className="font-semibold text-link" href="/app/workspaces/">Manage</Link>}>
             {ws.isLoading ? <Loading /> : ws.error ? <ErrorNotice error={ws.error} /> : !ws.data?.items.length ? (
               <p className="text-slate-500">No workspaces yet.</p>
