@@ -1,7 +1,7 @@
 # Phase 0 — Repository and environment assessment (2026-12-05)
 
 ## Repository
-New, empty repository (private: gokul-227/agentic-cloud-modernization). The only content is the master specification (docs/MASTER_SPEC.md). No existing application code, infrastructure, database, integrations or tests, so nothing needs to be preserved.
+New, empty repository (the product repository, private at the time). The only content is the master specification (docs/MASTER_SPEC.md). No existing application code, infrastructure, database, integrations or tests, so nothing needs to be preserved.
 
 ## Development environment (owner's Mac)
 | Tool | Version | Use |

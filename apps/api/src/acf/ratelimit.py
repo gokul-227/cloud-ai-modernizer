@@ -46,7 +46,7 @@ class RateLimiter:
             retry = 60 - int(time.time() % 60)
             return JSONResponse(
                 {
-                    "type": "https://errors.agentic-cloud-modernization.com/rate_limited",
+                    "type": "https://ai-software-modernizer.com/errors/rate_limited",
                     "title": "Too many requests",
                     "status": 429,
                     "code": "rate_limited",

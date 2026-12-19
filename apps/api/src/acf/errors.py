@@ -44,7 +44,7 @@ class Unauthorized(ProblemError):
 
 def _body(status: int, code: str, title: str, detail: str | None, request: Request, **extra: Any) -> JSONResponse:
     content = {
-        "type": f"https://errors.agentic-cloud-modernization.com/{code}",
+        "type": f"https://ai-software-modernizer.com/errors/{code}",
         "title": title,
         "status": status,
         "detail": detail,
