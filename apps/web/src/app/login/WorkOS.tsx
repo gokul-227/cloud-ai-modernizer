@@ -3,6 +3,7 @@ import { Button, ErrorNotice, Field, Input } from "@/components/ui";
 import { api, session, type TokenPair } from "@/lib/api";
 
 const base = "/api/v1/auth/workos/";
+const LABELS: Record<string, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
 const request = <T,>(path: string, body: unknown) => api<T>(base + path, { body, org: false });
 
 function finish(pair: TokenPair) {
@@ -32,6 +33,12 @@ export default function WorkOS() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const boxes = useRef<HTMLInputElement[]>([]);
+  const [providers, setProviders] = useState<string[]>([]);
+
+  useEffect(() => {
+    api<{ providers: string[] }>(base + "config", { org: false })
+      .then(c => setProviders(c.providers)).catch(() => setProviders([]));
+  }, []);
 
   async function run(task: () => Promise<void>) {
     setBusy(true);
@@ -85,10 +92,10 @@ export default function WorkOS() {
     else void run(async () => finish(await request<TokenPair>("magic-auth/verify", { email, code: digits.join("") })));
   }}>
     {!digits ? <>
-      {["Google", "Microsoft", "GitHub"].map(name =>
+      {providers.map(id => LABELS[id]).filter(Boolean).map(name =>
         <Button key={name} type="button" className="w-full" variant="secondary" disabled={busy}
           onClick={() => run(() => authorize(name))}>Continue with {name}</Button>)}
-      <p className="text-center text-slate-500">or use an email code</p>
+      {providers.length > 0 && <p className="text-center text-slate-500">or use an email code</p>}
       <Field label="Email"><Input autoComplete="email" type="email" required disabled={busy}
         value={email} onChange={event => setEmail(event.target.value)} /></Field>
     </> : <>

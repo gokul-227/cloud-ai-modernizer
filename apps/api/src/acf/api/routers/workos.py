@@ -31,10 +31,15 @@ def key(settings: SettingsDep) -> str:
     return settings.workos_api_key.get_secret_value()
 
 
+def enabled(settings: SettingsDep) -> list[str]:
+    wanted = {p.strip().lower() for p in settings.workos_providers.split(",")}
+    return [p for p in PROVIDERS if p in wanted]
+
+
 @router.get("/config")
 async def config(settings: SettingsDep):
     key(settings)
-    return {"providers": list(PROVIDERS), "redirect_uri": settings.public_base_url.rstrip("/") + "/login/"}
+    return {"providers": enabled(settings), "redirect_uri": settings.public_base_url.rstrip("/") + "/login/"}
 
 
 class Authorization(BaseModel):
@@ -46,6 +51,8 @@ class Authorization(BaseModel):
 
 @router.post("/authorize")
 async def authorize(body: Authorization, settings: SettingsDep):
+    if body.provider not in enabled(settings):
+        raise ProblemError(400, "invalid_provider", "This sign-in option is not available")
     if body.redirect_uri != (await config(settings))["redirect_uri"]:
         raise ProblemError(400, "invalid_redirect", "Invalid redirect address")
     params = {

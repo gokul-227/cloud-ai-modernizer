@@ -44,13 +44,21 @@ it("requires a masked passcode for the demo and allows retry after an error", as
   expect(replace).not.toHaveBeenCalled();
 });
 
-it("offers WorkOS providers and six code boxes without local credentials", async () => {
+it("offers only the OAuth providers the server enables", async () => {
   vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockResolvedValueOnce({ providers: ["github"] });
+  render(<Login />);
+  expect(await screen.findByRole("button", { name: "Continue with GitHub" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
+  expect(screen.getByText("or use an email code")).toBeTruthy();
+});
+
+it("offers email codes with six code boxes without local credentials", async () => {
+  vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockResolvedValueOnce({ providers: [] });
   vi.mocked(api).mockResolvedValueOnce(undefined);
   render(<Login />);
-  for (const name of ["Google", "Microsoft", "GitHub"]) {
-    expect(screen.getByRole("button", { name: "Continue with " + name })).toBeTruthy();
-  }
+  expect(screen.queryByRole("button", { name: /Continue with/ })).toBeNull();
   expect(screen.queryByLabelText("Work email")).toBeNull();
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: "test@example.org" } });
   fireEvent.click(screen.getByText("Send code"));
@@ -67,9 +75,10 @@ it("offers WorkOS providers and six code boxes without local credentials", async
 
 it("rejects an OAuth redirect without matching browser state and clears the URL", async () => {
   vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockResolvedValue({ providers: [] });
   history.replaceState(null, "", "/login/?code=test&state=unknown");
   render(<Login />);
   expect((await screen.findByRole("alert")).textContent).toContain("Sign-in was interrupted");
   expect(location.search).toBe("");
-  expect(api).not.toHaveBeenCalled();
+  expect(api).not.toHaveBeenCalledWith("/api/v1/auth/workos/callback", expect.anything());
 });

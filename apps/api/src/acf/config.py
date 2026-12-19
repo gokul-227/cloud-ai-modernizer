@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     _trial_exhausted: bool = PrivateAttr(default=False)
     workos_api_key: SecretStr | None = None
     workos_client_id: str | None = None
+    # OAuth providers configured in WorkOS (comma-separated: google,microsoft,github).
+    workos_providers: str = ""
     workos_issuer: str = "https://api.workos.com"
 
     # Model gateway (D-6). Keys come from Infisical via the environment; none are required.

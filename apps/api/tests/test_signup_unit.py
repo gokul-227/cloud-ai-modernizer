@@ -24,6 +24,7 @@ def config():
         auth_mode="workos",
         workos_api_key=SecretStr(secrets.token_hex()),
         workos_client_id="client_test",
+        workos_providers="google, microsoft,github",
     )
 
 
@@ -100,3 +101,18 @@ async def test_exchanges(monkeypatch):
         assert create.await_args.args[1].user_id == uid
         assert create.await_args.args[2].name == "example.org"
         assert (await c.post("refresh", json={"refresh_token": second.json()["refresh_token"]})).status_code == 200
+
+
+async def test_disabled_provider_is_hidden_and_refused():
+    from acf.api.routers import workos
+
+    settings = config().model_copy(update={"workos_providers": "github"})
+    assert (await workos.config(settings))["providers"] == ["github"]
+    body = workos.Authorization(
+        provider="google",
+        redirect_uri=(await workos.config(settings))["redirect_uri"],
+        state="s" * 32,
+        code_challenge="a" * 43,
+    )
+    with pytest.raises(workos.ProblemError):
+        await workos.authorize(body, settings)
