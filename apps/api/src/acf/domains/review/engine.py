@@ -38,6 +38,7 @@ from acf.domains.review.analyzers.base import RawFinding, Snapshot, dedup, load_
 from acf.domains.review.gateway import NoModelAvailable, providers
 from acf.domains.review.models import AREAS, Finding, ProductSource, Review
 from acf.domains.review.postprocess import DEP_ROLLUP, enforce_target_cloud, needs_verification, postprocess
+from acf.domains.review.provider_settings import scoped_settings
 from acf.domains.review.suggestions import merge_suggestions
 from acf.domains.workspace.models import Project
 
@@ -125,6 +126,12 @@ async def _set(org: uuid.UUID, review_id: uuid.UUID, **values: object) -> None:
     async with sessionmaker()() as s, s.begin():
         await _bind(s, org=org, user=None, principal="system:review")
         await s.execute(update(Review).where(Review.id == review_id).values(**values))
+
+
+async def _ai_settings(org_id: uuid.UUID, settings: Settings) -> Settings:
+    async with sessionmaker()() as s, s.begin():
+        await _bind(s, org=org_id, user=None, principal="system:review")
+        return await scoped_settings(s, org_id, settings)
 
 
 async def run_review(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
@@ -318,6 +325,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
     extra: dict[str, object] = {}
     cloud_retry: object = None
     narrative_retry = review_retry = False
+    settings = await _ai_settings(org_id, settings)
     if providers(settings) and (snap is not None or reqs):
         await _set(org_id, review_id, stage="AI architecture, product and cost review")
         try:
@@ -338,7 +346,10 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
                     0, len(ai.CLOUD_RETRY_DELAYS), ai.CLOUD_RETRY_DELAYS, str(cloud_retry["error"])
                 )
         except NoModelAvailable as exc:
-            coverage["ai"] = {"used": False, "reason": f"model providers failed: {exc}"}
+            coverage["ai"] = {
+                "used": False,
+                "reason": f"Ask an admin to add or check an AI key in Settings. Model providers failed: {exc}",
+            }
             if ai.retryable(exc):
                 # Summary/findings, cloud options and narrative all re-run in the background.
                 review_retry = True
@@ -353,7 +364,12 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
                 narrative_retry = True
                 coverage["ai"]["narrative_retry"] = nstate
     else:
-        coverage["ai"] = {"used": False, "reason": "no model provider configured" if snap or reqs else "no sources"}
+        coverage["ai"] = {
+            "used": False,
+            "reason": "No model provider configured. Ask an admin to add an AI key in Settings."
+            if snap or reqs
+            else "no sources",
+        }
     coverage["not_analysed"] = [a for a in AREAS if a not in analysed]
     coverage["files_analysed"] = len(snap.files) if snap else 0
     if snap is not None:
@@ -542,9 +558,9 @@ async def retry_cloud_options(
     """Background retry of a rate-limited cloud-options call with backoff (ai.CLOUD_RETRY_DELAYS).
     On success the options are merged into the review profile; state is kept in coverage.ai.cloud_retry.
     ``done`` is the number of attempts already made (set when resuming after a restart)."""
-    settings = get_settings()
 
-    async def call() -> dict:
+    async def call() -> dict[str, object]:
+        settings = await _ai_settings(org_id, get_settings())
         opts, model = await ai.cloud_options(settings, digest, preferred)
         return {**opts, "model": model}
 
@@ -570,9 +586,9 @@ async def _load_profile(org_id: uuid.UUID, review_id: uuid.UUID) -> tuple[dict, 
 async def retry_narrative(org_id: uuid.UUID, review_id: uuid.UUID, done: int = 0) -> None:
     """Background retry of a rate-limited architecture-narrative call (ai.NARRATIVE_RETRY_DELAYS).
     The graph is re-read from the persisted profile; state is kept in coverage.ai.narrative_retry."""
-    settings = get_settings()
 
-    async def call() -> dict:
+    async def call() -> dict[str, object]:
+        settings = await _ai_settings(org_id, get_settings())
         loaded = await _load_profile(org_id, review_id)
         if loaded is None:
             raise ai.InvalidNarrative("architecture graph no longer available")
@@ -741,9 +757,9 @@ async def retry_ai_review(org_id: uuid.UUID, review_id: uuid.UUID, done: int = 0
     """Background retry when the first AI call (summary/findings) failed for a rate limit or invalid
     output. On success the cloud options and narrative follow, each with its own retry if needed.
     State is kept in coverage.ai.review_retry; sources are re-read (prompts are never persisted)."""
-    settings = get_settings()
 
-    async def call() -> dict:
+    async def call() -> dict[str, object]:
+        settings = await _ai_settings(org_id, get_settings())
         snap, reqs, stage, cloud, _ = await _load_inputs(settings, org_id, review_id)
         async with sessionmaker()() as s, s.begin():
             await _bind(s, org=org_id, user=None, principal="system:review")
@@ -769,6 +785,7 @@ async def retry_ai_review(org_id: uuid.UUID, review_id: uuid.UUID, done: int = 0
                 await _bind(s, org=org, user=None, principal="system:review")
                 rv = (await s.execute(select(Review).where(Review.id == rid))).scalar_one()
                 profile = dict(rv.profile or {})
+            settings = await _ai_settings(org, get_settings())
             narrative, nstate = await _narrative_once(settings, profile, cloud)
             await _update_narrative_retry(org, rid, nstate or {"pending": False, "attempts": 0}, narrative)
             if nstate is not None:

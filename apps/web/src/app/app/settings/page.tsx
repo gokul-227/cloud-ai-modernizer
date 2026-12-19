@@ -57,6 +57,9 @@ function SettingsForm({ org: current }: { org: Org }) {
       <PageHeader title="Organization settings" description="Name, ownership and the people in charge of this organization." />
       <div className="page-grid">
         <div>
+        {["org_owner", "org_admin"].includes(membership?.role_key ?? "") && (
+          <Link className="action soft mb-4" href="/app/settings/ai-provider/">AI provider</Link>
+        )}
         <Card title="General">
           <form
             className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"

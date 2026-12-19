@@ -26,6 +26,12 @@ export function ProductReview({ projectId }: { projectId: string }) {
     queryFn: () => api<Page<Review>>(`/api/v1/projects/${projectId}/reviews`),
     refetchInterval: (q) => (q.state.data?.items.some((r) => r.status === "queued" || r.status === "running") ? 2000 : false),
   });
+  const { data: capabilities } = useQuery({
+    queryKey: ["review-capabilities"],
+    queryFn: () => api<{ has_org_provider: boolean; platform_fallback: boolean; ai_providers: string[] }>("/api/v1/review-capabilities"),
+  });
+  const lastAI = reviews.data?.items.find((r) => r.status === "completed" && r.coverage?.ai)?.coverage.ai;
+  const failed = lastAI?.used === false && lastAI.reason !== "no sources" && !lastAI.review_retry?.pending;
   const refresh = () => qc.invalidateQueries({ queryKey: ["sources", projectId] });
 
   const [tab, setTab] = useState<"requirements" | "github" | "git" | "archive">("requirements");
@@ -81,6 +87,12 @@ export function ProductReview({ projectId }: { projectId: string }) {
 
   return (
     <div className="grid gap-4 xl:grid-cols-3">
+      {capabilities && !capabilities.has_org_provider && (!capabilities.platform_fallback || !capabilities.ai_providers.length || failed) && (
+        <aside className="soft rounded-xl p-4 xl:col-span-3">
+          {failed ? "AI was unavailable in the last review." : "AI review needs a provider."} An owner or admin can add a key in{" "}
+          <Link className="text-link underline" href="/app/settings/ai-provider/">Settings → AI provider</Link>. Other checks still work.
+        </aside>
+      )}
       <Card title="What should we review?" className="xl:col-span-2">
         <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
           Add anything you have: an idea or requirements document, a public repository, or a zip of your code. Code is read, never executed.

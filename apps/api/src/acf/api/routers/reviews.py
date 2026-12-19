@@ -23,6 +23,7 @@ from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
 from acf.domains.review.models import AREAS, Finding, ProductSource, Review
 from acf.domains.review.postprocess import DEP_ROLLUP, NEEDS_VERIFICATION
+from acf.domains.review.provider_settings import scoped_settings
 from acf.domains.workspace.models import Project
 from acf.errors import NotFound, ProblemError
 from acf.rbac import P
@@ -578,7 +579,10 @@ async def update_finding(finding_id: uuid.UUID, body: FindingPatch, ctx: OrgDep)
 async def capabilities(ctx: OrgDep, settings: SettingsDep) -> dict[str, object]:
     """What the next review can analyse, so the UI never implies coverage that is not there."""
     ctx.require(P.PROJECT_READ)
+    settings = await scoped_settings(ctx.session, ctx.org_id, settings)
     return {
+        "has_org_provider": bool(settings._org_providers),
+        "platform_fallback": settings.platform_ai_fallback,
         "ai_providers": [p.name for p in providers(settings)],
         "dependency_check": settings.osv_enabled,
         "areas": list(AREAS),
