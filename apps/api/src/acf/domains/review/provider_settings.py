@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import ForeignKey, select
+from sqlalchemy import ForeignKey, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -10,6 +10,7 @@ from acf.config import Settings
 from acf.db import Base
 from acf.domains.integrations.secrets_box import SecretsBoxError, open_token
 from acf.domains.review.gateway import Provider
+from acf.domains.review.models import Review
 
 
 class AIProvider(Base):
@@ -43,4 +44,17 @@ async def scoped_settings(session: AsyncSession, org: uuid.UUID, settings: Setti
         except SecretsBoxError:
             continue
     scoped._org_providers = tuple(available)
+    if not available and scoped.platform_ai_fallback:
+        used = await session.scalar(
+            select(func.count())
+            .select_from(Review)
+            .where(
+                Review.organization_id == org,
+                Review.status == "completed",
+                Review.coverage["ai"]["used"].as_boolean().is_(True),
+            )
+        )
+        if (used or 0) >= scoped.trial_ai_reviews:
+            scoped.platform_ai_fallback = False
+            scoped._trial_exhausted = True
     return scoped

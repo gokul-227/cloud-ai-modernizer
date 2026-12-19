@@ -1,22 +1,21 @@
 "use client";
 
-import { Building2, FileSearch, MailOpen, ShieldAlert } from "lucide-react";
+import { Building2, FileSearch, MailOpen } from "lucide-react";
+import WorkOS from "./WorkOS";
 import { PublicShell } from "@/components/public/PublicShell";
 import { BRAND, Mark } from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, ErrorNotice, Field, Input } from "@/components/ui";
+import { Button, ErrorNotice, Field, Input, Loading } from "@/components/ui";
 import { api, session } from "@/lib/api";
 import { useAuthMode } from "@/lib/hooks";
-
-const FALLBACK_MODE = process.env.NEXT_PUBLIC_AUTH_MODE ?? "dev";
 
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [passcode, setPasscode] = useState("");
-  const mode = useAuthMode() ?? FALLBACK_MODE;
+  const mode = useAuthMode();
   const demo = mode === "demo";
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -52,8 +51,10 @@ export default function Login() {
         </header>
 
         <section aria-labelledby="sign-in" className="panel self-center p-4 sm:p-6 md:col-start-2 md:row-span-2 md:row-start-1">
-          <h2 id="sign-in" className="mb-4 text-xl font-bold">Sign in</h2>
-          {mode === "dev" || demo ? (
+          <h2 id="sign-in" className="mb-4 text-xl font-bold">{mode === "workos" ? "Sign in or sign up" : "Sign in"}</h2>
+          {!mode ? <Loading label="Loading sign-in options" /> : mode === "unavailable" ? (
+            <p role="alert">Could not load sign-in options. <a className="text-link underline" href="/login/">Try again</a></p>
+          ) : mode === "dev" || demo ? (
             <form onSubmit={submit} aria-busy={busy} className="space-y-4">
               <p className="soft rounded-md px-3 py-2 text-xs">
                 {demo
@@ -77,10 +78,7 @@ export default function Login() {
               </Button>
             </form>
           ) : (
-            <div role="status" className="flex items-start gap-3">
-              <ShieldAlert className="size-5 shrink-0 text-link" aria-hidden />
-              <p>Single sign-on is not configured for this deployment yet. Ask your administrator for help.</p>
-            </div>
+            <WorkOS />
           )}
           <div className="mt-5 flex items-start gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
             <MailOpen className="size-5 shrink-0 text-link" aria-hidden />
@@ -97,8 +95,8 @@ export default function Login() {
               <Building2 className="size-5" aria-hidden />
             </span>
             <div>
-              <h2 className="font-semibold">Choose an organization</h2>
-              <p className="text-slate-600 dark:text-slate-400">Open your team’s projects or create an organization for your first project.</p>
+              <h2 className="font-semibold">{mode === "workos" ? "Start free" : "Choose an organization"}</h2>
+              <p className="text-slate-600 dark:text-slate-400">{mode === "workos" ? "We’ll create your organization. Name your workspace and bring your own AI key or use our free trial." : "Open your team’s projects or create an organization for your first project."}</p>
             </div>
           </div>
           <div className="flex items-start gap-3">

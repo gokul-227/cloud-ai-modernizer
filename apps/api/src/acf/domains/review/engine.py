@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from weakref import WeakValueDictionary
 
 from sqlalchemy import select, update
 from sqlalchemy import text as sql_text
@@ -134,10 +135,20 @@ async def _ai_settings(org_id: uuid.UUID, settings: Settings) -> Settings:
         return await scoped_settings(s, org_id, settings)
 
 
+# Reviews and successful retries both consume trial slots at commit. Serialize
+# them per tenant in the in-process worker, without holding a DB connection.
+_review_locks: WeakValueDictionary[uuid.UUID, asyncio.Lock] = WeakValueDictionary()
+
+
+def _review_lock(org: uuid.UUID) -> asyncio.Lock:
+    return _review_locks.setdefault(org, asyncio.Lock())
+
+
 async def run_review(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
     settings = get_settings()
     try:
-        completed = await _run(settings, org_id, review_id)
+        async with _review_lock(org_id):
+            completed = await _run(settings, org_id, review_id)
     except Exception as exc:
         log.exception("review %s failed", review_id)
         await _set(org_id, review_id, status="failed", error=str(exc)[:500], finished_at=datetime.now(UTC))
@@ -370,6 +381,8 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
             if snap or reqs
             else "no sources",
         }
+    if settings._trial_exhausted:
+        coverage["ai"] = {"used": False, "reason": "not analysed — add your AI key"}
     coverage["not_analysed"] = [a for a in AREAS if a not in analysed]
     coverage["files_analysed"] = len(snap.files) if snap else 0
     if snap is not None:
@@ -532,24 +545,25 @@ async def _retry_loop(
             continue
         await asyncio.sleep(delay)
         retry: dict[str, object] = {"pending": True, "attempts": attempt, "max_attempts": len(delays)}
-        try:
-            result = await call()
-        except expected as exc:
-            if not ai.retryable(exc):
-                retry.update(pending=False, last_error=str(exc)[:300])
+        async with _review_lock(org_id):
+            try:
+                result = await call()
+            except expected as exc:
+                if not ai.retryable(exc):
+                    retry.update(pending=False, last_error=str(exc)[:300])
+                    await store(org_id, review_id, retry)
+                    return
+                await store(org_id, review_id, _retry_state(attempt, len(delays), delays, str(exc)))
+                continue
+            except Exception as exc:
+                log.exception("%s retry failed for review %s", what, review_id)
+                retry.update(pending=False, last_error=f"retry error ({type(exc).__name__})")
                 await store(org_id, review_id, retry)
                 return
-            await store(org_id, review_id, _retry_state(attempt, len(delays), delays, str(exc)))
-            continue
-        except Exception as exc:
-            log.exception("%s retry failed for review %s", what, review_id)
-            retry.update(pending=False, last_error=f"retry error ({type(exc).__name__})")
-            await store(org_id, review_id, retry)
+            retry["pending"] = False
+            retry["succeeded"] = True
+            await store(org_id, review_id, retry, result)
             return
-        retry["pending"] = False
-        retry["succeeded"] = True
-        await store(org_id, review_id, retry, result)
-        return
 
 
 async def retry_cloud_options(

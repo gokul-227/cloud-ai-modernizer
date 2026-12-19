@@ -1,9 +1,12 @@
+import { publicMetadata } from "@/lib/publicPages";
 import { ArrowRight, ClipboardList, Cloud, Coins, FileSearch, Lightbulb, Link2, Network, ShieldCheck, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { BRAND } from "@/components/Brand";
 import { PublicShell } from "@/components/public/PublicShell";
 import { ReportExample } from "@/components/public/ReportExample";
 import { LANDING_INTEGRATIONS, STATUS_HEADING, groupByStatus } from "@/lib/landing";
+
+export const metadata = publicMetadata("/");
 
 const steps = [
   { icon: Link2, title: "Add your sources", text: "Paste a brief or user stories, upload a ZIP file or add a public repository link." },
@@ -32,7 +35,7 @@ const questions = [
 function StartReview() {
   return (
     <Link href="/login/" className="action bg-brand-600 text-white hover:bg-brand-700 max-sm:w-full">
-      Start a review <ArrowRight size={18} aria-hidden />
+      Start free <ArrowRight size={18} aria-hidden />
     </Link>
   );
 }

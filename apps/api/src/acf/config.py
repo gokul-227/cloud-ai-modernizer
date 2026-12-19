@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Shared passcode for the public demo deployment (auth_mode=demo only).
     demo_passcode: SecretStr | None = None
     access_token_ttl_seconds: int = 3600
+    trial_ai_reviews: int = Field(default=3, ge=0)
+    _trial_exhausted: bool = PrivateAttr(default=False)
+    workos_api_key: SecretStr | None = None
     workos_client_id: str | None = None
     workos_issuer: str = "https://api.workos.com"
 
@@ -101,6 +104,9 @@ class Settings(BaseSettings):
         if self.environment in ("staging", "production"):
             if self.auth_mode == "dev":
                 raise ValueError("ACF_AUTH_MODE=dev is forbidden outside development/test")
+        if self.auth_mode == "workos":
+            if not self.workos_api_key or not self.workos_api_key.get_secret_value().strip():
+                raise ValueError("ACF_WORKOS_API_KEY is required when auth_mode=workos")
             if not self.workos_client_id:
                 raise ValueError("ACF_WORKOS_CLIENT_ID is required when auth_mode=workos")
         return self

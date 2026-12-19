@@ -28,7 +28,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
   });
   const { data: capabilities } = useQuery({
     queryKey: ["review-capabilities"],
-    queryFn: () => api<{ has_org_provider: boolean; platform_fallback: boolean; ai_providers: string[] }>("/api/v1/review-capabilities"),
+    queryFn: () => api<{ trial_exhausted?: boolean; has_org_provider: boolean; platform_fallback: boolean; ai_providers: string[] }>("/api/v1/review-capabilities"),
   });
   const lastAI = reviews.data?.items.find((r) => r.status === "completed" && r.coverage?.ai)?.coverage.ai;
   const failed = lastAI?.used === false && lastAI.reason !== "no sources" && !lastAI.review_retry?.pending;
@@ -89,7 +89,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
     <div className="grid gap-4 xl:grid-cols-3">
       {capabilities && !capabilities.has_org_provider && (!capabilities.platform_fallback || !capabilities.ai_providers.length || failed) && (
         <aside className="soft rounded-xl p-4 xl:col-span-3">
-          {failed ? "AI was unavailable in the last review." : "AI review needs a provider."} An owner or admin can add a key in{" "}
+          {capabilities.trial_exhausted ? "AI areas not analysed — add your AI key." : failed ? "AI was unavailable in the last review." : "AI review needs a provider."} An owner or admin can add a key in{" "}
           <Link className="text-link underline" href="/app/settings/ai-provider/">Settings → AI provider</Link>. Other checks still work.
         </aside>
       )}

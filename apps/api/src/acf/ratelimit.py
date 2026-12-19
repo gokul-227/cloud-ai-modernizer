@@ -33,16 +33,22 @@ class RateLimiter:
     async def check(self, request: Request) -> JSONResponse | None:
         if request.url.path.startswith("/health"):
             return None
-        key = self._key(request)
+        return await self.window(self._key(request), self._limit)
+
+    async def window(self, key: str, limit: int, *, required: bool = False) -> JSONResponse | None:
         try:
             async with self._redis.pipeline(transaction=True) as pipe:
                 count, _ = await pipe.incr(key).expire(key, 70).execute()
         except (redis.RedisError, OSError):
+            if required:
+                from acf.errors import ProblemError
+
+                raise ProblemError(503, "unavailable", "Please try again later") from None
             if time.time() - self._warned_at > 60:
                 log.warning("rate limiter unavailable; failing open")
                 self._warned_at = time.time()
             return None
-        if int(count) > self._limit:
+        if int(count) > limit:
             retry = 60 - int(time.time() % 60)
             return JSONResponse(
                 {
@@ -50,7 +56,7 @@ class RateLimiter:
                     "title": "Too many requests",
                     "status": 429,
                     "code": "rate_limited",
-                    "detail": f"Limit is {self._limit} requests per minute",
+                    "detail": f"Limit is {limit} requests per minute",
                 },
                 status_code=429,
                 media_type="application/problem+json",

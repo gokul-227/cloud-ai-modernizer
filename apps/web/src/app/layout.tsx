@@ -6,6 +6,8 @@ import { BRAND as brand } from "@/components/Brand";
 
 export const metadata: Metadata = {
   title: { default: brand, template: `%s · ${brand}` },
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
   description: "Review code, map your architecture and compare cloud options with Cloud AI Modernizer.",
 };
 

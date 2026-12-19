@@ -132,6 +132,7 @@ export default function AIProviders() {
     <div className="grid gap-4">
       <Link href="/app/settings/" className="text-link">Back to settings</Link>
       <PageHeader title="AI provider" description="Add up to three providers. We try them in order. Your provider may charge for tests and reviews." />
+      <Link href="/app/get-started/" className="action soft justify-self-start">Create your first project</Link>
       <p>{platform_fallback
         ? "If your providers fail or none are set, a platform provider may also receive your code. Pick providers whose terms say they do not train on your data."
         : "Your code is sent only to the provider you choose. Pick one whose terms say it does not train on your data."}</p>

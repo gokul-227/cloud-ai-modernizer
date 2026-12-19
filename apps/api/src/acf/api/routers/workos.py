@@ -1,0 +1,220 @@
+"""WorkOS exchanges. Only the browser sees the returned token pair."""
+
+import secrets
+import time
+from typing import Literal
+from urllib.parse import urlencode
+
+import httpx
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, EmailStr, Field, SecretStr
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from acf.api.deps import IdentityDep, SessionDep, SettingsDep
+from acf.api.routers.organizations import OrgCreate, create_owned_org
+from acf.auth import Identity, hash_secret, workos_user
+from acf.domains.audit.service import Actor, record
+from acf.errors import Conflict, ProblemError, Unauthorized
+
+router = APIRouter(prefix="/api/v1/auth/workos", tags=["auth"])
+PROVIDERS = {"google": "GoogleOAuth", "microsoft": "MicrosoftOAuth", "github": "GitHubOAuth"}
+FREE_MAIL = set(
+    "gmail.com googlemail.com outlook.com live.com hotmail.com yahoo.com icloud.com "
+    "proton.me protonmail.com me.com aol.com ymail.com".split()
+)
+
+
+def key(settings: SettingsDep) -> str:
+    if settings.auth_mode != "workos" or not settings.workos_api_key:
+        raise ProblemError(404, "not_found", "Not found")
+    return settings.workos_api_key.get_secret_value()
+
+
+@router.get("/config")
+async def config(settings: SettingsDep):
+    key(settings)
+    return {"providers": list(PROVIDERS), "redirect_uri": settings.public_base_url.rstrip("/") + "/login/"}
+
+
+class Authorization(BaseModel):
+    provider: Literal["google", "microsoft", "github"]
+    redirect_uri: str
+    state: str = Field(min_length=32, max_length=128)
+    code_challenge: str = Field(pattern=r"^[a-zA-Z0-9_-]{43}$")
+
+
+@router.post("/authorize")
+async def authorize(body: Authorization, settings: SettingsDep):
+    if body.redirect_uri != (await config(settings))["redirect_uri"]:
+        raise ProblemError(400, "invalid_redirect", "Invalid redirect address")
+    params = {
+        **body.model_dump(),
+        "provider": PROVIDERS[body.provider],
+        "response_type": "code",
+        "client_id": settings.workos_client_id,
+        "code_challenge_method": "S256",
+    }
+    return {"url": settings.workos_issuer + "/user_management/authorize?" + urlencode(params)}
+
+
+async def post(settings: SettingsDep, path: str, data: dict):
+    secret = key(settings)
+    headers = {}
+    if path == "authenticate":
+        data.update(client_id=settings.workos_client_id, client_secret=secret)
+    else:
+        headers["Authorization"] = "Bearer " + secret
+    try:
+        async with httpx.AsyncClient(timeout=12) as client:
+            response = await client.post(
+                settings.workos_issuer + "/user_management/" + path, json=data, headers=headers
+            )
+        if response.status_code == 429:
+            raise ProblemError(429, "rate_limited", "Please wait before trying again")
+        if response.status_code in (400, 401, 403, 422):
+            raise Unauthorized("Sign-in failed. Please try again.")
+        if response.is_success:
+            if path != "authenticate":
+                return {}
+            result = response.json()
+            if isinstance(result, dict) and all(
+                isinstance(result.get(k), str) and result[k] for k in ("access_token", "refresh_token")
+            ):
+                return result
+    except (httpx.HTTPError, ValueError):
+        pass
+    raise ProblemError(503, "unavailable", "Sign-in is unavailable. Please try again later.")
+
+
+class Email(BaseModel):
+    email: EmailStr
+
+
+@router.post("/magic-auth/send", status_code=204)
+async def send(body: Email, request: Request, settings: SettingsDep):
+    key(settings)
+    email = body.email.lower()
+    for kind, value, limit in [("ip", request.client.host if request.client else "unknown", 10), ("email", email, 1)]:
+        result = await request.app.state.limiter.window(
+            f"acf:magic:{kind}:{hash_secret(value)}:{int(time.time() // 60)}", limit, required=True
+        )
+        if result is not None:
+            return result
+    await post(settings, "magic_auth", {"email": email})
+
+
+async def provision(session: SessionDep, user: dict):
+    subject = user["id"]
+    email = user["email"].lower()
+    local, domain = email.rsplit("@", 1)
+    first = user.get("first_name") or local
+    await session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:s,0))"), {"s": subject})
+    existing = await workos_user(session, subject)
+    if existing:
+        if existing.email != email:
+            raise Conflict("Your sign-in email has changed. Contact support.")
+        return None
+    try:
+        uid = await session.scalar(
+            text("SELECT acf.resolve_user(:s,:e,:n)"), {"s": subject, "e": email, "n": first[:200]}
+        )
+    except IntegrityError:
+        raise Conflict("This email is already linked to another sign-in. Contact support.") from None
+    name = f"{first}'s workspace" if domain in FREE_MAIL else domain
+    org = await create_owned_org(
+        session,
+        Identity("user", user_id=uid, email=email),
+        OrgCreate(name=name[:200], slug="org-" + secrets.token_hex(12)),
+    )
+    await record(
+        session,
+        org_id=org.id,
+        actor=Actor("user", str(uid)),
+        action="user.signed_up",
+        resource_type="user",
+        resource_id=uid,
+    )
+    return org.id
+
+
+async def exchange(settings: SettingsDep, session: SessionDep, data: dict):
+    result = await post(settings, "authenticate", data)
+    user = result.get("user") or {}
+    if (
+        not isinstance(user, dict)
+        or user.get("email_verified") is not True
+        or not str(user.get("id")).startswith("user_")
+        or "@" not in str(user.get("email"))
+    ):
+        raise Unauthorized("Verify your email before signing in.")
+    org = await provision(session, user)
+    return ResponseTokens(
+        access_token=result["access_token"], refresh_token=result["refresh_token"], new_org=str(org) if org else None
+    ).response()
+
+
+class ResponseTokens(BaseModel):
+    access_token: str
+    refresh_token: str
+    new_org: str | None
+
+    def response(self):
+        return Response(
+            content=self.model_dump_json(), media_type="application/json", headers={"Cache-Control": "no-store"}
+        )
+
+
+class Verify(Email):
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+@router.post("/magic-auth/verify")
+async def verify(body: Verify, settings: SettingsDep, session: SessionDep):
+    return await exchange(
+        settings,
+        session,
+        {"grant_type": "urn:workos:oauth:grant-type:magic-auth:code", "email": body.email.lower(), "code": body.code},
+    )
+
+
+class Callback(BaseModel):
+    code: SecretStr
+    code_verifier: SecretStr
+
+
+@router.post("/callback")
+async def callback(body: Callback, settings: SettingsDep, session: SessionDep):
+    return await exchange(
+        settings,
+        session,
+        {
+            "grant_type": "authorization_code",
+            "code": body.code.get_secret_value(),
+            "code_verifier": body.code_verifier.get_secret_value(),
+        },
+    )
+
+
+class Refresh(BaseModel):
+    refresh_token: SecretStr
+
+
+@router.post("/refresh")
+async def refresh(body: Refresh, settings: SettingsDep):
+    result = await post(
+        settings,
+        "authenticate",
+        {"grant_type": "refresh_token", "refresh_token": body.refresh_token.get_secret_value()},
+    )
+    return ResponseTokens(
+        access_token=result["access_token"], refresh_token=result["refresh_token"], new_org=None
+    ).response()
+
+
+@router.post("/logout", status_code=204)
+async def logout(settings: SettingsDep, identity: IdentityDep):
+    sid = identity.claims.get("sid")
+    if not sid:
+        raise Unauthorized()
+    await post(settings, "sessions/revoke", {"session_id": sid})

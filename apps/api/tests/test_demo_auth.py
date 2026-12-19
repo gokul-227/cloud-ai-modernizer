@@ -54,7 +54,9 @@ async def test_right_passcode_works(client, override):  # type: ignore[no-untype
     me = await client.get(ME_PATH, headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 200, me.text
     # The same token is rejected once the deployment is in workos mode.
-    override(Settings(auth_mode="workos", workos_client_id="client_test"))
+    override(
+        Settings(auth_mode="workos", workos_client_id="client_test", workos_api_key=SecretStr(secrets.token_hex()))
+    )
     me = await client.get(ME_PATH, headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 401
 
@@ -64,7 +66,7 @@ ME_PATH = "/api/v1/me"
 
 @pytest.mark.parametrize("mode", ["dev", "workos"])
 async def test_endpoint_404_outside_demo(client, override, mode):  # type: ignore[no-untyped-def]
-    override(Settings(auth_mode=mode, workos_client_id="client_test"))
+    override(Settings(auth_mode=mode, workos_client_id="client_test", workos_api_key=SecretStr(secrets.token_hex())))
     r = await client.post("/api/v1/auth/demo-token", json=_body(secrets.token_urlsafe(16)))
     assert r.status_code == 404
     assert (await client.get("/api/v1/auth/config")).json() == {"mode": mode}

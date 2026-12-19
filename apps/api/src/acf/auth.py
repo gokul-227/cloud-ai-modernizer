@@ -8,6 +8,7 @@ passcode check, and requires a non-default signing secret.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import secrets
@@ -78,9 +79,15 @@ def _jwks_client(url: str) -> jwt.PyJWKClient:
 def _decode_workos(settings: Settings, token: str) -> dict[str, object]:
     if not settings.workos_client_id:
         raise Unauthorized("Identity provider not configured")
+    if jwt.get_unverified_header(token).get("alg") != "RS256":
+        raise Unauthorized("Invalid token")
     jwks = _jwks_client(f"{settings.workos_issuer}/sso/jwks/{settings.workos_client_id}")
     key = jwks.get_signing_key_from_jwt(token)
     return jwt.decode(token, key.key, algorithms=["RS256"], options={"require": ["exp", "sub"]})
+
+
+async def workos_user(session: AsyncSession, subject: str):
+    return (await session.execute(text("SELECT * FROM acf.workos_user(:s)"), {"s": subject})).first()
 
 
 async def authenticate_bearer(settings: Settings, session: AsyncSession, token: str) -> Identity:
@@ -88,11 +95,18 @@ async def authenticate_bearer(settings: Settings, session: AsyncSession, token: 
         return await _authenticate_api_key(session, token)
     try:
         claims = (
-            _decode_dev(settings, token) if settings.auth_mode in ("dev", "demo") else _decode_workos(settings, token)
+            _decode_dev(settings, token)
+            if settings.auth_mode in ("dev", "demo")
+            else await asyncio.to_thread(_decode_workos, settings, token)
         )
     except jwt.PyJWTError as exc:
         raise Unauthorized("Invalid or expired token") from exc
     subject = str(claims["sub"])
+    if settings.auth_mode == "workos":
+        user = await workos_user(session, subject)
+        if not user:
+            raise Unauthorized("Please sign in again")
+        return Identity(kind="user", user_id=user.id, email=user.email, claims=claims)
     email = str(claims.get("email") or "")
     if not email:
         raise Unauthorized("Token has no email claim")

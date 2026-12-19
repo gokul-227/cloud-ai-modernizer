@@ -3,6 +3,22 @@
 Demo of ACF on the shared Oracle VM (`opc@VM_HOST_REDACTED`, aarch64), next to RAP and MDP.
 Files: `infra/compose/compose.vm.yml`, `infra/compose/caddy.Dockerfile`, `infra/compose/Caddyfile`, `scripts/deploy-vm.sh`.
 
+## Self-serve launch
+
+The Compose default is demo mode. For public sign-up, set these values through the existing deployment configuration and secret store.
+
+| Setting | Value |
+| --- | --- |
+| `ACF_AUTH_MODE` | `workos` |
+| `ACF_PUBLIC_URL` | `https://ai-software-modernizer.com` (Compose supplies this as `ACF_PUBLIC_BASE_URL` and the CORS origin) |
+| `ACF_WORKOS_CLIENT_ID` | Client ID for the WorkOS environment |
+| `ACF_WORKOS_API_KEY` | Server-only secret in Infisical for the same environment |
+| `ACF_TRIAL_AI_REVIEWS` | `3` by default. Set to `0` to disable trial AI for organizations without a provider. |
+
+Apply revision 0016 through the usual approved migration process before switching sign-in. Keep the existing encryption key for customer providers. Enable email codes and Google, Microsoft and GitHub OAuth in WorkOS. Register exactly `https://ai-software-modernizer.com/login/` including the final slash. Keep query strings out of proxy logs. Never put the API key in web build variables.
+
+Verify that the API receives the client address from a trusted proxy. Email sends require Redis and fail closed during outages. Limits are one send per email and ten per client address per minute. Test sign-up, repeat sign-in, session refresh, logout and an invitation before announcing availability. Live WorkOS is unverified.
+
 ## Shape
 - Containers (all `acf-*`, project `acf`, network `acf-net`, volumes `acf-pgdata`, `acf-data`):
   `acf-postgres` (pgvector pg16), `acf-redis`, `acf-migrate` (one-shot `alembic upgrade head`), `acf-api`,
@@ -11,7 +27,7 @@ Files: `infra/compose/compose.vm.yml`, `infra/compose/caddy.Dockerfile`, `infra/
   token `ACF_TUNNEL_TOKEN`). Without a token, the `quick-tunnel` profile (`acf-cloudflared-quick`) gives a random trycloudflare.com URL.
 - Caps: running total 1.25 CPU / ~1.7 GB (+0.2 CPU / 256 MB while migrate runs), `cpu_shares=128`,
   `oom_score_adj=900`, so RAP always wins. Only host port: `127.0.0.1:18480` (caddy).
-- Mode: `ACF_ENVIRONMENT=staging`, `ACF_AUTH_MODE=demo` (passcode sign-in). Static analysis only.
+- Demo mode: `ACF_ENVIRONMENT=staging`, `ACF_AUTH_MODE=demo` (passcode sign-in). Static analysis only.
 - Secrets: Infisical project `INFISICAL_PROJECT_ID`, env `prod` -> `/home/opc/acf/secrets.env` (0600).
   Used: `ACF_OWNER_DB_PASSWORD`, `ACF_APP_DB_PASSWORD`, `ACF_DEMO_PASSCODE`, `ACF_DEV_TOKEN_SECRET`,
   `ACF_ENCRYPTION_KEY`, `ACF_STATE_SECRET`, `ACF_TUNNEL_TOKEN`, `ACF_CLOUDFLARE_AI_TOKEN`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`.

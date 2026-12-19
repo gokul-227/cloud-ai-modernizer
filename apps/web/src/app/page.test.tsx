@@ -10,7 +10,7 @@ it("labels the report as an example and sends both review actions to sign-in", (
   expect(example.getByText("Example report")).toBeTruthy();
   expect(example.getByText("FROM python:latest")).toBeTruthy();
   expect(example.getByText("Recommendation")).toBeTruthy();
-  expect(screen.getAllByRole("link", { name: "Start a review" }).map(a => a.getAttribute("href")))
+  expect(screen.getAllByRole("link", { name: "Start free" }).map(a => a.getAttribute("href")))
     .toEqual(["/login", "/login"]);
 });
 
@@ -41,4 +41,14 @@ it("filters product links locally and handles no matches", () => {
   const result = search.getByRole("link", { name: "Jira" });
   expect(result.getAttribute("href")).toBe("/#jira");
   expect(document.getElementById("jira")).toBeTruthy();
+});
+
+it("shows free EUR pricing and lists only public canonical pages", async () => {
+  const { default: Pricing, metadata } = await import("./pricing/page");
+  const { default: sitemap } = await import("./sitemap");
+  render(<Pricing />);
+  expect(screen.getByText("Free during launch — bring your own AI key")).toBeTruthy();
+  expect(screen.getByText(/EUR 0/)).toBeTruthy();
+  expect(metadata.alternates?.canonical).toBe("https://ai-software-modernizer.com/pricing/");
+  expect(sitemap().map(({ url }) => new URL(url).pathname)).toEqual(["/", "/login/", "/pricing/", "/terms/", "/privacy/"]);
 });
