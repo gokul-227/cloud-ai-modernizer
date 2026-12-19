@@ -21,6 +21,21 @@
 	encode gzip
 	@www host www.ai-software-modernizer.com
 	redir @www https://ai-software-modernizer.com{uri} 308
+	# The staff portal on its own address: same app, opened at /staff/, kept out of search engines.
+	@admin host admin.ai-software-modernizer.com
+	header @admin X-Robots-Tag "noindex, nofollow"
+	@adminHome {
+		host admin.ai-software-modernizer.com
+		path /
+	}
+	redir @adminHome /staff/ 302
+	@adminRobots {
+		host admin.ai-software-modernizer.com
+		path /robots.txt
+	}
+	respond @adminRobots "User-agent: *
+Disallow: /
+" 200
 	redir /signup /login/ 308
 	redir /signup/ /login/ 308
 	redir /register /login/ 308

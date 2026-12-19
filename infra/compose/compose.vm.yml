@@ -28,6 +28,7 @@ x-api-env: &api-env
   ACF_APP_DB_PASSWORD: ${ACF_APP_DB_PASSWORD}
   ACF_REDIS_URL: redis://acf-redis:6379/0
   ACF_PUBLIC_BASE_URL: ${ACF_PUBLIC_URL:-http://127.0.0.1:18480}
+  ACF_ADMIN_BASE_URL: ${ACF_ADMIN_URL-https://admin.ai-software-modernizer.com}
   ACF_PUBLIC_API_URL: ${ACF_PUBLIC_URL:-http://127.0.0.1:18480}
   ACF_CORS_ORIGINS: '["${ACF_PUBLIC_URL:-http://127.0.0.1:18480}"]'
   ACF_DATA_DIR: /app/var/data

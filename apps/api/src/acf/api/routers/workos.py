@@ -36,10 +36,15 @@ def enabled(settings: SettingsDep) -> list[str]:
     return [p for p in PROVIDERS if p in wanted]
 
 
+def redirects(settings: SettingsDep) -> list[str]:
+    """Addresses sign-in may return to: the main site, then the staff portal when it has its own."""
+    return [url.rstrip("/") + "/login/" for url in (settings.public_base_url, settings.admin_base_url) if url]
+
+
 @router.get("/config")
 async def config(settings: SettingsDep):
     key(settings)
-    return {"providers": enabled(settings), "redirect_uri": settings.public_base_url.rstrip("/") + "/login/"}
+    return {"providers": enabled(settings), "redirect_uri": redirects(settings)[0]}
 
 
 class Authorization(BaseModel):
@@ -53,7 +58,8 @@ class Authorization(BaseModel):
 async def authorize(body: Authorization, settings: SettingsDep):
     if body.provider not in enabled(settings):
         raise ProblemError(400, "invalid_provider", "This sign-in option is not available")
-    if body.redirect_uri != (await config(settings))["redirect_uri"]:
+    key(settings)
+    if body.redirect_uri not in redirects(settings):
         raise ProblemError(400, "invalid_redirect", "Invalid redirect address")
     params = {
         **body.model_dump(),
