@@ -47,8 +47,9 @@ class RateLimiter:
     async def check(self, request: Request) -> JSONResponse | None:
         if request.url.path.startswith("/health"):
             return None
+        required = request.method == "POST" and request.url.path.startswith(AUTH_PATH_PREFIX)
         for key, limit in self._keys(request):
-            limited = await self.window(key, limit)
+            limited = await self.window(key, limit, required=required)
             if limited is not None:
                 return limited
         return None

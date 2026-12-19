@@ -83,7 +83,11 @@ def _decode_workos(settings: Settings, token: str) -> dict[str, object]:
         raise Unauthorized("Invalid token")
     jwks = _jwks_client(f"{settings.workos_issuer}/sso/jwks/{settings.workos_client_id}")
     key = jwks.get_signing_key_from_jwt(token)
-    return jwt.decode(token, key.key, algorithms=["RS256"], options={"require": ["exp", "sub"]})
+    claims = jwt.decode(token, key.key, algorithms=["RS256"], options={"require": ["exp", "sub", "iss"]})
+    base = settings.workos_issuer.rstrip("/")
+    if str(claims.get("iss", "")).rstrip("/") not in {base, f"{base}/user_management/{settings.workos_client_id}"}:
+        raise Unauthorized("Invalid token")
+    return claims
 
 
 async def workos_user(session: AsyncSession, subject: str):
