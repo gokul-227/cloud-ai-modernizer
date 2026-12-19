@@ -1,10 +1,106 @@
+import { ArrowRight, Check, FileSearch, KeyRound, Minus, Network, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
+import { FAQ_GROUPS } from "@/lib/faq";
 import { publicMetadata } from "@/lib/publicPages";
-import { ArrowRight, KeyRound, ShieldCheck, Sparkles } from "lucide-react";
 
 export const metadata = publicMetadata("/pricing/");
 
+const planPoints = [
+  { icon: KeyRound, label: "Bring your own AI key", tile: "from-blue-500 to-cyan-400" },
+  { icon: Sparkles, label: "3-review trial available", tile: "from-violet-500 to-indigo-500" },
+  { icon: ShieldCheck, label: "Static checks keep working after the trial", tile: "from-emerald-500 to-teal-400" },
+];
+
+const ways = [
+  { icon: FileSearch, title: "Without an AI key", text: "Static code checks, dependency checks, architecture maps and migration planning.", tile: "from-emerald-500 to-teal-400" },
+  { icon: Sparkles, title: "3-review trial", text: "Try AI-assisted sections in up to 3 completed reviews when trial access is available.", tile: "from-violet-500 to-indigo-500" },
+  { icon: KeyRound, title: "With your own AI key", text: "Keep using AI-assisted sections. Your provider bills you directly for its usage.", tile: "from-blue-500 to-cyan-400" },
+];
+
+const rows: [string, boolean, boolean, boolean][] = [
+  ["Static code and security checks", true, true, true],
+  ["Dependency vulnerability checks", true, true, true],
+  ["Architecture map", true, true, true],
+  ["Migration plans and Terraform starters", true, true, true],
+  ["AI-assisted review sections", false, true, true],
+  ["AI use after 3 completed reviews", false, false, true],
+];
+
+function Included({ yes }: { yes: boolean }) {
+  return yes
+    ? <span className="inline-grid size-7 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Check size={16} aria-hidden /><span className="sr-only">Included</span></span>
+    : <span className="inline-grid size-7 place-items-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800"><Minus size={16} aria-hidden /><span className="sr-only">Not included</span></span>;
+}
+
 export default function Page() {
-  return <PublicShell><div className="mx-auto max-w-6xl px-4 py-8 sm:px-6"><section className="public-hero grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10"><div><p className="font-semibold text-link">Simple launch pricing</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">Start modernising for free.</h1><h2 className="mt-3 text-xl font-bold">Free during launch — bring your own AI key</h2><p className="mt-3 max-w-xl text-slate-700 dark:text-slate-300">Cloud AI Modernizer is free during launch. Bring your own AI key, or try the limited 3-review trial.</p><Link href="/login/" className="action mt-5 bg-brand-600 text-white">Start free <ArrowRight size={18}/></Link></div><div className="rounded-2xl bg-white p-5 shadow-card dark:bg-slate-900"><div className="flex items-center justify-between"><span className="text-sm font-semibold">Launch plan</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Free</span></div><p className="mt-4 text-4xl font-bold">€0</p><p className="text-sm text-slate-500">No payment card needed</p><hr className="my-4 border-slate-200 dark:border-slate-700"/><ul className="space-y-3">{[[KeyRound,"Bring your own AI key"],[Sparkles,"3-review trial available"],[ShieldCheck,"Static checks keep working after the trial"]].map(([Icon,label])=>{const Glyph=Icon as typeof KeyRound;return <li key={label as string} className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-full bg-blue-100 text-blue-700"><Glyph size={18}/></span><span>{label as string}</span></li>})}</ul></div></section><p className="mx-auto mt-4 max-w-4xl text-sm text-slate-600 dark:text-slate-400">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p></div></PublicShell>;
+  return (
+    <PublicShell currentPath="/pricing/">
+      <div className="mx-auto max-w-7xl space-y-4 px-3 py-5 sm:px-6 lg:px-8">
+        <section className="public-hero grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10">
+          <div>
+            <p className="font-semibold text-link">Simple launch pricing</p>
+            <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Start modernising for free.</h1>
+            <h2 className="mt-3 text-xl font-bold">Free during launch — bring your own AI key</h2>
+            <p className="mt-3 max-w-xl text-slate-700 dark:text-slate-300">There are no paid tiers during launch. Use your own AI key, or try the limited 3-review trial first.</p>
+            <Link href="/login/" className="action mt-5 bg-brand-600 text-white hover:bg-brand-700">Start free <ArrowRight size={18} aria-hidden /></Link>
+            <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p>
+          </div>
+          <div className="rounded-2xl bg-panel p-5 shadow-card">
+            <div className="flex items-center justify-between"><span className="text-sm font-semibold">Launch plan</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Free</span></div>
+            <p className="mt-4 text-4xl font-bold">€0</p>
+            <p className="text-sm text-slate-500">No payment card needed</p>
+            <hr className="my-4 border-slate-200 dark:border-slate-700" />
+            <ul className="space-y-3">
+              {planPoints.map(({ icon: Icon, label, tile }) => (
+                <li key={label} className="flex items-center gap-3"><span className={`color-tile grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={18} aria-hidden /></span>{label}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section aria-labelledby="ways">
+          <h2 id="ways" className="mb-3 text-xl font-bold">Three ways to use it</h2>
+          <div className="grid gap-3 md:grid-cols-3">
+            {ways.map(({ icon: Icon, title, text, tile }) => (
+              <div key={title} className="panel flex gap-3 p-4">
+                <span className={`color-tile grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${tile} text-white`}><Icon size={21} aria-hidden /></span>
+                <div><h3 className="text-[17px] font-semibold">{title}</h3><p className="mt-1 text-slate-600 dark:text-slate-400">{text}</p></div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <section className="panel min-w-0 p-5" aria-labelledby="compare">
+            <h2 id="compare" className="text-xl font-bold">What works in each setup</h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left">
+                <thead><tr className="border-b border-slate-200 text-sm dark:border-slate-700"><th className="py-2 pr-2">Feature</th>{["No key", "Trial", "Own key"].map((head) => <th key={head} className="px-1 py-2 text-center sm:px-2">{head}</th>)}</tr></thead>
+                <tbody>{rows.map(([label, ...cells]) => <tr key={label} className="border-b border-slate-100 last:border-0 dark:border-slate-800"><th scope="row" className="py-2.5 pr-2 font-medium">{label}</th>{cells.map((yes, i) => <td key={i} className="px-1 py-2 text-center sm:px-2"><Included yes={yes} /></td>)}</tr>)}</tbody>
+              </table>
+            </div>
+          </section>
+          <section className="panel p-5" aria-labelledby="pricing-faq">
+            <h2 id="pricing-faq" className="text-xl font-bold">Pricing questions</h2>
+            <div className="mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+              {FAQ_GROUPS[0].items.map(({ question, answer }, i) => (
+                <details key={question} open={i === 0}><summary className="py-3 font-semibold marker:text-link">{question}</summary><p className="pb-4 text-slate-600 dark:text-slate-400">{answer}</p></details>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-3">
+          {[
+            { href: "/product/bring-your-own-ai-key/", icon: KeyRound, title: "How your AI key is protected", tile: "from-pink-500 to-fuchsia-500" },
+            { href: "/product/code-review/", icon: Workflow, title: "How code review works", tile: "from-amber-500 to-orange-400" },
+            { href: "/product/migration-plans/", icon: Network, title: "What a migration plan includes", tile: "from-sky-500 to-blue-500" },
+          ].map(({ href, icon: Icon, title, tile }) => (
+            <Link key={href} href={href} className="panel flex items-center gap-3 p-4 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"><span className={`color-tile grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
+          ))}
+        </div>
+      </div>
+    </PublicShell>
+  );
 }

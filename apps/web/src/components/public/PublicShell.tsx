@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun } from "lucide-react";
+import { ArrowRight, BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun, Tag } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Brand } from "@/components/Brand";
+import { BRAND, Brand } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
 import { GUIDES } from "@/lib/guides";
 import { LANDING_INTEGRATIONS } from "@/lib/landing";
@@ -148,8 +148,9 @@ export function PublicShell({
           <Link
             href="/pricing/"
             aria-current={!landing && isCurrent(pathname, "/pricing/") ? "page" : undefined}
-            className="hidden h-14 items-center border-b-[3px] border-transparent px-3 text-sm font-medium text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:flex dark:text-slate-400 dark:hover:bg-slate-800"
+            className="hidden h-14 items-center gap-2 border-b-[3px] border-transparent px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:flex dark:text-slate-400 dark:hover:bg-slate-800"
           >
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-500 text-white shadow-sm"><Tag size={17} aria-hidden /></span>
             Pricing
           </Link>
         </nav>
@@ -178,8 +179,8 @@ export function PublicShell({
       <main id="main">{children}</main>
 
       <footer className="mt-8 border-t border-slate-200 bg-panel px-4 py-8 text-xs dark:border-slate-800">
-        <div className="mx-auto mb-7 max-w-6xl rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white/85">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>
-        <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto mb-7 max-w-7xl rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white/85">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>
+        <div className="mx-auto grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-bold text-slate-900 dark:text-slate-100">Product</p>
             <ul className="mt-2 space-y-1.5 text-link">
@@ -246,6 +247,7 @@ export function PublicShell({
             </ul>
           </div>
         </div>
+        <p className="mx-auto mt-8 max-w-7xl border-t border-slate-200 pt-4 text-slate-600 dark:border-slate-800 dark:text-slate-400">© {new Date().getFullYear()} {BRAND}</p>
       </footer>
     </div>
   );

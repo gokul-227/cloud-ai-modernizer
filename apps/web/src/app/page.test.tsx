@@ -11,7 +11,7 @@ it("labels the report as an example and sends both review actions to sign-in", (
   expect(example.getByText("FROM python:latest")).toBeTruthy();
   expect(example.getByText("Recommendation")).toBeTruthy();
   expect(screen.getAllByRole("link", { name: "Start free" }).map(a => a.getAttribute("href")))
-    .toEqual(["/login", "/login", "/login", "/login", "/login"]);
+    .toEqual(["/login", "/login", "/login", "/login"]);
 });
 
 it("distinguishes available integrations from later integrations", () => {
@@ -49,7 +49,7 @@ it("shows free EUR pricing and lists only public canonical pages", async () => {
   const { publicPageEntries } = await import("@/lib/publicPages");
   render(<Pricing />);
   expect(screen.getByText("Free during launch — bring your own AI key")).toBeTruthy();
-  expect(screen.getByText(/EUR 0/)).toBeTruthy();
+  expect(screen.getAllByText(/EUR 0/).length).toBeTruthy();
   expect(metadata.alternates?.canonical).toBe("https://ai-software-modernizer.com/pricing/");
   expect(sitemap().map(({ url }) => new URL(url).pathname)).toEqual(publicPageEntries.map(({ path }) => path));
 });

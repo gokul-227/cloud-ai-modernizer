@@ -16,7 +16,6 @@ export default function FaqPage() {
         { name: "FAQ", path: "/faq/" },
       ]}
       extraJsonLd={[faqJsonLd(ALL_FAQ_ITEMS)]}
-      maxWidth="max-w-4xl"
     >
       <header className="panel p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-link">FAQ</p>

@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { BookOpen, FileSearch, HelpCircle, Layers, ShieldCheck, Sparkles } from "lucide-react";
+import { BookOpen, FileSearch, HelpCircle, Layers, ShieldCheck, Tag } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
@@ -7,12 +7,14 @@ import { JsonLd } from "@/components/public/JsonLd";
 import { PublicShell } from "@/components/public/PublicShell";
 import { type BreadcrumbItem, breadcrumbJsonLd } from "@/lib/publicPages";
 import { ProductJourneyArt } from "@/components/public/ProductJourneyArt";
+import { GUIDES } from "@/lib/guides";
 
-export function StartFreeButton({ className = "" }: { className?: string }) {
+export function StartFreeButton({ className = "", onColour = false }: { className?: string; onColour?: boolean }) {
+  const colours = onColour ? "bg-white text-blue-700 hover:bg-blue-50" : "bg-brand-600 text-white hover:bg-brand-700";
   return (
     <Link
       href="/login/"
-      className={`action bg-brand-600 text-white hover:bg-brand-700 max-sm:w-full ${className}`.trim()}
+      className={`action ${colours} max-sm:w-full ${className}`.trim()}
     >
       Start free <ArrowRight size={18} aria-hidden />
     </Link>
@@ -32,7 +34,7 @@ export function PublicCta({
         <h2 className="text-xl font-bold">{title}</h2>
         <p className="mt-1 text-slate-600 dark:text-slate-400">{body}</p>
       </div>
-      <StartFreeButton />
+      <StartFreeButton onColour />
     </section>
   );
 }
@@ -41,7 +43,7 @@ export function PublicPageFrame({
   breadcrumbs,
   extraJsonLd,
   children,
-  maxWidth = "max-w-5xl",
+  maxWidth = "max-w-7xl",
 }: {
   breadcrumbs: BreadcrumbItem[];
   extraJsonLd?: unknown[];
@@ -59,15 +61,16 @@ export function PublicPageFrame({
         {breadcrumbs.some((item) => item.path.startsWith("/product/") && item.path !== "/product/") && <ProductJourneyArt title={breadcrumbs.at(-1)?.name ?? "Product workflow"} />}
         <div className="public-layout mt-3">
           <aside className="public-rail hidden xl:block" aria-label="Explore Cloud AI Modernizer">
-            <nav className="panel sticky top-20 space-y-1 p-3">
+            <div className="sticky top-[4.5rem] space-y-3"><nav className="panel space-y-0.5 p-2">
               {[
-                ["/product/", "Product", Layers], ["/guides/", "Guides", BookOpen], ["/security/", "Security", ShieldCheck], ["/faq/", "FAQ", HelpCircle], ["/pricing/", "Pricing", Sparkles],
-              ].map(([href, label, Icon]) => {
-                const ItemIcon = Icon;
-                return <Link key={href as string} href={href as string} className="flex items-center gap-3 rounded-lg p-2.5 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"><span className="color-tile grid size-9 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-500 text-white"><ItemIcon size={18}/></span>{label as string}</Link>;
+                ["/product/", "Product", Layers, "from-violet-500 to-indigo-500"], ["/guides/", "Guides", BookOpen, "from-emerald-500 to-teal-400"], ["/security/", "Security", ShieldCheck, "from-rose-500 to-orange-400"], ["/faq/", "FAQ", HelpCircle, "from-amber-500 to-orange-400"], ["/pricing/", "Pricing", Tag, "from-pink-500 to-fuchsia-500"],
+              ].map(([href, label, Icon, tile]) => {
+                const ItemIcon = Icon as typeof Layers;
+                return <Link key={href as string} href={href as string} className="flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"><span className={`color-tile grid size-9 place-items-center rounded-full bg-gradient-to-br ${tile as string} text-white`}><ItemIcon size={18}/></span>{label as string}</Link>;
               })}
             </nav>
-            <section className="public-rail-promo mt-3 rounded-xl p-4 text-white"><FileSearch size={22}/><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-white/85">Review a repository without running its code.</p><StartFreeButton className="mt-3 bg-white text-blue-700 hover:bg-blue-50"/></section>
+            <section className="public-rail-promo rounded-xl p-4 text-white"><FileSearch size={22}/><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-white/85">Review a repository without running its code.</p><StartFreeButton className="mt-3" onColour /></section>
+            <section className="panel p-4"><h2 className="font-bold">Popular guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section></div>
           </aside>
           <div className="public-content space-y-5">{children}</div>
           <aside className="public-rail hidden 2xl:block" aria-label="Helpful links">

@@ -16,7 +16,7 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                   {item.name}
                 </span>
               ) : (
-                <Link href={item.path} className="text-link hover:underline">
+                <Link href={item.path} className="inline-flex items-center text-link hover:underline">
                   {item.name}
                 </Link>
               )}

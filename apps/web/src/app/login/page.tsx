@@ -3,6 +3,7 @@
 import { Building2, FileSearch, MailOpen } from "lucide-react";
 import WorkOS from "./WorkOS";
 import { PublicShell } from "@/components/public/PublicShell";
+import { ModernizerIllustration } from "@/components/public/ModernizerIllustration";
 import { BRAND, Mark } from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -40,14 +41,15 @@ export default function Login() {
 
   return (
     <PublicShell>
-      <div className="mx-auto grid max-w-5xl content-center gap-5 px-4 py-6 md:min-h-[calc(100svh-7rem)] lg:min-h-[calc(100svh-3.5rem)] md:grid-cols-[minmax(0,360px)_minmax(0,420px)] md:justify-center md:gap-x-10 md:gap-y-6 md:px-6 lg:gap-x-24">
-        <header className="public-hero self-end rounded-2xl p-5 sm:p-7">
+      <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] md:gap-x-6 md:px-6 lg:gap-x-10 lg:px-8">
+        <header className="public-hero rounded-2xl p-5 sm:p-7">
           <h1 className="flex items-center gap-3 text-2xl font-bold">
             <span className="hidden md:block"><Mark /></span> {BRAND}
           </h1>
           <p className="mt-3 text-slate-600 dark:text-slate-400">
             Review your code and compare ways to move your product to the cloud.
           </p>
+          <div className="mx-auto mt-4 hidden max-w-xl md:block"><ModernizerIllustration /></div>
         </header>
 
         <section aria-labelledby="sign-in" className="panel self-center border-t-4 border-brand-500 p-4 sm:p-6 md:col-start-2 md:row-span-2 md:row-start-1">
@@ -89,8 +91,8 @@ export default function Login() {
           </div>
         </section>
 
-        <aside aria-label="After sign-in" className="space-y-4 self-start">
-          <div className="flex items-start gap-3">
+        <aside aria-label="After sign-in" className="grid gap-4 lg:grid-cols-2">
+          <div className="panel flex items-start gap-3 p-4">
             <span className="color-tile flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-white">
               <Building2 className="size-5" aria-hidden />
             </span>
@@ -99,7 +101,7 @@ export default function Login() {
               <p className="text-slate-600 dark:text-slate-400">{mode === "workos" ? "We’ll create your organization. Name your workspace and bring your own AI key or use our free trial." : "Open your team’s projects or create an organization for your first project."}</p>
             </div>
           </div>
-          <div className="flex items-start gap-3">
+          <div className="panel flex items-start gap-3 p-4">
             <span className="color-tile flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white">
               <FileSearch className="size-5" aria-hidden />
             </span>

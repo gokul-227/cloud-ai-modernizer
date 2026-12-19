@@ -64,7 +64,7 @@ export default function ProductPage() {
                   href={cap.path}
                   className="inline-flex items-center gap-1 font-semibold text-link hover:underline"
                 >
-                  Explore {cap.label.toLowerCase()} <ArrowRight size={16} aria-hidden />
+                  Explore {cap.label === "BYO AI key" ? "BYO AI key" : cap.label.toLowerCase()} <ArrowRight size={16} aria-hidden />
                 </Link>
               </div>
             </article>;

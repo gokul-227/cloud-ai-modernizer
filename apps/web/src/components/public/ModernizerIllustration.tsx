@@ -8,7 +8,7 @@ export function ModernizerIllustration() {
       </defs>
       <rect x="16" y="18" width="608" height="384" rx="34" fill="url(#modernizer-bg)" />
       <circle cx="556" cy="80" r="34" fill="#ffca55" opacity=".9"><animate attributeName="cy" values="80;72;80" dur="3.5s" repeatCount="indefinite"/></circle>
-      <circle cx="82" cy="334" r="19" fill="#40d8bd"><animate attributeName="r" values="19;24;19" dur="2.5s" repeatCount="indefinite"/></circle>
+      <circle cx="66" cy="84" r="19" fill="#40d8bd"><animate attributeName="r" values="19;24;19" dur="2.5s" repeatCount="indefinite"/></circle>
       <path d="M205 211h83m79 0h82" stroke="#d7e8ff" strokeWidth="6" strokeDasharray="8 10"><animate attributeName="stroke-dashoffset" values="0;36" dur="2s" repeatCount="indefinite"/></path>
       <g transform="translate(48 130)"><rect width="155" height="164" rx="18" fill="url(#modernizer-card)"/><rect x="18" y="19" width="119" height="18" rx="9" fill="#dce8f8"/><path d="m28 68 13 12-13 12m26 0h33m-59 30 13 12-13 12m26 0h50" fill="none" stroke="#0866ff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round"/><circle cx="125" cy="81" r="8" fill="#31a24c"/></g>
       <g transform="translate(285 130)"><rect width="80" height="164" rx="18" fill="#fff" opacity=".96"/><circle cx="40" cy="48" r="22" fill="#e9ddff"/><path d="m30 48 7 7 14-16" fill="none" stroke="#7651d5" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/><rect x="16" y="91" width="48" height="9" rx="4" fill="#b9c9dd"/><rect x="16" y="111" width="37" height="9" rx="4" fill="#b9c9dd"/><rect x="16" y="137" width="48" height="10" rx="5" fill="#31a24c"/></g>
