@@ -1,10 +1,16 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
-import { ApiError } from "@/lib/api";
+import { useEffect, useState, type ReactNode } from "react";
+import { freshToken, refreshDelay, ApiError } from "@/lib/api";
 
 export function Providers({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if ((refreshDelay() ?? 1) <= 0) void freshToken().catch(() => undefined);
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
   const [client] = useState(
     () =>
       new QueryClient({

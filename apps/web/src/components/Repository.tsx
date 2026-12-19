@@ -149,6 +149,8 @@ function CodeMap({ ctx, allowed }: { ctx: Context; allowed: boolean }) {
 function Evidence({ result, link, wiki=false }: { result: Result; link: string; wiki?: boolean }) {
   return <>
     <p className="text-slate-500">{wiki && !result.answers.length && "Generated without AI · "}{result.status}</p>
+    {result.status === "not analysed — add your AI key" &&
+      <a className="action soft" href="/app/settings/ai-provider/">Settings → AI provider</a>}
     <Facts rows={result.answers} link={link} />
     {!result.items.length ? <Empty title="No matching files or symbols" /> : <>
       {!wiki && <h3 className="font-semibold">Best matches</h3>}

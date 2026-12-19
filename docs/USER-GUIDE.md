@@ -2,8 +2,19 @@
 
 How to use the product end to end. The product reads your code and documents to review your product and plan its move to the cloud. It never runs your code.
 
-## 1. Sign in
-Open Cloud AI Modernizer and sign in. For a demo, enter the passcode you received. Company sign-in is unverified in this web app.
+## 1. Sign up or sign in
+
+Choose **Start free** on Cloud AI Modernizer. Continue with Google, Microsoft or GitHub, or enter your email and choose **Send code**. Type or paste the six digits. Wait a minute before requesting a new code. Demo sites still use a passcode.
+
+Your first verified sign-in creates an organization you own.
+
+1. Name your workspace.
+2. Open **Settings → AI provider** to add your key. Your provider may charge for use. You can also skip this step and try the free trial AI when available.
+3. Choose **Create your first project**, name the project and add your sources.
+
+The product is free during launch. Without a provider, the default trial covers three completed AI-assisted reviews per organization. After that, static checks still work and the report marks AI areas as unanalysed. Add a key and run a new review to use AI again.
+
+If someone invited you, sign in with the invited email address and reopen the invitation link to join their organization. For help, email contact@ai-software-modernizer.com.
 
 ## 2. Organization, workspace, project
 - **Organization**: your company. Invite colleagues under *Members* and give them roles (owner, admin, member, read-only, or custom roles).

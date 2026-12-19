@@ -263,8 +263,8 @@ export default function StaffPage() {
       <nav className="absolute left-1/2 hidden w-[400px] -translate-x-1/2 lg:flex">{links(false)}</nav>
       <span className="ml-auto hidden capitalize sm:inline">{actor.role}</span>
       <span className="round-control font-bold text-link" title={actor.role} aria-label={actor.role}>{actor.role[0].toUpperCase()}</span>
-      <button className="round-control" aria-label="Sign out" onClick={() => {
-        session.setToken(null);
+      <button className="round-control" aria-label="Sign out" onClick={async () => {
+        await session.logout();
         session.setOrg(null);
         cache.clear();
         location.replace("/login/");

@@ -22,3 +22,15 @@ it("keeps the workspace and displays the server error when creation fails", asyn
   expect(request).toHaveBeenCalledTimes(1);
   expect(replace).not.toHaveBeenCalled();
 });
+
+it("creates only the first workspace and offers a provider or the project wizard", async () => {
+  const { default: FirstWorkspace } = await import("./first/page");
+  const request = vi.spyOn(client, "api").mockResolvedValue({});
+  render(<FirstWorkspace />);
+  fireEvent.change(screen.getByLabelText(/Workspace name/), { target: { value: "Team" } });
+  fireEvent.click(screen.getByText("Continue"));
+  expect((await screen.findByText("Settings → AI provider")).getAttribute("href")).toContain("/app/settings/ai-provider");
+  expect(screen.getByText(/Skip — try/).getAttribute("href")).toContain("/app/get-started");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(request.mock.calls[0][0]).toBe("/api/v1/workspaces");
+});

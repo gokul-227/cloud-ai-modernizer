@@ -1,4 +1,4 @@
-import { API_URL, ApiError, session } from "./api";
+import { API_URL, ApiError, freshToken, session } from "./api";
 
 export const EXPORT_FORMATS = [
   { key: "md", label: "Markdown" },
@@ -46,7 +46,7 @@ export function shareState(s: ReviewShare, now: Date = new Date()): "active" | "
 /** Download an export with the user's credentials (a plain link cannot send the bearer token). */
 export async function downloadExport(reviewId: string, format: ExportFormat): Promise<void> {
   const headers: Record<string, string> = {};
-  const token = session.token();
+  const token = await freshToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const org = session.org();
   if (org) headers["X-Organization-Id"] = org;

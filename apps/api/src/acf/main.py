@@ -27,6 +27,7 @@ from acf.api.routers import (
     slack,
     staff,
     tickets,
+    workos,
     workspaces,
 )
 from acf.config import get_settings
@@ -64,6 +65,7 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
         openapi_url="/api/v1/openapi.json",
     )
+    app.state.limiter = limiter
     install_error_handlers(app)
     app.add_middleware(
         CORSMiddleware,
@@ -112,6 +114,7 @@ def create_app() -> FastAPI:
 
     for r in (
         organizations.router,
+        workos.router,
         plans.router,
         access.router,
         workspaces.router,

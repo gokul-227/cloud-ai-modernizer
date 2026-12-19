@@ -58,8 +58,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("dark", next);
     localStorage.setItem("acf.theme", next ? "dark" : "light");
   };
-  const signOut = () => {
-    session.setToken(null);
+  const signOut = async () => {
+    await session.logout();
     session.setOrg(null);
     qc.clear();
     router.replace("/login/");

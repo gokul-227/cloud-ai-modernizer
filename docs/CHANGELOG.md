@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-19 — Self-serve sign-up and launch pricing
+
+- Added WorkOS email codes, Google, Microsoft and GitHub sign-in, token refresh and session revocation. Live verification is pending. Revision 0016 adds a verified-subject lookup.
+- New users own an organization and can name a workspace, connect an AI provider and create their first project. Demo passcodes remain available.
+- Added a configurable trial for organizations without an AI provider. Static checks continue after the trial.
+- Added free launch pricing in EUR, public page metadata, robots and sitemap. Billing is unchanged.
+
 ## 2026-12-19 — Data pipelines
 - Added static inventory, read and write evidence, pipeline findings and migration wave inputs. Run a new code review to see the section. No new migration is needed.
 

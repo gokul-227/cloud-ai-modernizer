@@ -20,11 +20,11 @@ export function newIdempotencyKey() {
 
 /** Sign-in flow the API is configured for ("dev" | "workos" | "demo"). */
 export function useAuthMode(): string | undefined {
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ["auth-config"],
     queryFn: () => api<{ mode: string }>("/api/v1/auth/config", { org: false }),
     staleTime: Infinity,
     retry: 1,
   });
-  return data?.mode;
+  return isError ? process.env.NEXT_PUBLIC_AUTH_MODE ?? "unavailable" : data?.mode;
 }

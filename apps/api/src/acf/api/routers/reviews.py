@@ -582,6 +582,7 @@ async def capabilities(ctx: OrgDep, settings: SettingsDep) -> dict[str, object]:
     settings = await scoped_settings(ctx.session, ctx.org_id, settings)
     return {
         "has_org_provider": bool(settings._org_providers),
+        "trial_exhausted": settings._trial_exhausted,
         "platform_fallback": settings.platform_ai_fallback,
         "ai_providers": [p.name for p in providers(settings)],
         "dependency_check": settings.osv_enabled,

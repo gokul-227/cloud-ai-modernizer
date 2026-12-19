@@ -95,6 +95,8 @@ def matches(index: Row, question: str) -> list[Row]:
 
 async def explain(settings: Settings, rows: list[Row], question: str = "") -> Row:
     result: Row = dict(items=rows, answers=[], status="No model configured.")
+    if settings._trial_exhausted:
+        return dict(result, status="not analysed — add your AI key")
     if not gateway.providers(settings):
         return result
     if not rows:

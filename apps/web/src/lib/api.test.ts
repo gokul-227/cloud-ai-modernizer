@@ -44,3 +44,19 @@ describe("api client", () => {
     expect(await api("/api/v1/api-keys/1", { method: "DELETE" })).toBeUndefined();
   });
 });
+
+it("rotates an expiring WorkOS pair once across simultaneous requests", async () => {
+  const old = btoa(JSON.stringify({ exp: Date.now() / 1000 + 30 }));
+  session.save({ access_token: "test." + old + ".test", refresh_token: crypto.randomUUID() });
+  const next = { access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID() };
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async path =>
+    Response.json(String(path).endsWith("/refresh") ? next : {}));
+  await Promise.all([api("/one"), api("/two")]);
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher.mock.calls[0][0]).toContain("/workos/refresh");
+  expect(session.token()).toBe(next.access_token);
+  expect(localStorage.getItem("acf.refresh")).toBe(next.refresh_token);
+  await session.logout();
+  expect(fetcher.mock.calls[3][0]).toContain("/workos/logout");
+  expect(localStorage.getItem("acf.refresh")).toBeNull();
+});

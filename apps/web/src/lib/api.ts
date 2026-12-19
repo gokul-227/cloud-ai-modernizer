@@ -18,16 +18,63 @@ export class ApiError extends Error {
 
 export const session = {
   token: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
-  setToken: (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY)),
+  setToken(t: string | null) {
+    localStorage.removeItem("acf.refresh");
+    if (t) localStorage.setItem(TOKEN_KEY, t);
+    else localStorage.removeItem(TOKEN_KEY);
+  },
+  save(pair: TokenPair) {
+    session.setToken(pair.access_token);
+    localStorage.setItem("acf.refresh", pair.refresh_token);
+  },
+  async logout() {
+    try {
+      if (localStorage.getItem("acf.refresh")) {
+        const token = await freshToken();
+        if (token) await fetch(API_URL + "/api/v1/auth/workos/logout", {
+          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true,
+        });
+      }
+    } catch { /* Local sign-out must also work offline. */ }
+    finally { session.setToken(null); }
+  },
   org: () => (typeof window === "undefined" ? null : localStorage.getItem(ORG_KEY)),
   setOrg: (o: string | null) => (o ? localStorage.setItem(ORG_KEY, o) : localStorage.removeItem(ORG_KEY)),
 };
+
+export type TokenPair = { access_token: string; refresh_token: string; new_org?: string | null };
+
+export function refreshDelay() {
+  const part = session.token()?.split(".")[1];
+  if (!part || !localStorage.getItem("acf.refresh")) return null;
+  try {
+    const { exp } = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+    return Number.isFinite(exp) ? exp * 1000 - Date.now() - 60000 : null;
+  } catch { return null; }
+}
+
+let refreshing: Promise<string | null> | undefined;
+export async function freshToken(): Promise<string | null> {
+  const delay = refreshDelay();
+  if (delay === null || delay > 0) return session.token();
+  async function rotate() {
+    const refresh_token = localStorage.getItem("acf.refresh");
+    if (refresh_token && (refreshDelay() ?? 1) <= 0) {
+      const pair = await api<TokenPair>("/api/v1/auth/workos/refresh", { body: { refresh_token }, org: false });
+      if (localStorage.getItem("acf.refresh") === refresh_token) session.save(pair);
+    }
+    return session.token();
+  }
+  refreshing ??= (navigator.locks ? navigator.locks.request("acf.refresh", rotate).then(value => value) : rotate())
+    .finally(() => { refreshing = undefined; });
+  return refreshing;
+}
 
 type Opts = { method?: string; body?: unknown; org?: boolean; idempotencyKey?: string; blob?: boolean };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  const token = session.token();
+  const token = path.startsWith("/api/v1/auth/") ? null : await freshToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (opts.org !== false && session.org()) headers["X-Organization-Id"] = session.org()!;
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -243,7 +290,7 @@ export async function uploadArchive(projectId: string, file: File): Promise<Sour
   const form = new FormData();
   form.append("file", file);
   const headers: Record<string, string> = { Accept: "application/json" };
-  const token = session.token();
+  const token = await freshToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   if (session.org()) headers["X-Organization-Id"] = session.org()!;
   const res = await fetch(`${API_URL}/api/v1/projects/${projectId}/sources/archive`, { method: "POST", headers, body: form });

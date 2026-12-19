@@ -295,7 +295,8 @@ function Report() {
                 </p>
               )}
               {r.coverage.ai?.partial && !cloudOptionsPending(r) && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis partial: {r.coverage.ai.partial_reason}</p>}
-              {!r.coverage.ai?.used && r.coverage.ai?.reason && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis unavailable: {r.coverage.ai.reason}</p>}
+              {!r.coverage.ai?.used && r.coverage.ai?.reason && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis unavailable: {r.coverage.ai.reason}{" "}
+                <Link className="text-link underline" href="/app/settings/ai-provider/">Settings → AI provider</Link></p>}
               {r.coverage.dependencies?.error && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{r.coverage.dependencies.error}</p>}
             </Card>
           </div>

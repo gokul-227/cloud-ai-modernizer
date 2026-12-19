@@ -44,9 +44,32 @@ it("requires a masked passcode for the demo and allows retry after an error", as
   expect(replace).not.toHaveBeenCalled();
 });
 
-it("explains unavailable single sign-on without showing a local form", () => {
+it("offers WorkOS providers and six code boxes without local credentials", async () => {
   vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockResolvedValueOnce(undefined);
   render(<Login />);
-  expect(screen.getByText(/Single sign-on is not configured/)).toBeTruthy();
+  for (const name of ["Google", "Microsoft", "GitHub"]) {
+    expect(screen.getByRole("button", { name: "Continue with " + name })).toBeTruthy();
+  }
   expect(screen.queryByLabelText("Work email")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: "test@example.org" } });
+  fireEvent.click(screen.getByText("Send code"));
+  const boxes = await screen.findAllByLabelText(/Digit /);
+  expect(boxes).toHaveLength(6);
+  expect(screen.getByText(/Resend in/).hasAttribute("disabled")).toBe(true);
+  vi.mocked(api).mockRejectedValueOnce(new Error("Please try again."));
+  fireEvent.change(boxes[0], { target: { value: "123456" } });
+  fireEvent.click(screen.getByText("Verify code"));
+  expect((await screen.findByRole("alert")).textContent).toContain("Please try again.");
+  expect(api).toHaveBeenLastCalledWith("/api/v1/auth/workos/magic-auth/verify",
+    { org: false, body: { email: "test@example.org", code: "123456" } });
+});
+
+it("rejects an OAuth redirect without matching browser state and clears the URL", async () => {
+  vi.mocked(useAuthMode).mockReturnValue("workos");
+  history.replaceState(null, "", "/login/?code=test&state=unknown");
+  render(<Login />);
+  expect((await screen.findByRole("alert")).textContent).toContain("Sign-in was interrupted");
+  expect(location.search).toBe("");
+  expect(api).not.toHaveBeenCalled();
 });

@@ -81,6 +81,12 @@ export function PublicShell({ children, landing = false }: { children: ReactNode
         </div>
       </header>
       <main id="main">{children}</main>
+      <footer className="flex flex-wrap justify-center gap-x-4 px-4 py-5 text-xs text-link">
+        <Link href="/pricing/">Pricing</Link>
+        <Link href="/terms/">Terms</Link>
+        <Link href="/privacy/">Privacy</Link>
+        <a href="mailto:contact@ai-software-modernizer.com">contact@ai-software-modernizer.com</a>
+      </footer>
     </div>
   );
 }

@@ -141,6 +141,30 @@ class OrgCreate(BaseModel):
     slug: Slug | None = None
 
 
+async def create_owned_org(session: SessionDep, identity: IdentityDep, body: OrgCreate) -> Organization:
+    org_id = uuid.uuid4()
+    await _bind(session, org=org_id, user=identity.user_id, principal=identity.principal)
+    org = Organization(id=org_id, name=body.name, slug=body.slug or slugify(body.name), settings={})
+    session.add(org)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        raise Conflict("An organization with this slug already exists") from exc
+    session.add(Membership(organization_id=org_id, user_id=identity.user_id, role_key="org_owner"))
+    await record(
+        session,
+        org_id=org_id,
+        actor=Actor("user", str(identity.user_id)),
+        action="organization.created",
+        resource_type="organization",
+        resource_id=org_id,
+        details={"name": org.name, "slug": org.slug},
+    )
+    await session.flush()
+    await session.refresh(org)
+    return org
+
+
 @router.post("/organizations", status_code=201, response_model=OrgOut)
 async def create_organization(
     body: OrgCreate, request: Request, session: SessionDep, identity: IdentityDep
@@ -149,26 +173,7 @@ async def create_organization(
         raise Forbidden("user_session")
 
     async def handler() -> tuple[int, OrgOut]:
-        org_id = uuid.uuid4()
-        await _bind(session, org=org_id, user=identity.user_id, principal=identity.principal)
-        org = Organization(id=org_id, name=body.name, slug=body.slug or slugify(body.name), settings={})
-        session.add(org)
-        try:
-            await session.flush()
-        except IntegrityError as exc:
-            raise Conflict("An organization with this slug already exists") from exc
-        session.add(Membership(organization_id=org_id, user_id=identity.user_id, role_key="org_owner"))
-        await record(
-            session,
-            org_id=org_id,
-            actor=Actor("user", str(identity.user_id)),
-            action="organization.created",
-            resource_type="organization",
-            resource_id=org_id,
-            details={"name": org.name, "slug": org.slug},
-        )
-        await session.flush()
-        await session.refresh(org)
+        org = await create_owned_org(session, identity, body)
         return 201, OrgOut.model_validate(org)
 
     return await idempotent(request, session, principal=identity.principal, org_id=None, body=body, handler=handler)
