@@ -1,6 +1,8 @@
 "use client";
 
-import { Brand } from "@/components/Brand";
+import { Building2, FileSearch, MailOpen, ShieldAlert } from "lucide-react";
+import { PublicShell } from "@/components/public/PublicShell";
+import { BRAND, Mark } from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
@@ -38,41 +40,78 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center gap-2 font-semibold">
-          <Brand />
-        </div>
-        {mode === "dev" || demo ? (
-          <form onSubmit={submit} className="space-y-4 panel p-6">
-            <h1 className="text-2xl font-bold">Sign in</h1>
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950 dark:text-amber-200">
-              {demo
-                ? "Demo environment. Enter the demo passcode you were given. Demo data may be reset."
-                : "Development sign-in. Use your work email."}
-            </p>
-            <Field label="Work email">
-              <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </Field>
-            <Field label="Name">
-              <Input value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} />
-            </Field>
-            {demo && (
-              <Field label="Demo passcode">
-                <Input type="password" required autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
+    <PublicShell>
+      <div className="mx-auto grid max-w-5xl content-center gap-5 px-4 py-6 md:min-h-[calc(100svh-7rem)] lg:min-h-[calc(100svh-3.5rem)] md:grid-cols-[minmax(0,360px)_minmax(0,420px)] md:justify-center md:gap-x-10 md:gap-y-6 md:px-6 lg:gap-x-24">
+        <header className="self-end">
+          <h1 className="flex items-center gap-3 text-2xl font-bold">
+            <span className="hidden md:block"><Mark /></span> {BRAND}
+          </h1>
+          <p className="mt-3 text-slate-600 dark:text-slate-400">
+            Review your code and compare ways to move your product to the cloud.
+          </p>
+        </header>
+
+        <section aria-labelledby="sign-in" className="panel self-center p-4 sm:p-6 md:col-start-2 md:row-span-2 md:row-start-1">
+          <h2 id="sign-in" className="mb-4 text-xl font-bold">Sign in</h2>
+          {mode === "dev" || demo ? (
+            <form onSubmit={submit} aria-busy={busy} className="space-y-4">
+              <p className="soft rounded-md px-3 py-2 text-xs">
+                {demo
+                  ? "Demo environment. Enter the passcode you were given. Demo data may be reset."
+                  : "Development sign-in. Use your work email."}
+              </p>
+              <Field label="Work email">
+                <Input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
               </Field>
-            )}
-            <ErrorNotice error={error} />
-            <Button type="submit" loading={busy} className="w-full">
-              Continue
-            </Button>
-          </form>
-        ) : (
-          <div className="panel p-6 text-sm">
-            Single sign-on is not configured for this deployment yet.
+              <Field label="Name (optional)">
+                <Input value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+              </Field>
+              {demo && (
+                <Field label="Demo passcode">
+                  <Input type="password" required autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} />
+                </Field>
+              )}
+              <ErrorNotice error={error} />
+              <Button type="submit" loading={busy} className="w-full">
+                {busy ? "Signing in…" : "Continue"}
+              </Button>
+            </form>
+          ) : (
+            <div role="status" className="flex items-start gap-3">
+              <ShieldAlert className="size-5 shrink-0 text-link" aria-hidden />
+              <p>Single sign-on is not configured for this deployment yet. Ask your administrator for help.</p>
+            </div>
+          )}
+          <div className="mt-5 flex items-start gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <MailOpen className="size-5 shrink-0 text-link" aria-hidden />
+            <p className="text-xs text-slate-500">
+              <strong className="block text-sm text-slate-900 dark:text-slate-100">Have an invitation?</strong>
+              Sign in with the email address that received the invite, then open the invite link again.
+            </p>
           </div>
-        )}
+        </section>
+
+        <aside aria-label="After sign-in" className="space-y-4 self-start">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+              <Building2 className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h2 className="font-semibold">Choose an organization</h2>
+              <p className="text-slate-600 dark:text-slate-400">Open your team’s projects or create an organization for your first project.</p>
+            </div>
+          </div>
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+              <FileSearch className="size-5" aria-hidden />
+            </span>
+            <div>
+              <h2 className="font-semibold">Review a project</h2>
+              <p className="text-slate-600 dark:text-slate-400">Find issues in your files and see which fixes to tackle first.</p>
+            </div>
+          </div>
+        </aside>
       </div>
-    </div>
+    </PublicShell>
   );
 }

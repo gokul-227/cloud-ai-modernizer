@@ -3,7 +3,7 @@
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Brand } from "@/components/Brand";
+import { Setup } from "@/components/public/Setup";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
@@ -37,22 +37,20 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-12">
-      <div className="mb-5"><Brand /></div>
-      <h1 className="text-2xl font-bold">Set up your organization</h1>
-      <p className="mt-1 text-sm text-slate-500">You become its owner. You can invite your team afterwards.</p>
-      <form onSubmit={submit} className="mt-6 space-y-4 panel p-6">
-        <Field label="Organization name">
-          <Input required minLength={2} value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder="Acme Ltd" />
+    <Setup title="Set up your organization" create>
+      <p>You’ll be the owner. You can invite your team after setup.</p>
+      <form onSubmit={submit} aria-busy={busy} className="space-y-4">
+        <Field label="Organization name" hint="Use a name your team will recognise.">
+          <Input required minLength={2} autoComplete="organization" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
         </Field>
-        <Field label="First workspace" hint="Workspaces group projects, for example by business unit or client.">
+        <Field label="First workspace" hint="A workspace groups projects by team, client or department.">
           <Input required minLength={2} value={wsName} onChange={(e) => setWsName(e.target.value)} />
         </Field>
         <ErrorNotice error={error} />
         <Button type="submit" loading={busy} className="w-full">
-          Create organization
+          {busy ? "Creating organization…" : "Create organization"}
         </Button>
       </form>
-    </div>
+    </Setup>
   );
 }

@@ -3,11 +3,12 @@
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Brand } from "@/components/Brand";
+import { Setup } from "@/components/public/Setup";
+import { MailOpen } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, ErrorNotice, Loading } from "@/components/ui";
-import { api, session } from "@/lib/api";
+import { api, ApiError, session } from "@/lib/api";
 
 function Accept() {
   const token = useSearchParams().get("token") ?? "";
@@ -16,18 +17,10 @@ function Accept() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!session.token()) {
-    return (
-      <p className="text-sm">
-        Sign in with the invited email address first, then open this link again.{" "}
-        <a className="text-link hover:underline" href="/login/">
-          Sign in
-        </a>
-      </p>
-    );
-  }
+  const signedOut = !session.token();
   const accept = async () => {
     setBusy(true);
+    setError(null);
     try {
       const r = await api<{ organization_id: string }>("/api/v1/invitations/accept", { body: { token }, org: false });
       chooseOrganization(qc, r.organization_id);
@@ -39,23 +32,47 @@ function Accept() {
     }
   };
   return (
-    <div className="panel space-y-4 p-4">
-      <h1 className="text-2xl font-bold">Join organization</h1>
-      <ErrorNotice error={error} />
-      <Button onClick={accept} loading={busy} disabled={!token}>
-        Accept invitation
-      </Button>
-    </div>
+    <Setup title="Join organization" invite signedOut={signedOut}>
+      <div className="flex items-start gap-3">
+        <span className="soft grid size-10 shrink-0 place-items-center rounded-full">
+          <MailOpen size={20} aria-hidden />
+        </span>
+        <div>
+          <h2 className="text-[17px] font-semibold">Team invitation</h2>
+          <p>Confirm the organization and your role with the sender. Accepting adds you to that team and opens its dashboard.</p>
+        </div>
+      </div>
+      {!token && (
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-red-800 dark:bg-red-950 dark:text-red-200">
+          This link is incomplete. Open the full link from your invitation or ask the sender for a new one.
+        </p>
+      )}
+      {signedOut ? (
+        <>
+          <p>Sign in with the invited email address first, then open the invitation link again.</p>
+          <a className="action w-full bg-brand-600 text-white hover:bg-brand-700" href="/login/">Sign in</a>
+        </>
+      ) : (
+        <>
+          <ErrorNotice error={error} />
+          {!!error && (
+            <p>{error instanceof ApiError && error.status === 404
+              ? "This link may have expired, been cancelled or already been used. Ask the sender for a new invitation."
+              : "Check your connection and make sure you signed in with the invited email address before trying again."}</p>
+          )}
+          <Button className="w-full" onClick={accept} loading={busy} disabled={!token}>
+            {busy ? "Joining organization…" : "Accept invitation"}
+          </Button>
+        </>
+      )}
+    </Setup>
   );
 }
 
 export default function AcceptPage() {
   return (
-    <div className="mx-auto max-w-md px-4 py-12">
-      <div className="mb-5"><Brand /></div>
-      <Suspense fallback={<Loading />}>
-        <Accept />
-      </Suspense>
-    </div>
+    <Suspense fallback={<Setup title="Join organization" invite><Loading label="Loading invitation" /></Setup>}>
+      <Accept />
+    </Suspense>
   );
 }

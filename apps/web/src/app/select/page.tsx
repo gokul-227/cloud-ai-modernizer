@@ -3,8 +3,9 @@
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Brand } from "@/components/Brand";
+import { Setup } from "@/components/public/Setup";
 import { useRouter } from "next/navigation";
+import { Building2, ChevronRight, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { Button, ErrorNotice, Loading } from "@/components/ui";
 import { session } from "@/lib/api";
@@ -20,32 +21,47 @@ export default function SelectOrganization() {
     else if (me && !isFetching && !me.is_staff && me.memberships.length === 0) router.replace("/onboarding/");
   }, [me, isFetching, router]);
 
-  if (isLoading || !me) return error ? <ErrorNotice error={error} /> : <Loading />;
   const choose = (id: string) => {
     chooseOrganization(qc, id);
     router.replace("/app/dashboard/");
   };
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-12">
-      <div className="mb-5"><Brand /></div>
-      <h1 className="text-2xl font-bold">Choose an organization</h1>
-      <p className="mt-1 text-sm text-slate-500">Signed in as {me.email}</p>
-      {me.is_staff && <Button className="mt-4" onClick={() => router.push("/staff/")}>Staff</Button>}
-      {me.memberships.length === 0 && <p className="mt-4">You have no organisations.</p>}
-      <ul className="mt-6 divide-y divide-slate-200 panel dark:divide-slate-800">
-        {me.memberships.map((m) => (
-          <li key={m.organization.id}>
-            <button onClick={() => choose(m.organization.id)} className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">
-              <span className="font-medium">{m.organization.name}</span>
-              <span className="text-xs text-slate-500">{m.role_name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <Button variant="secondary" className="mt-4" onClick={() => router.push("/onboarding/")}>
-        Create another organization
-      </Button>
-    </div>
+    <Setup title="Choose an organization">
+      <ErrorNotice error={error} />
+      {isLoading || !me ? (
+        !error && <Loading label="Loading organizations" />
+      ) : (
+        <>
+          <p>Signed in as <strong>{me.email}</strong></p>
+          {me.is_staff && <Button onClick={() => router.push("/staff/")}>Staff</Button>}
+          {me.memberships.length === 0 ? (
+            <p role="status">You have no organizations. Create one or use an invitation from your team.</p>
+          ) : (
+            <ul aria-label="Your organizations" className="divide-y divide-slate-200 dark:divide-slate-800">
+              {me.memberships.map(({ organization, role_name }) => (
+                <li key={organization.id}>
+                  <button onClick={() => choose(organization.id)}
+                    className="flex w-full items-center gap-3 rounded-md px-2 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <span className="soft grid size-10 shrink-0 place-items-center rounded-full">
+                      <Building2 size={20} aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{organization.name}</span>
+                      <span className="block text-xs text-slate-500">{role_name}</span>
+                    </span>
+                    <ChevronRight className="shrink-0" size={20} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Button variant="secondary" className="w-full" onClick={() => router.push("/onboarding/")}>
+            <Plus size={18} aria-hidden />
+            {me.memberships.length ? "Create another organization" : "Create organization"}
+          </Button>
+        </>
+      )}
+    </Setup>
   );
 }
