@@ -46,9 +46,10 @@ it("filters product links locally and handles no matches", () => {
 it("shows free EUR pricing and lists only public canonical pages", async () => {
   const { default: Pricing, metadata } = await import("./pricing/page");
   const { default: sitemap } = await import("./sitemap");
+  const { publicPageEntries } = await import("@/lib/publicPages");
   render(<Pricing />);
   expect(screen.getByText("Free during launch — bring your own AI key")).toBeTruthy();
   expect(screen.getByText(/EUR 0/)).toBeTruthy();
   expect(metadata.alternates?.canonical).toBe("https://ai-software-modernizer.com/pricing/");
-  expect(sitemap().map(({ url }) => new URL(url).pathname)).toEqual(["/", "/login/", "/pricing/", "/terms/", "/privacy/"]);
+  expect(sitemap().map(({ url }) => new URL(url).pathname)).toEqual(publicPageEntries.map(({ path }) => path));
 });

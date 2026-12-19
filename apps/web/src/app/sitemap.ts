@@ -1,8 +1,13 @@
 import type { MetadataRoute } from "next";
-import { origin, pages } from "@/lib/publicPages";
+import { origin, publicPageEntries } from "@/lib/publicPages";
 
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return Object.keys(pages).map(path => ({ url: origin + path }));
+  return publicPageEntries.map((entry) => ({
+    url: origin + entry.path,
+    lastModified: entry.lastModified,
+    changeFrequency: entry.changeFrequency,
+    priority: entry.priority,
+  }));
 }
