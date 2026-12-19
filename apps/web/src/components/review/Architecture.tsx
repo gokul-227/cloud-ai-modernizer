@@ -93,7 +93,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
           {view.proposed && <p className="text-sm text-slate-600 dark:text-slate-400">No source code was provided: these components are proposed from the requirement text by rules, not detected.</p>}
           {currentChart && <MermaidDiagram chart={currentChart} label={view.proposed ? "Proposed architecture diagram" : "Current architecture diagram"} />}
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs [overflow-wrap:normal]">
               <thead className="text-slate-500">
                 <tr>
                   <th className="py-1 pr-3">Component</th>
@@ -119,7 +119,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                         </span>
                       )}
                     </td>
-                    <td className="py-1 pr-3 font-mono text-xs text-slate-500">{paths(n.evidence)}</td>
+                    <td className="py-1 pr-3 font-mono text-xs text-slate-500 [overflow-wrap:anywhere]">{paths(n.evidence)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -161,7 +161,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
           )}
           <MermaidDiagram chart={targetChart} label={`Target architecture on ${CLOUD_NAME[tab as CloudKey]}`} />
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs [overflow-wrap:normal]">
               <thead className="text-slate-500">
                 <tr>
                   <th className="py-1 pr-3">Component</th>
@@ -196,7 +196,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                         <span className="text-slate-500">{narrativePending ? "pending" : "—"}</span>
                       )}
                     </td>
-                    <td className="py-1 pr-3 font-mono text-xs text-slate-500">{r.evidence.join(", ")}</td>
+                    <td className="py-1 pr-3 font-mono text-xs text-slate-500 [overflow-wrap:anywhere]">{r.evidence.join(", ")}</td>
                   </tr>
                   );
                 })}

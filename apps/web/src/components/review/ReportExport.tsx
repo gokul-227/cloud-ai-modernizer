@@ -61,7 +61,7 @@ export function ReportExport({ reviewId }: { reviewId: string }) {
         <ErrorNotice error={download.error} />
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-slate-500">Read-only link, expires in</span>
-          <Select aria-label="Link expiry" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <Select className="sm:w-40" aria-label="Link expiry" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {SHARE_DAYS.map((d) => <option key={d} value={d}>{d} day{d === 1 ? "" : "s"}</option>)}
           </Select>
           <Button loading={create.isPending} onClick={() => create.mutate()}>Create share link</Button>

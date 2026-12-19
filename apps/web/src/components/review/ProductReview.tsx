@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, GitBranch, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, fmtDate, sentence } from "@/components/ui";
 import { api, uploadArchive, type Integration, type Page, type Review, type Source } from "@/lib/api";
 
 const KIND_ICON = { requirements: FileText, archive: Upload, git: GitBranch, github: GitBranch };
@@ -227,7 +227,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
                   </Link>
                   <span className="flex items-center gap-2">
                     {r.overall_score != null && <span className="font-semibold">{Math.round(r.overall_score)}</span>}
-                    <Badge tone={statusTone(r.status)}>{r.status === "running" && r.stage ? r.stage : r.status}</Badge>
+                    <Badge tone={statusTone(r.status)}>{sentence(r.status === "running" && r.stage ? r.stage : r.status)}</Badge>
                   </span>
                 </li>
               ))}

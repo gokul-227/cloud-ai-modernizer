@@ -72,6 +72,11 @@
   @apply inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-100 hover:brightness-95 sm:size-10 dark:bg-slate-800;
 }
 
+input[type="file"] {
+  @apply block w-full;
+  &::file-selector-button { @apply mr-3 h-11 cursor-pointer rounded-md border-0 bg-slate-100 px-4 font-semibold sm:h-9 dark:bg-slate-800; }
+}
+
 .admin-table {
   container-type: inline-size;
   overflow-x: auto;

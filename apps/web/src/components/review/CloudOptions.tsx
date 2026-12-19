@@ -136,7 +136,7 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
       ) : (
         <>
           <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
-            AI cloud proposals are not available for this review{aiReason ? `: ${aiReason}` : "."} The ranking and service mapping below are computed without AI.
+            AI cloud proposals are not available for this review{aiReason ? `: ${aiReason}` : ""}. The ranking and service mapping below are computed without AI.
           </p>
           {copy && (
             <p className="mb-3 text-sm">
