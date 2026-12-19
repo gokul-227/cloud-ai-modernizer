@@ -17,11 +17,13 @@ import json
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 
 from acf.config import Settings
+from acf.domains.review.ai_url import target
 
 log = logging.getLogger(__name__)
 
@@ -37,8 +39,10 @@ GROQ_DEFAULT_TPM = 8000
 class Provider:
     name: str
     base_url: str
-    api_key: str
+    api_key: str = field(repr=False)
     model: str
+    entry_id: str | None = None
+    allow_private: bool = False
 
 
 class NoModelAvailable(RuntimeError):
@@ -65,7 +69,9 @@ class _InvalidOutput(ValueError):
 
 
 def providers(settings: Settings) -> list[Provider]:
-    out = []
+    out = list(settings._org_providers)
+    if not settings.platform_ai_fallback:
+        return out
     if settings.groq_api_key:
         out.append(
             Provider(
@@ -149,7 +155,7 @@ class TokenBucket:
     def observe(self, headers: httpx.Headers) -> None:
         """Sync with x-ratelimit-* / retry-after headers."""
         limit = headers.get("x-ratelimit-limit-tokens")
-        if limit and limit.isdigit():
+        if limit and limit.isdigit() and int(limit) > 0:
             self.limit = int(limit)
         remaining = headers.get("x-ratelimit-remaining-tokens")
         if remaining and remaining.lstrip("-").isdigit():
@@ -170,7 +176,7 @@ _buckets: dict[str, TokenBucket] = {}
 def bucket(provider: Provider) -> TokenBucket | None:
     if provider.name != "groq":
         return None
-    return _buckets.setdefault(provider.name, TokenBucket(GROQ_DEFAULT_TPM))
+    return _buckets.setdefault(provider.entry_id or provider.name, TokenBucket(GROQ_DEFAULT_TPM))
 
 
 def reset_rate_limits() -> None:
@@ -263,7 +269,7 @@ def _fix_string_adjacency(text: str) -> str:
     return re.sub(r'"\s*\n\s*"', '",\n"', text)
 
 
-def extract_json(text: str) -> dict:
+def extract_json(text: str) -> dict[str, Any]:
     """Parse a JSON object from model output, tolerating fences, prose and common syntax slips."""
     raw = _outermost_object(text or "")
     errors = []
@@ -286,7 +292,7 @@ _extract_json = extract_json
 # --- calls ----------------------------------------------------------------------------------------
 
 
-def _body(p: Provider, messages: list[dict], max_tokens: int) -> dict:
+def _body(p: Provider, messages: list[dict[str, str]], max_tokens: int) -> dict[str, Any]:
     body: dict[str, object] = {
         "model": p.model,
         "temperature": 0.2,
@@ -300,31 +306,68 @@ def _body(p: Provider, messages: list[dict], max_tokens: int) -> dict:
     return body
 
 
-async def _post(client: httpx.AsyncClient, p: Provider, messages: list[dict], max_tokens: int) -> str:
-    r = await client.post(
-        f"{p.base_url}/chat/completions",
-        headers={"Authorization": f"Bearer {p.api_key}"},
-        json=_body(p, messages, max_tokens),
-    )
+async def send(client: httpx.AsyncClient, p: Provider, body: dict[str, object]) -> httpx.Response:
+    headers = {"Authorization": f"Bearer {p.api_key}"} if p.api_key else {}
+    if not p.entry_id:
+        return await client.post(f"{p.base_url}/chat/completions", headers=headers, json=body)
+    url, authority, host = await target(p.base_url, p.allow_private)
+    # Never pool TLS connections across different hosts sharing the same IP.
+    async with httpx.AsyncClient(timeout=180, trust_env=False, follow_redirects=False) as direct:
+        return await direct.post(
+            url, headers={**headers, "Host": authority}, extensions={"sni_hostname": host}, json=body
+        )
+
+
+async def _ping(client: httpx.AsyncClient, p: Provider) -> httpx.Response:
+    body: dict[str, object] = {"model": p.model, "messages": [{"role": "user", "content": "Say OK"}], "max_tokens": 5}
+    b = bucket(p)
+    if not b:
+        return await send(client, p, body)
+    async with b.lock():
+        if b.wait_for(10) > 0:
+            return httpx.Response(429)
+        b.spend(10)
+        response = await send(client, p, body)
+        b.observe(response.headers)
+        return response
+
+
+async def probe(p: Provider) -> str:
+    try:
+        async with asyncio.timeout(15), httpx.AsyncClient(timeout=15) as client:
+            response = await _ping(client, p)
+            if response.is_success:
+                return "ok" if response.json()["choices"][0]["message"].get("content") else "unreachable"
+            if response.status_code == 400 and response.json().get("error", {}).get("code") == "model_not_found":
+                return "model not found"
+            return {401: "auth failed", 403: "auth failed", 404: "model not found", 429: "rate limited"}.get(
+                response.status_code, "unreachable"
+            )
+    except (OSError, httpx.HTTPError, httpx.InvalidURL, ValueError, TypeError, KeyError, IndexError, AttributeError):
+        return "unreachable"
+
+
+async def _post(client: httpx.AsyncClient, p: Provider, messages: list[dict[str, str]], max_tokens: int) -> str:
+    r = await send(client, p, _body(p, messages, max_tokens))
     b = bucket(p)
     if b is not None:
         b.observe(r.headers)
     if r.status_code == 429:
         raise _RateLimited("HTTP 429 rate_limit_exceeded", _rate_limit_wait(r))
-    if r.status_code >= 400:
-        err = r.json().get("error", {}) if "json" in r.headers.get("content-type", "") else {}
-        msg = err.get("code") or err.get("type") or r.text[:120] if isinstance(err, dict) else str(err)[:120]
-        raise ValueError(f"HTTP {r.status_code} {msg}")
+    if not r.is_success:
+        raise ValueError(f"HTTP {r.status_code}")
     choice = r.json()["choices"][0]
     content = choice["message"].get("content")
+    if p.entry_id and p.api_key and p.api_key in str(content):
+        raise ValueError("Unsafe provider response")
     if not content:
-        raise _InvalidOutput(f"empty model output (finish_reason={choice.get('finish_reason')})")
+        raise _InvalidOutput("empty model output")
     return str(content)
 
 
-async def _call(client: httpx.AsyncClient, p: Provider, system: str, user: str, max_tokens: int) -> dict:
+async def _call(client: httpx.AsyncClient, p: Provider, system: str, user: str, max_tokens: int) -> dict[str, Any]:
     """One provider: request, lenient parse, then a single repair re-ask with the parse error."""
-    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    messages: list[dict[str, str]] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     content = await _post(client, p, messages, max_tokens)
     try:
         return extract_json(content)
@@ -342,7 +385,7 @@ async def _call(client: httpx.AsyncClient, p: Provider, system: str, user: str, 
         return extract_json(await _post(client, p, repair, max_tokens))
 
 
-async def _groq_call(client: httpx.AsyncClient, p: Provider, system: str, user: str, max_tokens: int) -> dict:
+async def _groq_call(client: httpx.AsyncClient, p: Provider, system: str, user: str, max_tokens: int) -> dict[str, Any]:
     b = bucket(p)
     assert b is not None
     need = estimate_tokens(system, user, max_tokens)
@@ -364,7 +407,9 @@ async def _groq_call(client: httpx.AsyncClient, p: Provider, system: str, user: 
         raise AssertionError("unreachable")
 
 
-async def complete_json(settings: Settings, system: str, user: str, *, max_tokens: int = 6000) -> tuple[dict, str]:
+async def complete_json(
+    settings: Settings, system: str, user: str, *, max_tokens: int = 6000
+) -> tuple[dict[str, Any], str]:
     """Return (parsed JSON, provider/model used). Raises NoModelAvailable, flagged as rate-limited
     and/or invalid-output when those were the causes, so callers can retry in the background."""
     errors: list[str] = []
@@ -385,7 +430,19 @@ async def complete_json(settings: Settings, system: str, user: str, *, max_token
                 invalid = True
                 log.warning("model provider %s (%s) returned invalid JSON: %s", p.name, p.model, exc)
                 errors.append(f"{p.name}: invalid JSON: {str(exc)[:140]}")
-            except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
+            except (
+                httpx.HTTPError,
+                httpx.InvalidURL,
+                OSError,
+                IndexError,
+                AttributeError,
+                KeyError,
+                ValueError,
+                TypeError,
+            ) as exc:
+                if p.entry_id:
+                    errors.append(f"{p.name}: request failed")
+                    continue
                 log.warning("model provider %s failed: %s", p.name, exc)
                 errors.append(f"{p.name}: {str(exc)[:160]}")
     raise NoModelAvailable(

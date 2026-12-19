@@ -49,6 +49,7 @@ export default function Landing() {
               See how your system fits together, what could break and what to fix first.
               Compare a move to AWS, Azure or Google Cloud before you commit.
             </p>
+            <p className="mt-3 font-medium">Free during launch — bring your own AI key</p>
             <div className="my-5 flex flex-wrap gap-2">
               <StartReview />
               <a href="#report" className="action bg-slate-100 hover:brightness-95 max-sm:w-full dark:bg-slate-800">See what you get</a>

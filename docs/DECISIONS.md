@@ -23,6 +23,10 @@ Options: LangGraph as the runtime; adopt OpenHands SDK as a dependency (MIT); ou
 Owner: use every provider Remote AI Platform uses plus every free AI service available. Research: docs/research/free-ai-providers.md.
 Decision: the model gateway implements adapters for all of them (OpenAI-compatible base for Groq, Cloudflare Workers AI, OpenRouter, Z.ai, Cerebras, Mistral, OpenAI, Ollama/vLLM; native Gemini, Anthropic, Bedrock). Every request carries a **data classification** (`customer` or `public`). Only providers whose terms exclude training on inputs may receive `customer` data; Gemini free tier, OpenRouter models that collect data, and non-EU-reviewed processors (Z.ai) are restricted to `public` data or development. Default routing: planning/coding Groq gpt-oss-120b → Cloudflare Workers AI → local Ollama/vLLM; review on a different model family (Cloudflare); classification Groq gpt-oss-20b; embeddings local (nomic-embed-text/bge-m3) → Cloudflare. Provider limits enforced client-side; 429/402 trigger fallback. Paid providers stay disabled until the owner adds keys and budgets. Keys live in Infisical; the owner adds them.
 
+### D-6 update, 2026-12-19 — organisation keys
+
+Free during launch — bring your own AI key. Each organisation supplies its own provider access for reviews and repository questions. Its providers run in priority order before any configured platform providers. Set `ACF_PLATFORM_AI_FALLBACK=false` for customer-only routing at launch. The compatibility default is true. Admins must check the terms for their specific plan and model before sending code. A preset does not certify a provider or override the data restrictions above. See the [admin guide](integrations/ai-provider.md).
+
 ## D-7 Sandbox technology — Proposed
 Measured: Oracle VM is aarch64, no /dev/kvm, runc only. Firecracker/Kata impossible there. Recommendation: Docker + gVisor `runsc` (systrap) on Linux hosts, egress proxy outside sandbox; Firecracker or ECS-task sandboxes on AWS later.
 

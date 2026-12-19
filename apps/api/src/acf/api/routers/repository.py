@@ -15,6 +15,7 @@ from acf.domains.review import engine, explore
 from acf.domains.review.analyzers.base import Snapshot, load_zip
 from acf.domains.review.analyzers.code_index import Row, build, valid
 from acf.domains.review.models import ProductSource, SourceIndex
+from acf.domains.review.provider_settings import scoped_settings
 from acf.errors import Forbidden, NotFound, ProblemError
 from acf.rbac import P
 
@@ -138,6 +139,7 @@ async def search(
 
 
 async def respond(ctx: OrgDep, settings: SettingsDep, src: ProductSource, rows: list[Row], question: str = "") -> Row:
+    settings = await scoped_settings(ctx.session, ctx.org_id, settings)
     result = await explore.explain(settings, rows, question)
     if result.pop("attempted", False):
         await record(

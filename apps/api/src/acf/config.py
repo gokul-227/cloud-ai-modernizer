@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, PrivateAttr, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+if TYPE_CHECKING:
+    from acf.domains.review.gateway import Provider
 
 _DEFAULT_DEV_TOKEN_SECRET = "dev-only-not-a-secret-change-me-32bytes!"  # noqa: S105 - public dev default
 
@@ -33,6 +36,9 @@ class Settings(BaseSettings):
     workos_issuer: str = "https://api.workos.com"
 
     # Model gateway (D-6). Keys come from Infisical via the environment; none are required.
+    allow_private_ai_urls: bool = False
+    platform_ai_fallback: bool = True
+    _org_providers: tuple[Provider, ...] = PrivateAttr(default=())
     groq_api_key: SecretStr | None = None
     groq_model: str = "openai/gpt-oss-120b"
     cloudflare_account_id: str | None = None
