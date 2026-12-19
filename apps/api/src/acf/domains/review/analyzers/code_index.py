@@ -4,22 +4,13 @@ import ast
 import posixpath
 import re
 from itertools import islice
-from typing import Any
 
 from . import arch_code, dependencies, inventory
-from .base import Snapshot, _safe_name, line_of
+from .base import Snapshot, line_of
+from .metadata import Row as Row
+from .metadata import valid as valid
 
 MAX_ROWS = 50_000
-
-type Row = dict[str, Any]
-
-
-def valid(path: str) -> bool:
-    return (
-        _safe_name(path) == path
-        and not re.search(r"[:\x00-\x1f]", path)
-        and all(part not in ("", ".", "..") for part in path.split("/"))
-    )
 
 
 def python_rows(text: str) -> list[Row]:

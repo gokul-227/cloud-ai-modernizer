@@ -731,7 +731,11 @@ def digest(
         "Ground truth (deterministic, do not contradict): " + facts_digest(build_facts(profile, snap)),
         "Profile: "
         + json.dumps(
-            {k: v for k, v in profile.items() if k not in ("requirements_nfr", "requirements_engineering")},
+            {
+                k: v
+                for k, v in profile.items()
+                if k not in ("requirements_nfr", "requirements_engineering", "pipelines")
+            },
             default=str,
         )[:1500],
     ]

@@ -121,6 +121,7 @@ class FileEntry:
     path: str
     size: int
     text: str | None  # None for binary or oversized files
+    source_id: str = ""
 
 
 @dataclass
@@ -186,7 +187,7 @@ def _safe_name(name: str) -> str | None:
     return norm
 
 
-def load_zip(data: bytes) -> Snapshot:
+def load_zip(data: bytes, source_id: str = "") -> Snapshot:
     """Read a zip archive without extracting it to disk."""
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
@@ -223,7 +224,7 @@ def load_zip(data: bytes) -> Snapshot:
                     text = raw.decode("utf-8")
                 except UnicodeDecodeError:
                     text = raw.decode("latin-1") if raw.isascii() else None
-        snap.files[name] = FileEntry(name, info.file_size, text)
+        snap.files[name] = FileEntry(name, info.file_size, text, source_id)
     return snap
 
 

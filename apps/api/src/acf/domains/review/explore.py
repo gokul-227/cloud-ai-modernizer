@@ -9,7 +9,7 @@ from acf.logging import redact
 
 from . import gateway
 from .analyzers.code_index import Row
-from .analyzers.security import RULES
+from .analyzers.metadata import clean as clean
 
 
 def modules(index: Row) -> list[str]:
@@ -91,21 +91,6 @@ def matches(index: Row, question: str) -> list[Row]:
         ):
             hits.append(row)
     return hits
-
-
-def clean(value: str) -> str:
-    if re.search(r"(?i)://[^/\s]+@|-----BEGIN|\b[A-Za-z0-9_+-]{32,}\b|\bbearer\s+\S+", value):
-        return "[REDACTED]"
-    if any(rule.secret and rule.pattern.search(value) for rule in RULES):
-        return "[REDACTED]"
-    return redact(
-        re.sub(
-            r"(?i)(?:password|secret|token|api[_-]?key)[\x22\x27]?\s*(?:[:=]|is\b)\s*.*",
-            "[REDACTED]",
-            value,
-            flags=re.S,
-        )
-    )
 
 
 async def explain(settings: Settings, rows: list[Row], question: str = "") -> Row:

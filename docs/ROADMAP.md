@@ -23,6 +23,10 @@ Phases follow MASTER_SPEC §11; none is skipped. Each phase ends with tests, doc
 
 Project plans, manual checks, approvals and three-cloud Terraform starters are implemented locally. Provider validation, verified pricing and the migration execution workflow remain open. Neither phase has passed its exit criteria.
 
+## Partial work on phase 10
+
+Static pipeline analysis, evidence links and plan dependencies are implemented locally. The phase remains open until the sample fix PR and synthetic validation are verified. See [the data engineering report](CODEX_REPORT_DATA.md).
+
 ## Dependencies
 1 → everything. 2 → 3, 4, 9, 11, 12. 6 + 7 → 8 → 9, 10, 11, 12 (all change workflows). 3 → 4 → 5 → 9.
 

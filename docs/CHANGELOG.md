@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-19 — Data pipelines
+- Added static inventory, read and write evidence, pipeline findings and migration wave inputs. Run a new code review to see the section. No new migration is needed.
+
 ## 2026-12-19 — Migration planning
 - Added project migration waves, component decisions, versioned approval, Markdown and CSV exports and downloadable Terraform starters for three clouds. Requires additive revision 0014. Provider validation remains open.
 

@@ -148,3 +148,23 @@ async def test_approval_and_viewer_denial() -> None:
         assert audit.await_args is not None
         assert audit.await_args.kwargs["action"] == "plan.approved"
         assert audit.await_args.kwargs["details"]["reason"] == "Checked rollback"
+
+
+def test_data_pipeline_targets_and_waves() -> None:
+    from tests.test_pipelines import DBT, archive
+
+    snap = archive(
+        {
+            **DBT,
+            "flow.py": "from airflow import DAG\ndag = DAG('nightly')",
+            "job.py": "spark.table('orders').collect()",
+            "stream.py": "from kafka import KafkaConsumer\nc = KafkaConsumer('sales')",
+        }
+    )
+    plan = build("aws", {}, snap, {})
+    rows = {c["name"]: c for c in plan["components"]}
+    assert rows["nightly"]["target"] == "Amazon MWAA"
+    assert rows["Spark job"]["target"] == "Amazon EMR"
+    assert rows["Kafka topic sales"]["target"] == "Amazon MSK"
+    assert rows["dbt base"]["wave"] < rows["dbt report"]["wave"] < rows["dbt final"]["wave"]
+    assert rows["Kafka topic sales"]["wave"] < rows["Kafka consumer c"]["wave"]

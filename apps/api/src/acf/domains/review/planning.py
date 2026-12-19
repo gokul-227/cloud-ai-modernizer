@@ -6,7 +6,7 @@ import re
 from typing import Any, Literal
 
 from . import cloud_map, cloud_reco, explore
-from .analyzers import architecture, cost, inventory
+from .analyzers import architecture, cost, inventory, pipelines
 from .analyzers.base import Snapshot, line_of
 
 Row = dict[str, Any]
@@ -51,6 +51,8 @@ def advice(node: Row, target: Row, cycle: list[str], count: int) -> Row:
     else:
         size, rule = "S", "No detected dependencies or persistent data"
     risk, check = {
+        "pipeline": ("Missing or repeated rows", "Run a small batch twice and compare the results."),
+        "topic": ("Lost or duplicate messages", "Check partitions, retention and consumer offsets."),
         "queue": ("Lost or duplicate messages", "Drain the queue and test retries."),
         "cron": ("Overlapping runs", "Check time zones and pause the old schedule."),
         "frontend": ("Broken links", "Test routes, certificates and sign-in."),
@@ -137,6 +139,7 @@ def citation(item: Row, node: Row, snap: Snapshot | None, index: Row, source: st
 
 
 def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
+    data = profile.get("pipelines")
     graph = profile.get("current_architecture") or {}
     if snap and not graph.get("nodes"):
         graph = architecture.extract(snap)
@@ -145,6 +148,10 @@ def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
     proposed = not graph.get("nodes") and not snap
     if proposed:
         graph = (profile.get("target_architectures") or {}).get("proposed") or {}
+    if data is None and snap:
+        data, _ = pipelines.analyze(snap)
+    if data:
+        graph = pipelines.plan_graph(graph, data)
     targets = cloud_map.target_architectures(graph, profile, snap)
     recommendation = profile.get("cloud_recommendation") or cloud_reco.recommend(profile, graph, snap, [], None)
     costs = recommendation.get("relative_cost") or {}
