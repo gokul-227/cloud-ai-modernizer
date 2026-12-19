@@ -1,12 +1,12 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Button, Card, ErrorNotice, Loading, PageHeader } from "@/components/ui";
-import { api, session } from "@/lib/api";
-import { useMe } from "@/lib/hooks";
+import { Badge, Button, Card, ErrorNotice, Facts, Loading, PageHeader } from "@/components/ui";
+import { api, session, type Integration, type Role } from "@/lib/api";
+import { useCurrentMembership, useMe } from "@/lib/hooks";
 import { linkTokenOrg, type SlackUserLink } from "@/lib/slack";
 
 // Sign-in is enforced by the /app layout; the token comes from the bot's direct message.
@@ -21,7 +21,7 @@ function LinkSlack() {
   const membership = me?.memberships.find((m) => m.organization.id === org);
 
   if (!token || !org) {
-    return <p className="text-sm text-red-700 dark:text-red-300">This link is incomplete. Ask the Slack bot for a new one (say <code>link</code>).</p>;
+    return <GetLink />;
   }
   if (me && !membership) {
     return (
@@ -67,15 +67,74 @@ function LinkSlack() {
   );
 }
 
-export default function LinkSlackPage() {
+const STEPS = [
+  ["Open a direct message with the bot", "In Slack, find the app under Apps and open a chat with it."],
+  ["Send the word “link”", "The bot replies to you in private with a link to this page."],
+  ["Open the link and confirm", "It works once and stops working after 15 minutes."],
+];
+
+function GetLink() {
   return (
     <>
-      <PageHeader title="Link your Slack account" actions={<Link className="action soft" href="/app/integrations/">Integrations</Link>} />
-      <Card>
-        <Suspense fallback={<Loading />}>
-          <LinkSlack />
-        </Suspense>
-      </Card>
+      <h2 className="text-xl font-bold">Get your personal link from Slack</h2>
+      <p className="mt-1 text-slate-600 dark:text-slate-400">This page opens from a link that the Slack bot sends you. The address you used does not contain one.</p>
+      <ol className="mt-5 space-y-5">
+        {STEPS.map(([title, text], i) => (
+          <li key={title} className="flex gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full soft font-bold" aria-hidden>{i + 1}</span>
+            <span><span className="block font-semibold">{title}</span><span className="text-slate-600 dark:text-slate-400">{text}</span></span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function SlackStatus() {
+  const integrations = useQuery({ queryKey: ["integrations"], queryFn: () => api<Integration[]>("/api/v1/integrations"), retry: false });
+  const links = useQuery({ queryKey: ["slack-link"], queryFn: () => api<SlackUserLink[]>("/api/v1/integrations/slack/link"), retry: false });
+  const slack = integrations.data?.filter((i) => i.provider === "slack" && i.status === "active") ?? [];
+  return (
+    <Card title="Slack in this organization">
+      {integrations.isLoading || links.isLoading ? <Loading /> : integrations.error || links.error ? <ErrorNotice error={integrations.error ?? links.error} /> : (
+        <>
+          <Facts items={[
+            ["Slack workspace", slack.length ? slack.map((i) => i.display_name).join(", ") : "Not connected"],
+            ["Your account", links.data?.length ? "Linked" : "Not linked"],
+          ]} />
+          {!slack.length && <p className="mt-3 text-slate-600 dark:text-slate-400">An admin must connect Slack before the bot can answer.</p>}
+          <Link className="action soft mt-3" href="/app/integrations/">Open integrations</Link>
+        </>
+      )}
+    </Card>
+  );
+}
+
+export default function LinkSlackPage() {
+  const { membership } = useCurrentMembership();
+  const roles = useQuery({ queryKey: ["roles"], queryFn: () => api<Role[]>("/api/v1/roles"), retry: false });
+  const role = roles.data?.find((r) => r.key === membership?.role_key);
+  return (
+    <>
+      <PageHeader title="Link your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
+      <div className="page-grid">
+        <div>
+          <Card>
+            <Suspense fallback={<Loading />}>
+              <LinkSlack />
+            </Suspense>
+          </Card>
+        </div>
+        <div>
+          <SlackStatus />
+          <Card title="What the bot may do for you">
+            <p className="text-slate-600 dark:text-slate-400">
+              After linking, the bot acts as you{membership ? ` (${membership.role_name})` : ""}. It can do nothing that you cannot do here.
+            </p>
+            {role && <ul className="mt-3 flex flex-wrap gap-1">{role.permissions.map((p) => <li key={p}><Badge>{p}</Badge></li>)}</ul>}
+          </Card>
+        </div>
+      </div>
     </>
   );
 }

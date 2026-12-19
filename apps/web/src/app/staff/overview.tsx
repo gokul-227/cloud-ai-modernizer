@@ -64,7 +64,7 @@ export function Overview({ actor }: { actor: string }) {
           <dd className="mt-1 text-2xl font-bold tabular-nums">{data[key]?.toLocaleString() ?? "Not recorded"}</dd>
         </div>)}
       </dl>}
-    <div className="grid gap-3 md:grid-cols-3">
+    <div className="grid flex-1 gap-3 md:grid-cols-3">
       {feeds.map(([view,title,empty]) => <Feed key={view} view={view} title={title} empty={empty} actor={actor}/>)}
     </div>
   </>;

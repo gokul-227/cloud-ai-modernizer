@@ -85,9 +85,23 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
   );
 }
 
+/** Label and value rows for context columns. */
+export function Facts({ items }: { items: [string, ReactNode][] }) {
+  return (
+    <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+      {items.map(([label, value]) => (
+        <div key={label} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
+          <dt className="text-slate-500">{label}</dt>
+          <dd className="text-right font-semibold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{description}</p>}
@@ -155,4 +169,11 @@ export const Td = ({ children, className, label }: { label?: string; children: R
   <td data-label={label} className={clsx("px-3 py-2.5 align-top", className)}>{children}</td>
 );
 
-export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleString() : "—");
+/** "api_key.created" -> "API key created"; "completed" -> "Completed". */
+export function sentence(text: string) {
+  const words = text.replace(/[._]+/g, " ").replace(/\bapi\b/g, "API");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export const fmtDate = (s: string | null | undefined) =>
+  s ? new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";

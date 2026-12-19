@@ -7,8 +7,9 @@ import { Overview } from "./overview";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Brand } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
-import { Button, Card, ErrorNotice, Input, Loading, Badge, Table, Td } from "@/components/ui";
+import { Button, Card, ErrorNotice, Input, Loading, Badge, Table, Td, fmtDate, sentence } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
+import { CONTEXT_VIEWS, Context } from "./context";
 import { Actions, type Actor, type Row } from "./actions";
 
 const sections = [
@@ -36,7 +37,6 @@ const notes: Record<string, string> = {
   operators: "People with staff access. Only the owner can add, change or remove staff.",
   audit: "Platform events: who did what, to what, when and why.",
 };
-const sentence = (text: string) => text ? text[0].toUpperCase() + text.slice(1) : "All";
 const root = "/api/v1/staff/";
 type Results = { items: Row[]; more: boolean };
 
@@ -51,7 +51,7 @@ function format(key: string, value: unknown): string {
     return Object.entries(value).map(([provider, count]) => `${provider} (${count})`).join(", ");
   }
   if (value == null) return "Not recorded";
-  if (key.endsWith("_at") || key === "last_activity") return new Date(String(value)).toLocaleString();
+  if (key.endsWith("_at") || key === "last_activity") return fmtDate(String(value));
   return String(value);
 }
 
@@ -174,7 +174,7 @@ function Records({ view, actor, initial }: { view: string; actor: Actor; initial
         <span className="mr-1 text-xs text-slate-500">{jobs ? "Job status" : "On this page"}</span>
         {["",...options[view]].map(value => <button key={value} aria-pressed={(jobs ? q : choice) === value}
           className="action bg-slate-100 aria-pressed:soft dark:bg-slate-800"
-          onClick={() => {if (jobs) {setPage(1); setQ(value);} else setChoice(value);}}>{sentence(value)}</button>)}
+          onClick={() => {if (jobs) {setPage(1); setQ(value);} else setChoice(value);}}>{sentence(value || "All")}</button>)}
       </div>
     </div>}
     <Table responsive head={controls ? [...head,"Actions"] : head}>
@@ -273,12 +273,15 @@ export default function StaffPage() {
     </header>
     <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <aside className="sticky top-16 hidden h-[calc(100dvh-6rem)] w-[300px] shrink-0 overflow-auto lg:block">{rail()}</aside>
-      <main className="flex-1 space-y-3">
+      <main className="flex min-h-[calc(100dvh-6rem)] flex-1 flex-col gap-3">
         <div>
           <h1 className="text-2xl font-bold">{title}</h1>
           {notes[view] && <p className="mt-1 max-w-2xl text-slate-500">{notes[view]}</p>}
         </div>
-        {view === "overview" ? <Overview actor={actor.id}/> : <Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} />}
+        {view === "overview" ? <Overview actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "flex flex-1 flex-col [&>div]:flex [&>div]:flex-1 [&>div]:flex-col [&>div>*]:flex-1"}>
+          <div><Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} /></div>
+          {CONTEXT_VIEWS.includes(view) && <Context view={view} actor={actor.id}/>}
+        </div>}
         {id && <Detail key={id} actor={actor} view={view} id={id}/>}
       </main>
     </div>

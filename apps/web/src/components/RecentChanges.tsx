@@ -1,0 +1,36 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Card, ErrorNotice, Loading, fmtDate, sentence } from "./ui";
+import { ApiError, api, type AuditEvent, type Member } from "@/lib/api";
+import { auditKeys, auditTarget } from "@/lib/organization";
+
+export function useMemberNames() {
+  const members = useQuery({ queryKey: ["members"], queryFn: () => api<Member[]>("/api/v1/members"), retry: false });
+  return (id: string) => members.data?.find((m) => m.user_id === id)?.display_name;
+}
+
+/** The latest audit events for one kind of record. Hidden from people who may not read the audit log. */
+export function RecentChanges({ title, resource, none }: { title: string; resource: string; none: string }) {
+  const nameOf = useMemberNames();
+  const { data, error, isLoading } = useQuery({
+    queryKey: auditKeys.resource(resource),
+    queryFn: () => api<{ items: AuditEvent[] }>(`/api/v1/audit-events?limit=6&resource_type=${resource}`),
+    retry: false,
+  });
+  if (error instanceof ApiError && error.status === 403) return null;
+  return (
+    <Card title={title}>
+      {isLoading ? <Loading /> : error ? <ErrorNotice error={error} /> : !data?.items?.length ? <p className="text-slate-500">{none}</p> : (
+        <ul className="space-y-3">
+          {data.items.map((e) => (
+            <li key={e.id}>
+              <p className="font-semibold">{[sentence(e.action), auditTarget(e)].filter(Boolean).join(": ")}</p>
+              <p className="text-xs text-slate-500">{[nameOf(e.actor_id), fmtDate(e.occurred_at)].filter(Boolean).join(" · ")}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

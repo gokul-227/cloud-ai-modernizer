@@ -151,3 +151,14 @@ export function countsSummary(c: FindingCounts | undefined | null): {
   if (counts.suggestions) extras.push(plural(counts.suggestions, "suggestion", "suggestions"));
   return { severities, scored, extras };
 }
+
+/** Critical and high findings in one review. */
+export const highRisk = (r: Pick<Review, "finding_counts">) => (r.finding_counts?.critical ?? 0) + (r.finding_counts?.high ?? 0);
+
+/** The newest review of each project, newest first. */
+export function latestByProject<R extends Pick<Review, "project_id" | "created_at">>(reviews: R[]): R[] {
+  const seen = new Set<string>();
+  return [...reviews]
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .filter((r) => !seen.has(r.project_id) && !!seen.add(r.project_id));
+}

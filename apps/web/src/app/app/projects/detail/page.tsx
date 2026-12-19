@@ -51,13 +51,10 @@ function Detail() {
         }
       />
       <ErrorNotice error={archive.error} />
-      <h2 className="mb-3 text-lg font-semibold">Product review</h2>
-      <div className="mb-6">
-        <ProjectCloud projectId={id} />
-      </div>
       <ProductReview projectId={id} />
-      <h2 className="mt-6 mb-3 text-lg font-semibold">Integrations</h2>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <h2 className="mt-6 mb-3 text-lg font-semibold">Connections</h2>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ProjectCloud projectId={id} />
         <GitHubLinkCard project={p} />
       </div>
       <h2 className="mt-6 mb-3 text-lg font-semibold">Environments</h2>
@@ -66,15 +63,15 @@ function Detail() {
           {envs.isLoading ? (
             <Loading />
           ) : envs.error ? null : !envs.data?.length ? <Empty title="No environments yet" /> : (
-            <Table head={["Key", "Name", "Tier", "Created", ""]}>
+            <Table responsive head={["Key", "Name", "Tier", "Created", ""]}>
               {envs.data?.map((e) => (
                 <tr key={e.id}>
-                  <Td className="font-mono text-xs">{e.key}</Td>
-                  <Td>{e.name}</Td>
-                  <Td>
-                    <Badge tone={e.tier === "production" ? "red" : "slate"}>{e.tier.replace("_", "-")}</Badge>
+                  <Td label="Key" className="font-mono text-xs">{e.key}</Td>
+                  <Td label="Name">{e.name}</Td>
+                  <Td label="Tier">
+                    <Badge tone={e.tier === "production" ? "red" : "slate"}>{e.tier === "production" ? "Production" : "Non-production"}</Badge>
                   </Td>
-                  <Td className="text-slate-500">{fmtDate(e.created_at)}</Td>
+                  <Td label="Created" className="text-slate-500">{fmtDate(e.created_at)}</Td>
                   <Td className="text-right">
                     <Button variant="ghost" onClick={() => removeEnv.mutate(e.id)}>
                       Remove

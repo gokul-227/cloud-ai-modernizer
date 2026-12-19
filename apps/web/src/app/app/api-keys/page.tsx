@@ -2,7 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate } from "@/components/ui";
+import Link from "next/link";
+import { CopyBlock } from "@/components/McpSetup";
+import { RecentChanges } from "@/components/RecentChanges";
+import { Badge, Button, Card, Empty, ErrorNotice, Facts, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate, sentence } from "@/components/ui";
 import { api, API_URL, type ApiKey, type Role } from "@/lib/api";
 
 export default function ApiKeys() {
@@ -26,6 +29,10 @@ export default function ApiKeys() {
 
   const [search, setSearch] = useState("");
   const roleName = (key: string) => roles.data?.find((r) => r.key === key)?.name ?? key;
+  const role = roles.data?.find((r) => r.key === form.role_key);
+  const state = (k: ApiKey) => k.revoked_at ? "revoked" : k.expires_at && Date.parse(k.expires_at) <= keys.dataUpdatedAt ? "expired" : "active";
+  const tally = (wanted: string) => keys.data?.filter((k) => state(k) === wanted).length ?? 0;
+  const live = keys.data?.filter((k) => state(k) === "active") ?? [];
   const visible = keys.data?.filter(item =>
     [item.name,item.prefix,item.role_key,roleName(item.role_key)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
 
@@ -40,7 +47,8 @@ export default function ApiKeys() {
           </a>
         }
       />
-      <div className="space-y-3">
+      <div className="page-grid">
+        <div>
         <Card title="Create key">
           <form
             className="grid items-end gap-3 md:grid-cols-[1fr_1fr_1fr_auto]"
@@ -61,7 +69,7 @@ export default function ApiKeys() {
                 ))}
               </Select>
             </Field>
-            <Field label="Expires after (days)">
+            <Field label="Expires in (days)">
               <Input type="number" min={1} max={365} value={form.expires_in_days} onChange={(e) => setForm({ ...form, expires_in_days: Number(e.target.value) })} />
             </Field>
             <Button type="submit" disabled={!roles.data?.length} loading={create.isPending}>
@@ -89,15 +97,15 @@ export default function ApiKeys() {
             <ErrorNotice error={keys.error} />
           ) : keys.data?.length ? (
             !visible?.length ? <Empty title="No matches"><Button variant="secondary" onClick={() => setSearch("")}>Clear search</Button></Empty> :
-            <Table responsive head={["Name", "Prefix", "Role", "Expires", "Status", ""]}>
+            <Table responsive head={["Name", "Prefix", "Role", "Last used", "Expires", "Status", ""]}>
               {visible?.map((k) => (
                 <tr key={k.id}>
                   <Td label="Name" className="font-medium">{k.name}</Td>
                   <Td label="Prefix" className="font-mono text-xs">{k.prefix}…</Td>
                   <Td label="Role">{roleName(k.role_key)}</Td>
+                  <Td label="Last used" className="text-slate-500">{k.last_used_at ? fmtDate(k.last_used_at) : "Never"}</Td>
                   <Td label="Expires" className="text-slate-500">{fmtDate(k.expires_at)}</Td>
-                  <Td label="Status">{k.revoked_at ? <Badge tone="red">Revoked</Badge> :
-                    k.expires_at && Date.parse(k.expires_at) <= keys.dataUpdatedAt ? <Badge tone="amber">Expired</Badge> : <Badge tone="green">Active</Badge>}</Td>
+                  <Td label="Status"><Badge tone={{ revoked: "red", expired: "amber", active: "green" }[state(k)] as "red"}>{sentence(state(k))}</Badge></Td>
                   <Td className="text-right">
                     {!k.revoked_at && (
                       <Button variant="ghost" onClick={() => revoke.mutate(k.id)}>
@@ -113,6 +121,32 @@ export default function ApiKeys() {
           )}
           <ErrorNotice error={revoke.error} />
         </Card>
+        </div>
+        <div>
+          <Card title="At a glance">
+            {keys.isLoading ? <Loading /> : keys.error ? <p className="text-slate-500">Counts are not available.</p> : (
+              <Facts items={[
+                ["Active keys", tally("active")],
+                ["Expire within 30 days", live.filter((k) => k.expires_at && Date.parse(k.expires_at) - keys.dataUpdatedAt < 30 * 864e5).length],
+                ["Never used", live.filter((k) => !k.last_used_at).length],
+                ["Expired", tally("expired")],
+                ["Revoked", tally("revoked")],
+              ]} />
+            )}
+          </Card>
+          {role && (
+            <Card title={`What “${role.name}” can do`}>
+              <ul className="flex flex-wrap gap-1">{role.permissions?.map((permission) => <li key={permission}><Badge>{permission}</Badge></li>)}</ul>
+              <p className="mt-3 text-xs text-slate-500">A key made with the role chosen in the form gets these permissions and no others.</p>
+            </Card>
+          )}
+          <Card title="Use a key">
+            <p className="mb-3 text-slate-600 dark:text-slate-400">Send it as a bearer token with every request. Keep it out of your code.</p>
+            <CopyBlock label="example" text={`curl ${API_URL}/api/v1/projects \\\n  -H "Authorization: Bearer $API_KEY"`} />
+            <p className="mt-3">To use a key in Claude, Cursor or VS Code, see <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link>.</p>
+          </Card>
+          <RecentChanges title="Recent key changes" resource="api_key" none="No key changes recorded." />
+        </div>
       </div>
     </>
   );

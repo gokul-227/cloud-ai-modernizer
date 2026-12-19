@@ -2,11 +2,11 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check } from "lucide-react";
+import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch, Network, ShieldCheck, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button, Card, ErrorNotice, Field, Input, PageHeader, Select } from "@/components/ui";
+import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
 import { api, uploadArchive, type Integration, type Page, type Project, type Review, type Source, type Workspace } from "@/lib/api";
 import {
   CLOUDS,
@@ -25,6 +25,24 @@ import {
   type Step,
 } from "@/lib/firstRun";
 import { newIdempotencyKey } from "@/lib/hooks";
+
+const STEP_HEADING: Record<Step, string> = {
+  project: "What do you want to review?",
+  source: "What can you share?",
+  options: "A few last details",
+};
+const KIND_ICON = { requirements: FileText, git: GitBranch, github: FolderGit2, archive: Upload };
+function KindIcon({ kind }: { kind: SourceDraft["kind"] }) {
+  const Icon = KIND_ICON[kind];
+  return <span className="grid size-10 shrink-0 place-items-center rounded-full bg-panel text-link"><Icon size={20} aria-hidden /></span>;
+}
+const OUTCOMES = [
+  { icon: Gauge, text: "A score for each area we could check" },
+  { icon: ShieldCheck, text: "Security and quality findings with the file and line" },
+  { icon: Network, text: "A map of your current architecture" },
+  { icon: Cloud, text: "Matching services on AWS, Azure and Google Cloud" },
+  { icon: Coins, text: "What drives cost, and how to lower it" },
+];
 
 /** First-run wizard: workspace + project -> source -> stage/cloud -> start review -> review page. */
 export default function GetStarted() {
@@ -118,39 +136,47 @@ export default function GetStarted() {
     }
   }
 
-  if (workspaces.isLoading) return <p role="status">Loading workspaces…</p>;
-  if (workspaces.error) return <ErrorNotice error={workspaces.error} />;
+  const header = (
+    <PageHeader title="Review your product" description="Three short steps. Your code is read, never run."
+      actions={<Link href="/app/projects/" className="action bg-slate-100 dark:bg-slate-800">Go to projects</Link>} />
+  );
+  if (workspaces.isLoading || workspaces.error)
+    return (
+      <>
+        {header}
+        <section className="panel flex-1 space-y-3 p-4" aria-label="Review setup">
+          {workspaces.error
+            ? <><ErrorNotice error={workspaces.error} /><Button variant="secondary" onClick={() => workspaces.refetch()}>Try again</Button></>
+            : <Loading label="Loading workspaces" />}
+        </section>
+      </>
+    );
   const problem = step === "source" ? sourceError(draft) : null;
   const locked = done.project;
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <PageHeader title="Review your product" description="Three short steps. Your code is read, never executed." />
-      <ol aria-label="Progress" className="mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        {STEPS.map((s, i) => (
-          <li key={s} aria-current={s === step ? "step" : undefined} className="flex items-center gap-2">
-            <span
-              className={clsx(
-                "flex size-6 items-center justify-center rounded-full text-xs font-semibold",
-                i < idx && "bg-brand-600 text-white",
-                i === idx && "border-2 border-brand-600 text-brand-700 dark:text-brand-100",
-                i > idx && "border border-slate-300 text-slate-500 dark:border-slate-700",
-              )}
-            >
-              {i < idx ? <Check className="size-3.5" aria-hidden /> : i + 1}
-            </span>
-            <span className={i === idx ? "font-medium" : "text-slate-500"}>
-              {STEP_LABEL[s]}
-              {i < idx && <span className="sr-only"> (done)</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
+    <>
+      {header}
+      <div className="page-grid">
+      <div><div className="panel">
+        <ol aria-label="Progress" className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800">
+          {STEPS.map((s, i) => (
+            <li key={s} aria-current={s === step ? "step" : undefined}
+              className={clsx("flex flex-col items-center gap-1 border-b-[3px] px-2 py-3 text-center sm:flex-row sm:gap-2 sm:px-4 sm:text-left", i === idx ? "border-brand-600" : "border-transparent")}>
+              <span className={clsx("grid size-8 shrink-0 place-items-center rounded-full font-semibold", i <= idx ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800")}>
+                {i < idx ? <Check className="size-4" aria-hidden /> : i + 1}
+              </span>
+              <span className={clsx("text-xs sm:text-sm", i === idx ? "font-semibold" : "text-slate-500")}>
+                {STEP_LABEL[s]}
+                {i < idx && <span className="sr-only"> (done)</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
 
-      <Card>
-        <form onSubmit={next} className="space-y-4" noValidate={step === "source"}>
-          <h2 ref={headingRef} tabIndex={-1} className="text-base font-semibold outline-none">
-            Step {idx + 1}: {STEP_LABEL[step]}
+        <form onSubmit={next} className="space-y-4 p-4 sm:p-5" noValidate={step === "source"}>
+          <h2 ref={headingRef} tabIndex={-1} className="text-xl font-bold outline-none">
+            {STEP_HEADING[step]}
           </h2>
 
           {step === "project" && (
@@ -179,14 +205,14 @@ export default function GetStarted() {
           {step === "source" && (
             <>
               <fieldset>
-                <legend className="text-sm font-medium text-slate-700 dark:text-slate-300">What can you share?</legend>
+                <legend className="sr-only">What can you share?</legend>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {SOURCE_KINDS.map((k) => (
                     <label
                       key={k.kind}
                       className={clsx(
-                        "cursor-pointer rounded-md border p-3 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
-                        source.kind === k.kind ? "border-brand-600 bg-brand-50 dark:bg-brand-700/20" : "border-slate-300 dark:border-slate-700",
+                        "flex cursor-pointer items-center gap-3 rounded-lg p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
+                        source.kind === k.kind ? "bg-brand-50 ring-2 ring-brand-600 dark:bg-brand-700/20" : "bg-slate-50 hover:brightness-95 dark:bg-slate-800",
                       )}
                     >
                       <input
@@ -197,8 +223,11 @@ export default function GetStarted() {
                         disabled={done.source}
                         onChange={() => setSource({ ...source, kind: k.kind })}
                       />
-                      <span className="block font-medium">{k.label}</span>
-                      <span className="mt-0.5 block text-xs text-slate-500">{k.hint}</span>
+                      <KindIcon kind={k.kind} />
+                      <span>
+                        <span className="block font-semibold">{k.label}</span>
+                        <span className="mt-0.5 block text-xs text-slate-600 dark:text-slate-400">{k.hint}</span>
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -305,10 +334,27 @@ export default function GetStarted() {
             </Button>
           </div>
         </form>
-      </Card>
-      <p className="mt-4 text-center text-xs text-slate-500">
-        Prefer to set things up yourself? <Link href="/app/projects/" className="text-link hover:underline">Go to projects</Link>
-      </p>
-    </div>
+      </div></div>
+      <div>
+        <Card title="What you get">
+          <ul className="space-y-3">
+            {OUTCOMES.map(({ icon: Icon, text }) => (
+              <li key={text} className="flex items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-link dark:bg-slate-800"><Icon size={18} aria-hidden /></span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="How we treat your code">
+          <ul className="list-disc space-y-2 pl-5 text-slate-600 dark:text-slate-300">
+            <li>We read it to find problems. We never run it.</li>
+            <li>Build output, node_modules and .git are left out.</li>
+            <li>You can remove a source from its project at any time.</li>
+          </ul>
+        </Card>
+      </div>
+      </div>
+    </>
   );
 }
