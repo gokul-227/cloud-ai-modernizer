@@ -116,3 +116,15 @@ async def test_disabled_provider_is_hidden_and_refused():
     )
     with pytest.raises(workos.ProblemError):
         await workos.authorize(body, settings)
+
+
+async def test_sign_in_may_return_to_the_staff_address_and_nowhere_else():
+    from acf.api.routers import workos
+
+    settings = config().model_copy(update={"workos_providers": "google", "admin_base_url": "https://admin.example.com"})
+    fields = dict(provider="google", state="s" * 32, code_challenge="a" * 43)
+    ok = workos.Authorization(redirect_uri="https://admin.example.com/login/", **fields)
+    assert "admin.example.com" in (await workos.authorize(ok, settings))["url"]
+    for bad in ("https://admin.example.com.evil.test/login/", "https://admin.example.com/staff/"):
+        with pytest.raises(workos.ProblemError):
+            await workos.authorize(workos.Authorization(redirect_uri=bad, **fields), settings)

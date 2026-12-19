@@ -10,7 +10,9 @@ function finish(pair: TokenPair) {
   session.save(pair);
   session.setOrg(pair.new_org ?? null);
   // Start with an empty query cache, even when switching accounts.
-  window.location.replace(pair.new_org ? "/onboarding/first/" : "/select/");
+  // The staff portal has its own address: sign-in there goes to the portal.
+  const admin = window.location.hostname.startsWith("admin.");
+  window.location.replace(admin ? "/staff/" : pair.new_org ? "/onboarding/first/" : "/select/");
 }
 
 async function authorize(provider: string) {
