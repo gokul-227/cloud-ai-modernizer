@@ -1,9 +1,11 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
+import { RecentChanges } from "@/components/RecentChanges";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Table, Td, fmtDate } from "@/components/ui";
-import { api, type Page, type Workspace } from "@/lib/api";
+import { api, type Page, type Project, type Workspace } from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/hooks";
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 63);
@@ -35,12 +37,14 @@ export default function Workspaces() {
     mutationFn: (w: Workspace) => api(`/api/v1/workspaces/${w.id}`, { method: "PATCH", body: { archived: !w.archived_at } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["workspaces"] }),
   });
+  const projects = useQuery({ queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200") });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
   return (
     <>
       <PageHeader title="Workspaces" description="Group projects by team, product or client." />
-      <div className="space-y-3">
+      <div className="page-grid">
+        <div>
         <Card title="New workspace">
           <form
             className="grid items-start gap-3 md:grid-cols-[1fr_1fr_auto] md:[&>button]:mt-7"
@@ -81,7 +85,7 @@ export default function Workspaces() {
                 {items.map((w) => (
                   <tr key={w.id}>
                     <Td label="Name">
-                      <span className="font-medium">{w.name}</span> {w.archived_at && <Badge tone="amber">archived</Badge>}
+                      <span className="font-medium">{w.name}</span> {w.archived_at && <Badge tone="amber">Archived</Badge>}
                     </Td>
                     <Td label="Slug" className="font-mono text-xs">{w.slug}</Td>
                     <Td label="Created" className="text-slate-500">{fmtDate(w.created_at)}</Td>
@@ -102,6 +106,28 @@ export default function Workspaces() {
             </>
           )}
         </Card>
+        </div>
+        <div>
+          <Card title="Projects in each workspace" actions={<Link className="font-semibold text-link" href="/app/projects/">Projects</Link>}>
+            {projects.isLoading || list.isLoading ? <Loading /> : projects.error ? <ErrorNotice error={projects.error} /> : !items.length ? (
+              <p className="text-slate-500">Add a workspace to start grouping projects.</p>
+            ) : (
+              <ul className="space-y-3">
+                {items.map((w) => {
+                  const inside = projects.data?.items.filter((p) => p.workspace_id === w.id) ?? [];
+                  return (
+                    <li key={w.id}>
+                      <p className="flex justify-between gap-3"><span className="font-semibold">{w.name}</span><span className="text-slate-500">{inside.length}{projects.data?.next_cursor ? "+" : ""}</span></p>
+                      {inside.slice(0, 4).map((p) => <Link key={p.id} className="block text-link hover:underline" href={`/app/projects/detail/?id=${p.id}`}>{p.name}</Link>)}
+                      {inside.length > 4 && <span className="text-xs text-slate-500">and {inside.length - 4} more</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+          <RecentChanges title="Recent workspace changes" resource="workspace" none="No workspace changes recorded." />
+        </div>
       </div>
     </>
   );

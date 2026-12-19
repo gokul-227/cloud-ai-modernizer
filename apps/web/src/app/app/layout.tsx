@@ -157,7 +157,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[300px] shrink-0 overflow-y-auto p-4 lg:block xl:w-80">
           {navigation()}
         </aside>
-        <main key={membership.organization.id} className="flex-1 px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-8">
+        <main key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
           {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-amber-100 px-3 py-2 text-center text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">Demo environment. Data is shared and may be reset.</div>}
           {children}
         </main>

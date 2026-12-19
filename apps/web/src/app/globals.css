@@ -58,6 +58,12 @@
 @utility action {
   @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
 }
+/* Main column plus a context column that fill the screen: the last panel in each column grows. */
+@utility page-grid {
+  @apply grid flex-1 content-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] xl:content-stretch min-[1400px]:grid-cols-[minmax(0,1fr)_20rem];
+  > * { @apply flex min-w-0 flex-col gap-3; }
+  > * > :last-child { @apply xl:flex-1; }
+}
 /* Pale blue fill with blue text for secondary emphasis; a dark blue tint in the dark theme. */
 @utility soft {
   @apply bg-brand-50 text-brand-700 dark:bg-brand-700/25 dark:text-brand-100;
@@ -68,7 +74,8 @@
 
 .admin-table {
   container-type: inline-size;
-  table { overflow-wrap: anywhere; }
+  overflow-x: auto;
+  table { overflow-wrap: break-word; }
   th { background: var(--color-slate-50); }
   td { vertical-align: middle; padding: .5rem; }
   tbody tr:hover { background: var(--color-brand-50); }
@@ -76,7 +83,7 @@
 .dark .admin-table {
   th, tbody tr:hover { background: var(--color-slate-800); }
 }
-@container (width < 680px) {
+@container (width < 560px) {
   .admin-table {
     table, tbody, tr { display: block; }
     thead { @apply sr-only; }
@@ -84,10 +91,11 @@
     tr { @apply rounded-lg bg-slate-50 p-3 dark:bg-slate-950; }
     td { display: block; width: auto; padding: .25rem 0; text-align: left; }
     td:empty { display: none; }
-    td[data-label] { position: relative; min-height: 1.75rem; padding-left: 7.75rem; }
+    td[data-label] { position: relative; min-height: 1.75rem; padding-left: 6.75rem; }
+    td { overflow-wrap: anywhere; }
     td[data-label]::before {
       content: attr(data-label);
-      @apply absolute left-0 w-[7.25rem] font-sans text-xs/5 font-medium text-slate-500;
+      @apply absolute left-0 w-[6.25rem] font-sans text-xs/5 font-medium text-slate-500;
     }
   }
 }

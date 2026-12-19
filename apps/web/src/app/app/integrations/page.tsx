@@ -1,12 +1,12 @@
 "use client";
 
+import { McpSetup } from "@/components/McpSetup";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bot, Cloud, Code2, Copy, MessageSquare, Ticket, Activity } from "lucide-react";
+import { Bot, Cloud, Code2, MessageSquare, Ticket, Activity } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { Badge, Button, Card, ErrorNotice, Loading, PageHeader, Table, Td, fmtDate } from "@/components/ui";
 import { CloudConnect } from "@/components/cloud/CloudConnect";
-import { API_URL, api, isTracker, needsReconnect, skippedSites, type Connector, type Integration, type Tracker } from "@/lib/api";
+import { api, isTracker, needsReconnect, skippedSites, type Connector, type Integration, type Tracker } from "@/lib/api";
 import { CLOUD_PROVIDERS, type CloudProvider } from "@/lib/cloud";
 import type { SlackUserLink } from "@/lib/slack";
 
@@ -23,31 +23,6 @@ const STATUS = {
   needs_platform_setup: { label: "Awaiting app registration", tone: "amber" },
   planned: { label: "Planned", tone: "slate" },
 } as const;
-
-function McpSetup() {
-  const [copied, setCopied] = useState(false);
-  const snippet = JSON.stringify(
-    { mcpServers: { "cloud-ai-modernizer": { type: "http", url: `${API_URL}/mcp`, headers: { Authorization: "Bearer <your API key>" } } } },
-    null,
-    2,
-  );
-  return (
-    <Card title="Connect your AI agent (MCP)">
-      <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-        Claude, Cursor, VS Code and other MCP clients can list projects, start reviews and work through findings. Create an{" "}
-        <Link className="text-link hover:underline" href="/app/api-keys/">API key</Link> (its role limits what the agent can do), then add:
-      </p>
-      <pre className="overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{snippet}</pre>
-      <Button
-        variant="secondary"
-        className="mt-3"
-        onClick={() => navigator.clipboard.writeText(snippet).then(() => setCopied(true))}
-      >
-        <Copy className="size-4" /> {copied ? "Copied" : "Copy configuration"}
-      </Button>
-    </Card>
-  );
-}
 
 function MySlackLink() {
   const qc = useQueryClient();
