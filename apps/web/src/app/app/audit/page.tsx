@@ -5,8 +5,10 @@ import { auditKeys, auditTarget } from "@/lib/organization";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, Empty, ErrorNotice, Input, Loading, PageHeader, Table, Td, fmtDate, sentence } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Input, Loading, PageHeader, Table, Td, fmtDate, sentence } from "@/components/ui";
 import { api, type AuditEvent } from "@/lib/api";
+import { Activity, Fingerprint, Users } from "lucide-react";
+import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 /** The five most frequent values, most frequent first. */
 function tally(values: string[]): [string, number][] {
@@ -77,11 +79,16 @@ export default function Audit() {
           </div>
         }
       />
-      <ErrorNotice error={verify.error} />
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Audit overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Organization history</p><h2 className="mt-1 text-xl font-bold">A clear record of important changes</h2><p className="mt-1 text-sm text-blue-100">Filter activity by action, actor or resource. Integrity verification checks the event chain for edits or gaps.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Current filters: {filters.size || "None"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Loaded events: {items.length}</span></div></div><CloudIllustration tone="blue" scene="audit"/></section>
+      <div className="mb-3 grid gap-3 sm:grid-cols-3">
+        {[[Activity, "Loaded events", String(items.length), "bg-blue-100 text-blue-700"], [Users, "Actors represented", String(new Set(items.map((event) => event.actor_id)).size), "bg-purple-100 text-purple-800"], [Fingerprint, "Integrity check", verify.data ? (verify.data.valid ? "Verified" : "Issue found") : "Not checked", verify.data?.valid ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900"]].map((item) => { const [Icon, label, value, color] = item as [typeof Activity, string, string, string]; return <div key={label} className="panel flex items-center gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold">{value}</p></div></div>; })}
+      </div>
+      <ErrorNotice error={verify.error} onRetry={() => verify.refetch()} />
       <div className="page-grid">
       <div>
+      {(action || actor || resource) && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><span className="text-sm font-semibold">Active filters</span>{action && <Badge tone="brand">Action: {sentence(action)}</Badge>}{actor && <Badge tone="brand">Actor: {actor.slice(0, 8)}</Badge>}{resource && <Badge tone="brand">Resource: {sentence(resource)}</Badge>}<Button variant="secondary" className="ml-auto" onClick={() => {setAction("");setActor("");setResource("");}}>Clear all</Button></div>}
       <Card
-        title="Events"
+        title="Organization events"
         actions={<div className="grid w-full gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
           <Input aria-label="Filter by action" placeholder="Action" value={action} onChange={e => setAction(e.target.value)} />
           <Input aria-label="Filter by actor ID" placeholder="Actor ID" value={actor} onChange={e => setActor(e.target.value)} />
@@ -92,15 +99,15 @@ export default function Audit() {
         {list.isLoading ? (
           <Loading />
         ) : list.error ? (
-          <ErrorNotice error={list.error} />
+          <ErrorNotice error={list.error} onRetry={() => list.refetch()} />
         ) : items.length === 0 ? (
-          <Empty title="No events">{filters.size ? "Clear the filters to see all events." : <Button variant="secondary" onClick={() => list.refetch()}>Refresh</Button>}</Empty>
+          <IllustratedEmpty title="No events to show" tone="blue" scene="audit"><p>{filters.size ? "Clear the filters to see all organization events." : "Changes to members, projects and integrations will be recorded here."}</p>{filters.size ? <Button variant="secondary" className="mt-3" onClick={() => {setAction("");setActor("");setResource("");}}>Clear filters</Button> : <Button variant="secondary" className="mt-3" onClick={() => list.refetch()}>Refresh events</Button>}</IllustratedEmpty>
         ) : (
           <>
             <Table responsive head={["Time", "Actor", "Action", "Resource", "Details"]}>
               {items.map((e) => (
                 <tr key={e.id}>
-                  <Td label="Time" className="text-slate-500">{fmtDate(e.occurred_at)}<span className="block text-xs">Event #{e.id}</span></Td>
+                  <Td label="Time" className="text-slate-500 xl:whitespace-nowrap">{fmtDate(e.occurred_at)}<span className="block text-xs">Event #{e.id}</span></Td>
                   <Td label="Actor">
                     {nameOf(e.actor_id) ? <span title={e.actor_id}>{nameOf(e.actor_id)}</span> : <><Badge>{e.actor_type}</Badge> <span className="font-mono text-xs">{e.actor_id.slice(0, 8)}</span></>}
                   </Td>
@@ -119,9 +126,10 @@ export default function Audit() {
             )}
           </>
         )}
+        {nameOf.error && <p className="mt-3 text-xs text-slate-500">Actor names are unavailable. <button className="font-semibold underline" onClick={() => nameOf.refetch()}>Retry</button></p>}
       </Card>
       </div>
-      <div>
+      <div className="space-y-3">
         <Card title="Log integrity">
           {verify.data ? (
             <p className={verify.data.valid ? "font-semibold text-emerald-700 dark:text-emerald-300" : "font-semibold text-red-700 dark:text-red-300"}>
@@ -137,6 +145,7 @@ export default function Audit() {
           <Tally rows={tally(items.map((e) => e.actor_id))} format={(id) => nameOf(id) ?? id.slice(0, 8)} label="Show only events by" onPick={(value) => setActor(value)} active={actor} />
           {items.length > 0 && <p className="mt-3 text-xs text-slate-500">Counted from the {items.length} events loaded in the list.</p>}
         </Card>
+        <Card title="How to use the log"><ol className="space-y-2 text-sm text-slate-600 dark:text-slate-300"><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-blue-100 font-semibold text-blue-800">1</span>Filter by action, actor or resource.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-purple-100 font-semibold text-purple-800">2</span>Open event details to inspect recorded context.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-green-100 font-semibold text-green-800">3</span>Verify integrity to check the event chain.</li></ol></Card>
       </div>
       </div>
     </>

@@ -11,28 +11,33 @@ import { Button, Card, ErrorNotice, Input, Loading, Badge, Table, Td, fmtDate, s
 import { api, ApiError, session } from "@/lib/api";
 import { CONTEXT_VIEWS, Context } from "./context";
 import { Actions, type Actor, type Row } from "./actions";
+import { CloudIllustration, type IllustrationScene } from "@/components/CloudIllustration";
 
 const sections = [
-  ["overview", "Overview", House], ["organizations", "Organisations", Building2],
+  ["overview", "Overview", House], ["organizations", "Organizations", Building2],
   ["users", "Users", Users], ["jobs", "Review jobs", Activity], ["usage", "Usage", ChartColumn],
   ["flags", "Feature flags", Flag], ["operators", "Staff access", ShieldCheck], ["audit", "Platform audit", ClipboardList],
 ] as const;
 const prompts: Record<string, string> = {
-  organizations: "Organisation name or ID", users: "Exact email or user ID", usage: "Organisation name or ID",
+  organizations: "Organization name or ID", users: "Exact email or user ID", usage: "Organization name or ID",
   audit: "Action, actor ID or target", operators: "Staff role or user ID",
 };
 const labels: Record<string, string> = {
-  name: "Name", email: "Email", action: "Action", organizations: "Organisations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
+  name: "Name", email: "Email", action: "Action", organizations: "Organizations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
   duration_seconds: "Duration (sec)", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
   suspended: "Account status", model_calls: "Model calls", model_tokens: "Model tokens",
   created_at: "Created", occurred_at: "Time", role: "Role", status: "Status", reviews: "Reviews",
   actor: "Actor", target: "Target", reason: "Reason", enabled: "Enabled", error_code: "Error code",
 };
+const banners: Record<string, [string, IllustrationScene]> = {
+  organizations: ["from-orange-700 to-rose-700", "workspaces"], users: ["from-violet-700 to-blue-700", "members"], jobs: ["from-teal-700 to-cyan-700", "reviews"],
+  usage: ["from-blue-700 to-violet-700", "overview"], flags: ["from-rose-700 to-fuchsia-700", "settings"], operators: ["from-emerald-700 to-teal-700", "keys"], audit: ["from-indigo-700 to-blue-700", "audit"],
+};
 const notes: Record<string, string> = {
-  organizations: "Find an organisation, see its details and suspend or restore it. Every change needs a reason.",
+  organizations: "Find an organization, see its details and suspend or restore it. Every change needs a reason.",
   users: "Look up a person by exact email or user ID. Email addresses stay hidden until you give a reason.",
-  jobs: "Product review jobs across all organisations, newest first.",
-  usage: "Reviews and model use for each organisation. Not recorded means no data, not zero.",
+  jobs: "Product review jobs across all organizations, newest first.",
+  usage: "Reviews and model use for each organization. Not recorded means no data, not zero.",
   flags: "Switch platform features on or off for everyone. Changes are recorded in the platform audit.",
   operators: "People with staff access. Only the owner can add, change or remove staff.",
   audit: "Platform events: who did what, to what, when and why.",
@@ -114,10 +119,10 @@ function Detail({actor,view,id}: {actor: Actor; view: string; id: string}) {
       close();
     }}>
     <header className="relative mb-4 flex min-h-11 items-center justify-center px-12">
-      <h2 id="detail-title" className="text-xl font-bold">{view === "users" ? "User" : "Organisation"} details</h2>
+      <h2 id="detail-title" className="text-xl font-bold">{view === "users" ? "User" : "Organization"} details</h2>
       <button className="round-control absolute right-0" aria-label="Close" onClick={close}><X/></button>
     </header>
-    {error ? <><ErrorNotice error={error}/><Button onClick={() => refetch()}>Try again</Button></> :
+    {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> :
       !data ? <Loading/> : <>
         <strong className="text-lg">{data.name ?? data.email}</strong>
         <dl className="my-4 divide-y divide-slate-100 dark:divide-slate-800">
@@ -152,7 +157,7 @@ function Records({ view, actor, initial }: { view: string; actor: Actor; initial
     : matches(row,choice,view));
   const keys = columns[view];
   const head = keys.map(key => {
-    if (key === "name" && (jobs || view === "usage")) return "Organisation";
+    if (key === "name" && (jobs || view === "usage")) return "Organization";
     if (key === "name" && view === "flags") return "Feature";
     return labels[key] ?? key.replaceAll("_"," ");
   });
@@ -190,7 +195,7 @@ function Records({ view, actor, initial }: { view: string; actor: Actor; initial
           <Actions view={view} row={row} actor={actor} refresh={refetch}/>}</Td>}
       </tr>)}
     </Table>
-    {error ? <><ErrorNotice error={error}/><Button onClick={() => refetch()}>Try again</Button></> :
+    {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> :
       !data ? <Loading/> : !rows?.length && <div className="space-y-2 py-4 text-center">
         <p>No results found.</p>
         {term || q || choice ? <Button variant="secondary" onClick={() => {
@@ -228,18 +233,19 @@ export default function StaffPage() {
   });
   if (error) return <main className="mx-auto max-w-lg p-4"><Card title="Staff">
     {error instanceof ApiError && error.status === 404 ? <p>Page not found.</p> :
-      <><ErrorNotice error={error} /><Button onClick={() => refetch()}>Try again</Button></>}
+      <ErrorNotice error={error} onRetry={() => refetch()} />}
     <Link href="/login/" className="action text-link">Sign in</Link>
   </Card></main>;
   if (!actor) return <Loading />;
-  const links = (rail: boolean, close?: () => void) => sections.slice(0, rail ? sections.length : 4).map(([key,label,Icon]) =>
+  const tileColors = ["from-blue-500 to-cyan-400", "from-amber-500 to-orange-500", "from-violet-500 to-indigo-500", "from-teal-500 to-cyan-500", "from-yellow-500 to-amber-600", "from-rose-500 to-red-500", "from-emerald-500 to-teal-500", "from-sky-500 to-blue-600"];
+  const links = (rail: boolean, close?: () => void) => sections.slice(0, rail ? sections.length : 4).map(([key,label,Icon], index) =>
     <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
       className={rail ? "flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-panel aria-[current=page]:bg-panel aria-[current=page]:text-link" :
-        "flex h-14 flex-1 items-center justify-center border-b-[3px] border-transparent aria-[current=page]:border-brand-600 aria-[current=page]:text-link"}>
-      <span className={rail ? "round-control" : ""}><Icon size={22} /></span>{rail && label}
+        "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-[3px] border-transparent text-slate-500 aria-[current=page]:border-brand-600 aria-[current=page]:text-link"}>
+      <span className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm ${rail ? "size-9" : "size-7"} ${tileColors[index % tileColors.length]}`}><Icon size={rail ? 18 : 16} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
     </a>);
   const rail = (close?: () => void) => <nav>{links(true,close)}
-    <p className="p-3 text-slate-500">Billing · Planned</p>
+    <p className="p-3 text-sm text-slate-500">Billing is switched off during launch</p>
   </nav>;
   return <>
     <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 bg-panel px-3 shadow-card">
@@ -260,7 +266,7 @@ export default function StaffPage() {
         </form>}
       </Dialog>
       <span className="flex-1"/>
-      <nav className="absolute left-1/2 hidden w-[400px] -translate-x-1/2 lg:flex">{links(false)}</nav>
+      <nav className="absolute left-1/2 hidden w-[440px] -translate-x-1/2 lg:flex">{links(false)}</nav>
       <span className="ml-auto hidden capitalize sm:inline">{actor.role}</span>
       <span className="round-control font-bold text-link" title={actor.role} aria-label={actor.role}>{actor.role[0].toUpperCase()}</span>
       <button className="round-control" aria-label="Sign out" onClick={async () => {
@@ -274,11 +280,14 @@ export default function StaffPage() {
     <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <aside className="sticky top-16 hidden h-[calc(100dvh-6rem)] w-[300px] shrink-0 overflow-auto lg:block">{rail()}</aside>
       <main className="flex min-h-[calc(100dvh-6rem)] flex-1 flex-col gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{title}</h1>
-          {notes[view] && <p className="mt-1 max-w-2xl text-slate-500">{notes[view]}</p>}
-        </div>
-        {view === "overview" ? <Overview actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "flex flex-1 flex-col [&>div]:flex [&>div]:flex-1 [&>div]:flex-col [&>div>*]:flex-1"}>
+        {view === "overview" ? <h1 className="text-2xl font-bold">{title}</h1> :
+          <section className={`grid items-center gap-3 rounded-xl bg-gradient-to-r p-4 text-white shadow-card sm:grid-cols-[1fr_auto] ${banners[view]?.[0] ?? "from-blue-700 to-indigo-700"}`}>
+            <div><p className="text-xs font-semibold uppercase tracking-wide text-white/90">Platform operations</p><h1 className="mt-1 text-2xl font-bold">{title}</h1>
+              {notes[view] && <p className="mt-1 max-w-2xl text-sm text-white/95">{notes[view]}</p>}</div>
+            <div className="hidden w-56 sm:block"><CloudIllustration scene={banners[view]?.[1]} tone="blue"/></div>
+          </section>}
+        {view === "overview" && <section className="grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-fuchsia-700 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Platform operations</p><h2 className="mt-1 text-xl font-bold">Staff control center</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Review platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit.</p><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs">Signed in as {actor.role}</span></div><CloudIllustration tone="blue" scene="overview"/></section>}
+        {view === "overview" ? <Overview actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "min-w-0"}>
           <div><Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} /></div>
           {CONTEXT_VIEWS.includes(view) && <Context view={view} actor={actor.id}/>}
         </div>}

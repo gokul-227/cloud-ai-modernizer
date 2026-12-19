@@ -1,12 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { FileSearch } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ReviewRow } from "@/components/review/ReviewRow";
 import { Button, Card, ErrorNotice, Input, Loading, PageHeader } from "@/components/ui";
 import { AREAS, AREA_LABEL, api, type Page, type Project, type Review } from "@/lib/api";
 import { SEVERITY_ORDER, latestByProject } from "@/lib/reviewDetails";
+import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 const FILTERS = [
   ["all", "All"], ["active", "In progress"], ["completed", "Completed"], ["failed", "Failed"],
@@ -34,6 +36,13 @@ export default function Reviews() {
     <>
       <PageHeader title="Product reviews" description="Each review checks one project and gives it a score, a list of findings and a plan."
         actions={<Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 via-fuchsia-700 to-rose-600 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Review overview">
+        <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Software intelligence</p><h2 className="mt-1 text-xl font-bold">See what to fix first</h2><p className="mt-1 max-w-2xl text-sm text-violet-50">Scores, risks and architecture notes for every project, backed by the files and lines they came from.</p></div>
+        <CloudIllustration tone="orange" scene="reviews" />
+      </section>
+      <div className="mb-3 grid gap-3 sm:grid-cols-3">
+        {[["bg-red-100 text-red-800", "Risk findings", "Evidence-backed issues across completed reviews."], ["bg-amber-100 text-amber-900", "Architecture", "Understand design and modernization opportunities."], ["bg-teal-100 text-teal-800", "Progress", "Follow queued, running and completed reviews."]] .map(([color, title, copy]) => <div key={title} className="panel flex items-start gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><FileSearch size={19} aria-hidden/></span><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{copy}</p></div></div>)}
+      </div>
       <div className="page-grid">
         <div><section className="panel p-4" aria-label="Review list">
           <div className="mb-3 space-y-2">
@@ -46,12 +55,8 @@ export default function Reviews() {
               ))}
             </div>
           </div>
-          {reviews.isLoading ? <Loading label="Loading reviews" /> : reviews.error ? null : !items.length ? (
-            <div className="py-8 text-center">
-              <p className="text-[17px] font-semibold">No reviews yet</p>
-              <p className="mx-auto mb-4 mt-1 max-w-md text-slate-500">Tell us about your product or add its code. You get a score, findings with evidence, and cloud options.</p>
-              <Link className="action soft" href="/app/get-started/">Start your first review</Link>
-            </div>
+          {reviews.isLoading ? <Loading label="Loading reviews" /> : reviews.error ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !items.length ? (
+            <IllustratedEmpty title="No reviews yet" tone="orange" scene="reviews"><p>Tell us about your product or add its code. You get a score, findings with evidence, and cloud options.</p><Link className="action soft mt-3" href="/app/get-started/">Start your first review</Link></IllustratedEmpty>
           ) : !shown.length ? (
             <div className="py-8 text-center">
               <p className="mb-3 font-semibold">No reviews match</p>
@@ -61,12 +66,11 @@ export default function Reviews() {
             <ul className="-mx-2">{shown.map((r) => <ReviewRow key={r.id} review={r} name={name(r.project_id)} />)}</ul>
           )}
           {reviews.data?.next_cursor && <p className="mt-3 text-xs text-slate-500">Showing the newest {items.length} reviews. Open a project to see its older ones.</p>}
-          <ErrorNotice error={reviews.error ?? projects.error} />
-          {(reviews.error || projects.error) && <button type="button" className="action mt-3 bg-slate-100 dark:bg-slate-800" onClick={() => { reviews.refetch(); projects.refetch(); }}>Try again</button>}
+          {projects.error && <div className="mt-3"><ErrorNotice error={projects.error} onRetry={() => projects.refetch()} /></div>}
         </section></div>
         <div>
           <Card title="Findings to act on">
-            {reviews.isLoading ? <Loading /> : !latest.length ? <p className="text-slate-500">Counts appear here after your first completed review.</p> : (
+            {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !latest.length ? <div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><p className="font-medium">No completed reviews yet</p><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Finding totals appear after a review finishes.</p><Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/app/get-started/">Start a review</Link></div> : (
               <>
                 <p className="mb-3 text-xs text-slate-500">From the latest review of each project.</p>
                 <ul className="space-y-2">

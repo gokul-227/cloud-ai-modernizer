@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import { Button, ErrorNotice, Field, Input, Select } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -50,7 +50,7 @@ function Action({ label, path, value, refresh, target }: {
             setBusy(false);
           }
         }}>
-          <p>{target}</p>
+          <div className="flex items-start gap-3 rounded-lg bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-amber-100 dark:bg-amber-900"><AlertTriangle size={18}/></span><p className="pt-1">{target}</p></div>
           {assignment && <Field label="Staff access"><Select name="role" required defaultValue="">
             <option value="" disabled>Choose access</option>
             <option value="support">Support</option><option value="admin">Admin</option>

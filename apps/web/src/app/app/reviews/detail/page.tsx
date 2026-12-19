@@ -13,7 +13,9 @@ import { CoveragePanel } from "@/components/review/CoveragePanel";
 import { statusTone } from "@/components/review/ProductReview";
 import { ReportExport } from "@/components/review/ReportExport";
 import { TicketControl } from "@/components/review/TicketControl";
-import { Badge, Button, Card, Empty, ErrorNotice, Input, Loading, PageHeader, Select, fmtDate } from "@/components/ui";
+import { AlertTriangle, CheckCircle2, FileSearch } from "lucide-react";
+import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { Badge, Button, Card, ErrorNotice, Input, Loading, PageHeader, Select, fmtDate } from "@/components/ui";
 import {
   AREAS,
   AREA_LABEL,
@@ -173,6 +175,7 @@ function FindingCard({
             <Button variant="ghost" onClick={() => update.mutate("dismissed")}>Dismiss</Button>
             {f.status !== "open" && <Button variant="ghost" onClick={() => update.mutate("open")}>Reopen</Button>}
           </div>
+          {update.isSuccess && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Finding status updated.</p>}
           <ErrorNotice error={update.error} />
           {(trackers.length > 0 || tickets.length > 0) && <TicketControl f={f} trackers={trackers} tickets={tickets} />}
         </div>
@@ -223,7 +226,7 @@ function Report() {
   );
 
   if (review.isLoading) return <Loading />;
-  if (review.error || !review.data) return <ErrorNotice error={review.error ?? new Error("Review not found")} />;
+  if (review.error || !review.data) return <ErrorNotice error={review.error ?? new Error("Review not found")} onRetry={() => review.refetch()} />;
   const r = review.data;
   const ai = r.profile.ai;
   const prof = r.profile as Record<string, unknown>;
@@ -238,6 +241,10 @@ function Report() {
         description={`Started ${fmtDate(r.created_at)} · stage: ${r.product_stage} · cloud: ${r.target_cloud ?? "undecided"}`}
         actions={project.data && <Link className="text-sm text-link hover:underline" href={`/app/projects/detail/?id=${r.project_id}`}>Back to project</Link>}
       />
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Review overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Evidence-based assessment</p><h2 className="mt-1 text-xl font-bold">{project.data?.name ?? "Product review"}</h2><p className="mt-1 text-sm text-violet-50">Review the score, inspect findings and track the areas covered by this run.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs capitalize">{r.status}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{r.overall_score == null ? "Score unavailable" : `Score ${Math.round(r.overall_score)} / 100`}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} areas assessed` : "Coverage details below"}</span></div></div><CloudIllustration tone="purple" scene="reviews"/></section>
+      <div className="mb-4 grid gap-3 sm:grid-cols-3">
+        {[[FileSearch, "Review status", r.status, statusTone(r.status) === "green" ? "bg-green-100 text-green-800" : "bg-blue-100 text-blue-800"], [AlertTriangle, "Findings", findings.data ? String(findings.data.length) : findings.isLoading ? "Loading" : "Unavailable", "bg-orange-100 text-orange-900"], [CheckCircle2, "Score", r.overall_score == null ? "Not available" : `${Math.round(r.overall_score)} / 100`, "bg-purple-100 text-purple-800"]].map((item) => { const [Icon, label, value, color] = item as [typeof FileSearch, string, string, string]; return <div key={label} className="panel flex items-center gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold capitalize">{value}</p></div></div>; })}
+      </div>
       {pr && (
         <p className="mb-4 text-sm">
           <a className="text-link hover:underline" href={pr.url} target="_blank" rel="noreferrer">
@@ -258,8 +265,9 @@ function Report() {
       )}
       {done && (
         <div className="space-y-6">
+          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Review sections">{[["#review-health", "Health", "bg-green-100 text-green-800"], ["#review-scores", "Area scores", "bg-blue-100 text-blue-800"], ["#review-architecture", "Architecture", "bg-purple-100 text-purple-800"], ["#review-findings", "Findings", "bg-orange-100 text-orange-900"]].map(([href, label, tone]) => <a key={href} href={href} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:brightness-95 ${tone}`}><span className="size-2 rounded-full bg-current" aria-hidden/>{label}</a>)}</nav>
           <div className="grid gap-4 xl:grid-cols-3">
-            <Card title="Overall health">
+            <div id="review-health" className="scroll-mt-20"><Card title="Overall health">
               <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>
                 {r.overall_score != null ? Math.round(r.overall_score) : "—"}
                 <span className="text-lg text-slate-500">/100</span>
@@ -280,7 +288,7 @@ function Report() {
               {countsSummary(r.finding_counts).extras.length > 0 && (
                 <p className="mt-2 text-xs text-slate-500">Not in the counts above: {countsSummary(r.finding_counts).extras.join(", ")}.</p>
               )}
-            </Card>
+            </Card></div>
             <Card title="Summary" className="xl:col-span-2">
               {r.summary ? <p className="text-sm leading-6">{r.summary}</p> : <p className="text-sm text-slate-500">No AI summary for this review.</p>}
               <dl className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 sm:grid-cols-4">
@@ -301,7 +309,7 @@ function Report() {
             </Card>
           </div>
 
-          <Card title="Scores by area">
+          <div id="review-scores" className="scroll-mt-20"><Card title="Scores by area">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
               {areas.map((a) => {
                 const v = r.scores[a];
@@ -319,11 +327,11 @@ function Report() {
                 );
               })}
             </div>
-          </Card>
+          </Card></div>
 
           <CoveragePanel coverage={r.coverage} />
 
-          {archView && <Architecture view={archView} narrativePending={narrativePending(review.data)} />}
+          {archView && <div id="review-architecture" className="scroll-mt-20"><Architecture view={archView} narrativePending={narrativePending(review.data)} /></div>}
 
           {r.profile.pipelines && (
             <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} />
@@ -364,7 +372,7 @@ function Report() {
 
           <ReportExport reviewId={r.id} />
 
-          <Card
+          <div id="review-findings" className="scroll-mt-20"><Card
             title={`Findings (${shown.length})`}
             actions={
               <div className="flex flex-wrap gap-2">
@@ -382,7 +390,7 @@ function Report() {
               </div>
             }
           >
-            {findings.isLoading ? <Loading /> : findings.error ? null : !shown.length ? <Empty title="No findings match" /> : (
+            {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
               <ul className="space-y-2">{groupFindings(shown).map(({ finding: f, children }) => (
                 <FindingCard
                   key={f.id}
@@ -394,9 +402,9 @@ function Report() {
                 />
               ))}</ul>
             )}
-            <ErrorNotice error={findings.error} />
-            <ErrorNotice error={integrations.error ?? tickets.error} />
-          </Card>
+            <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} />
+            <ErrorNotice error={integrations.error ?? tickets.error} onRetry={integrations.error ? () => integrations.refetch() : () => tickets.refetch()} />
+          </Card></div>
         </div>
       )}
     </>

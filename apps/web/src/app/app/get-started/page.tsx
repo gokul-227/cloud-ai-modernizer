@@ -6,6 +6,7 @@ import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch, Network, S
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { CloudIllustration } from "@/components/CloudIllustration";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
 import { api, uploadArchive, type Integration, type Page, type Project, type Review, type Source, type Workspace } from "@/lib/api";
 import {
@@ -137,7 +138,7 @@ export default function GetStarted() {
   }
 
   const header = (
-    <PageHeader title="Review your product" description="Three short steps. Your code is read, never run."
+    <PageHeader title="Start a product review" description="Choose a project, share product context and review the results. Your code is read, never run."
       actions={<Link href="/app/projects/" className="action bg-slate-100 dark:bg-slate-800">Go to projects</Link>} />
   );
   if (workspaces.isLoading || workspaces.error)
@@ -157,6 +158,10 @@ export default function GetStarted() {
   return (
     <>
       {header}
+      <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-600 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Guided setup</p><h2 className="mt-1 text-lg font-bold">From context to useful findings</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Provide requirements, a public repository or a connected source. The review uses your input to create an evidence-based report.</p></div><CloudIllustration tone="purple" scene="guide"/></div>
+      <div className="mb-3 grid gap-3 sm:grid-cols-3" aria-label="Review workflow">
+        {[[FolderGit2, "Project context", "Choose a workspace and name the system.", "bg-blue-100 text-blue-700"], [FileText, "Evidence source", "Share requirements, a public repository or code archive.", "bg-purple-100 text-purple-800"], [Gauge, "Review options", "Set the product stage and preferred cloud.", "bg-green-100 text-green-800"]].map((item) => { const [Icon, title, copy, color] = item as [typeof FolderGit2, string, string, string]; return <div key={title} className="panel flex items-start gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{copy}</p></div></div>; })}
+      </div>
       <div className="page-grid">
       <div><div className="panel">
         <ol aria-label="Progress" className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800">
@@ -251,7 +256,7 @@ export default function GetStarted() {
               {source.kind === "github" &&
                 (githubs.isLoading ? (
                   <p className="text-sm text-slate-500">Checking GitHub connection…</p>
-                ) : githubs.error ? <ErrorNotice error={githubs.error} /> : !githubs.data?.length ? (
+                ) : githubs.error ? <ErrorNotice error={githubs.error} onRetry={() => githubs.refetch()} /> : !githubs.data?.length ? (
                   <p className="text-sm text-slate-600 dark:text-slate-400">
                     GitHub is not connected yet. Connect it in the{" "}
                     <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link>, or choose another option.
@@ -273,7 +278,7 @@ export default function GetStarted() {
                         ))}
                       </Select>
                     </Field>
-                    <ErrorNotice error={ghRepos.error} />
+                    <ErrorNotice error={ghRepos.error} onRetry={() => ghRepos.refetch()} />
                   </>
                 ))}
               {source.kind === "archive" && (
@@ -338,10 +343,10 @@ export default function GetStarted() {
       <div>
         <Card title="What you get">
           <ul className="space-y-3">
-            {OUTCOMES.map(({ icon: Icon, text }) => (
+            {OUTCOMES.map(({ icon: Icon, text }, index) => (
               <li key={text} className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-link dark:bg-slate-800"><Icon size={18} aria-hidden /></span>
-                {text}
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full ${["bg-blue-100 text-blue-700", "bg-purple-100 text-purple-800", "bg-green-100 text-green-800", "bg-orange-100 text-orange-900", "bg-teal-100 text-teal-800"][index % 5]} dark:bg-slate-700`}><Icon size={18} aria-hidden /></span>
+                <span className="text-sm">{text}</span>
               </li>
             ))}
           </ul>
@@ -353,6 +358,7 @@ export default function GetStarted() {
             <li>You can remove a source from its project at any time.</li>
           </ul>
         </Card>
+        <Card title="Review inputs"><dl className="grid gap-2 text-sm"><div className="rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Project</dt><dd className="mt-1 truncate font-semibold">{projectName || "Not selected"}</dd></div><div className="rounded-lg bg-purple-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 font-semibold">{source.kind === "requirements" ? "Requirements" : SOURCE_KINDS.find((kind) => kind.kind === source.kind)?.label ?? source.kind}</dd></div><div className="rounded-lg bg-green-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Product stage</dt><dd className="mt-1 font-semibold">{STAGES.find((stage) => stage.value === opts.product_stage)?.label ?? opts.product_stage}</dd></div><div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Preferred cloud</dt><dd className="mt-1 font-semibold">{CLOUDS.find((cloud) => cloud.value === opts.target_cloud)?.label ?? "No preference"}</dd></div></dl></Card>
       </div>
       </div>
     </>

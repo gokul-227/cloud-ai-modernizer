@@ -58,11 +58,10 @@
 @utility action {
   @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
 }
-/* Main column plus a context column that fill the screen: the last panel in each column grows. */
+/* Main column plus a context column. Panels keep their natural height so none ends in a blank area. */
 @utility page-grid {
-  @apply grid flex-1 content-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] xl:content-stretch min-[1400px]:grid-cols-[minmax(0,1fr)_20rem];
+  @apply grid flex-1 content-start items-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] min-[1400px]:grid-cols-[minmax(0,1fr)_20rem];
   > * { @apply flex min-w-0 flex-col gap-3; }
-  > * > :last-child { @apply xl:flex-1; }
 }
 /* Pale blue fill with blue text for secondary emphasis; a dark blue tint in the dark theme. */
 @utility soft {

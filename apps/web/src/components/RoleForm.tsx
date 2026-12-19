@@ -39,7 +39,7 @@ export function RoleForm() {
                 <Input required name="key" pattern="[a-z0-9_]{2,50}" />
               </Field>
             </div>
-            <fieldset className="grid gap-x-3 sm:grid-cols-2">
+            <fieldset className="grid gap-x-3 sm:grid-cols-2 xl:grid-cols-4">
               <legend className="mb-2 font-semibold">Permissions</legend>
               {permissions.data.map(permission => (
                 <label key={permission} className="flex min-h-11 items-center gap-2 sm:min-h-9">

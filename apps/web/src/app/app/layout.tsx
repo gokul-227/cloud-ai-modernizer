@@ -20,6 +20,11 @@ const icons: Record<string, LucideIcon> = {
   "/app/integrations/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings,
 };
+const tiles: Record<string, string> = {
+  "/app/dashboard/": "from-blue-500 to-cyan-400", "/app/projects/": "from-amber-500 to-orange-500", "/app/reviews/": "from-violet-500 to-indigo-500",
+  "/app/integrations/": "from-emerald-500 to-teal-500", "/app/workspaces/": "from-sky-500 to-blue-500", "/app/members/": "from-pink-500 to-rose-500",
+  "/app/api-keys/": "from-yellow-500 to-amber-600", "/app/audit/": "from-teal-500 to-cyan-500", "/app/settings/": "from-slate-500 to-slate-600",
+};
 const adminPaths = ["/app/members/", "/app/api-keys/", "/app/audit/", "/app/integrations/", "/app/workspaces/", "/app/settings/"];
 const tabs = ["/app/dashboard/", "/app/projects/", "/app/reviews/", "/app/integrations/"];
 
@@ -96,7 +101,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 return (
                   <Link key={href} href={href!} onClick={close} aria-current={(pathname.startsWith(href!) || (pathname.startsWith("/app/link-slack/") && href === "/app/integrations/")) ? "page" : undefined}
                     className="flex items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:text-link dark:hover:bg-slate-800 dark:aria-[current=page]:bg-brand-700/20">
-                    <span className="grid size-9 place-items-center rounded-full bg-slate-100 dark:bg-slate-800"><Icon size={20} /></span>
+                    <span className={clsx("grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm", tiles[href!] ?? "from-slate-500 to-slate-600")}><Icon size={18} /></span>
                     {label}
                   </Link>
                 );
@@ -105,9 +110,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           );
         })}
         <details className="px-2 text-xs text-slate-500">
-          <summary className="font-semibold">Planned tools</summary>
+          <summary className="font-semibold">Coming later</summary>
           {NAV.flatMap(group => group.items).filter(item => !item.href).map(item =>
-            <p key={item.label} className="py-1">{item.label} · Phase {item.phase}</p>)}
+            <p key={item.label} className="py-1">{item.label}</p>)}
         </details>
       </nav>
     </>
@@ -129,14 +134,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </Dialog>
           <span className="hidden text-lg font-bold xl:inline">{BRAND}</span>
         </div>
-        <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:absolute lg:inset-y-0 lg:left-1/2 lg:w-[440px] lg:-translate-x-1/2 lg:pb-0 lg:shadow-none">
+        <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:absolute lg:inset-y-0 lg:left-1/2 lg:w-[480px] lg:-translate-x-1/2 lg:pb-0 lg:shadow-none">
           {tabs.map(path => {
             const Icon = icons[path];
             const label = pages.find(item => item.href === path)?.label;
             return <Link key={path} href={path} title={label} aria-label={label} aria-current={pathname.startsWith(path) ? "page" : undefined}
               className={clsx("flex h-14 min-w-0 flex-1 flex-col items-center justify-center border-b-[3px]", pathname.startsWith(path) ? "border-brand-600 text-link" : "border-transparent text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800")}>
-              <Icon size={24} />
-              <span aria-hidden className="max-w-full truncate text-[11px] leading-4 lg:hidden">{shortLabels[path] ?? label}</span>
+              <span className={clsx("grid size-7 place-items-center rounded-full bg-gradient-to-br text-white", tiles[path])}><Icon size={16} /></span>
+              <span aria-hidden className="max-w-full truncate text-[11px] font-semibold leading-4">{shortLabels[path] ?? label}</span>
             </Link>;
           })}
           <Dialog title="Menu" trigger={open => <button className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center lg:hidden" aria-label="Open menu" onClick={open}><Menu size={24} /><span aria-hidden className="text-[11px] leading-4">Menu</span></button>}>
@@ -148,7 +153,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Sun className="hidden size-5 dark:block" /><Moon className="size-5 dark:hidden" />
           </button>
           <button onClick={signOut} className="round-control" aria-label="Sign out"><LogOut size={20} /></button>
-          <Link href="/select/" className="round-control font-bold text-link" aria-label={`Choose organization, ${me.display_name}, ${membership.role_name}`} title={`${me.display_name} · ${membership.role_name}`}>
+          <Link href="/select/" className="round-control bg-gradient-to-br from-brand-500 to-violet-500 font-bold text-white dark:bg-gradient-to-br" aria-label={`Choose organization, ${me.display_name}, ${membership.role_name}`} title={`${me.display_name} · ${membership.role_name}`}>
             {(me.display_name || me.email).slice(0, 1).toUpperCase()}
           </Link>
         </div>

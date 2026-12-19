@@ -25,8 +25,8 @@ it("shows a key only after creation and keeps it hidden when the list is searche
     return Response.json(created ? [entry] : []);
   });
   render(<Providers><ApiKeys/></Providers>);
-  await screen.findByText("No API keys");
-  await screen.findByText("Read only");
+  await screen.findByText("No API keys yet");
+  await screen.findAllByText("Read only");
   expect(screen.queryByText(marker)).toBeNull();
   fireEvent.change(screen.getByLabelText("Name"),{target:{value:entry.name}});
   fireEvent.click(screen.getByRole("button",{name:"Create key"}));
@@ -37,6 +37,7 @@ it("shows a key only after creation and keeps it hidden when the list is searche
   fireEvent.click(screen.getByText("Clear search"));
   expect(screen.queryByText(marker)).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Revoke"}));
-  await screen.findByText("No API keys");
+  fireEvent.click(await screen.findByRole("button",{name:"Revoke key"}));
+  await screen.findByText("No API keys yet");
   expect(fetcher.mock.calls.some(([path,init]) => String(path).endsWith(entry.id) && init?.method === "DELETE")).toBe(true);
 });

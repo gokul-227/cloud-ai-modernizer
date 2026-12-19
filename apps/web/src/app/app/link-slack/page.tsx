@@ -8,6 +8,7 @@ import { Badge, Button, Card, ErrorNotice, Facts, Loading, PageHeader } from "@/
 import { api, session, type Integration, type Role } from "@/lib/api";
 import { useCurrentMembership, useMe } from "@/lib/hooks";
 import { linkTokenOrg, type SlackUserLink } from "@/lib/slack";
+import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 // Sign-in is enforced by the /app layout; the token comes from the bot's direct message.
 function LinkSlack() {
@@ -25,9 +26,7 @@ function LinkSlack() {
   }
   if (me && !membership) {
     return (
-      <p className="text-sm text-red-700 dark:text-red-300">
-        This link is for an organization you are not a member of. Sign in with the account that belongs to it, or ask an admin to invite you.
-      </p>
+      <IllustratedEmpty title="This organization is not available to your account" tone="orange"><p>This link is for an organization you are not a member of. Sign in with the account that belongs to it, or ask an admin to invite you.</p><Link className="action soft mt-3" href="/app/members/">Review organization access</Link></IllustratedEmpty>
     );
   }
   if (done) {
@@ -78,11 +77,11 @@ function GetLink() {
     <>
       <h2 className="text-xl font-bold">Get your personal link from Slack</h2>
       <p className="mt-1 text-slate-600 dark:text-slate-400">This page opens from a link that the Slack bot sends you. The address you used does not contain one.</p>
-      <ol className="mt-5 space-y-5">
+      <ol className="mt-5 grid gap-3 sm:grid-cols-3">
         {STEPS.map(([title, text], i) => (
-          <li key={title} className="flex gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full soft font-bold" aria-hidden>{i + 1}</span>
-            <span><span className="block font-semibold">{title}</span><span className="text-slate-600 dark:text-slate-400">{text}</span></span>
+          <li key={title} className="panel flex flex-col gap-3 p-4">
+            <span className={`grid size-10 shrink-0 place-items-center rounded-full ${["bg-purple-100 text-purple-800", "bg-blue-100 text-blue-700", "bg-green-100 text-green-800"][i]} font-bold`} aria-hidden>{i + 1}</span>
+            <span><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">{text}</span></span>
           </li>
         ))}
       </ol>
@@ -96,7 +95,7 @@ function SlackStatus() {
   const slack = integrations.data?.filter((i) => i.provider === "slack" && i.status === "active") ?? [];
   return (
     <Card title="Slack in this organization">
-      {integrations.isLoading || links.isLoading ? <Loading /> : integrations.error || links.error ? <ErrorNotice error={integrations.error ?? links.error} /> : (
+      {integrations.isLoading || links.isLoading ? <Loading /> : integrations.error || links.error ? <ErrorNotice error={integrations.error ?? links.error} onRetry={integrations.error ? () => integrations.refetch() : () => links.refetch()} /> : (
         <>
           <Facts items={[
             ["Slack workspace", slack.length ? slack.map((i) => i.display_name).join(", ") : "Not connected"],
@@ -117,6 +116,7 @@ export default function LinkSlackPage() {
   return (
     <>
       <PageHeader title="Link your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
+      <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-600 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Personal connection</p><h2 className="mt-1 text-lg font-bold">Slack follows your organization access</h2><p className="mt-1 text-sm text-blue-50">Commands run with your permissions, and linking can be removed at any time.</p></div><CloudIllustration tone="purple" scene="integrations"/></div>
       <div className="page-grid">
         <div>
           <Card>

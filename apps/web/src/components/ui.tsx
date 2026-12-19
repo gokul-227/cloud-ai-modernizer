@@ -91,7 +91,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
     <dl className="divide-y divide-slate-100 dark:divide-slate-800">
       {items.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-          <dt className="text-slate-500">{label}</dt>
+          <dt className="shrink-0 text-slate-500">{label}</dt>
           <dd className="text-right font-semibold tabular-nums">{value}</dd>
         </div>
       ))}
@@ -128,19 +128,39 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
-export function ErrorNotice({ error }: { error: unknown }) {
+export function SuccessNotice({ children }: { children: ReactNode }) {
+  return <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{children}</p>;
+}
+
+export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   if (!error) return null;
   const e = error instanceof ApiError ? error : null;
+  const plainText = (value: string | null | undefined) => {
+    if (!value) return null;
+    const text = value.trim();
+    if (!/^[\[{]/.test(text)) return value;
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const record = parsed as Record<string, unknown>;
+        for (const candidate of [record.detail, record.title, record.message]) {
+          if (typeof candidate === "string" && candidate.trim() && !/^[\[{]/.test(candidate.trim())) return candidate;
+        }
+      }
+    } catch { /* Treat malformed JSON shaped text as an opaque server response. */ }
+    return null;
+  };
   const message =
     e?.status === 403 && !["suspended", "sharing_paused"].includes(e.code)
       ? `Access denied. ${typeof e.body?.permission === "string" ? `You need the ${e.body.permission} permission.` : "Ask your organization owner for access."}`
-      : e?.detail || e?.title || (error instanceof Error ? error.message : "Something went wrong");
+      : plainText(e?.detail) || plainText(e?.title) || (error instanceof Error ? plainText(error.message) : null) || "Something went wrong. Please try again.";
   return (
     <div role="alert" className="flex gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {message}
         {e?.body?.request_id ? <span className="ml-1 font-mono text-xs opacity-70">ref {String(e.body.request_id).slice(0, 8)}</span> : null}
+        {onRetry && <button type="button" onClick={onRetry} className="ml-3 font-semibold underline underline-offset-2">Retry</button>}
       </span>
     </div>
   );

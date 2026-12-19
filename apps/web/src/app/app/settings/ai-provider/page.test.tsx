@@ -66,10 +66,9 @@ it("fills the preset, saves, tests and confirms before removal", async () => {
   fireEvent.click(screen.getByText("Save"));
   fireEvent.click(await screen.findByText("Test connection"));
   expect(await screen.findByText(/auth failed/)).toBeTruthy();
-  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
   fireEvent.click(screen.getByText("Delete"));
-  expect(confirm).toHaveBeenCalledOnce();
+  expect(screen.getByRole("dialog").textContent).toContain("test-model");
   expect(api).not.toHaveBeenCalledWith(path + "/first", { method: "DELETE" });
-  fireEvent.click(screen.getByText("Delete"));
-  await waitFor(() => expect(screen.getByText("No AI provider saved yet.")).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Delete provider" }));
+  await waitFor(() => expect(screen.getByRole("heading", { name: "No AI provider saved yet" })).toBeTruthy());
 });

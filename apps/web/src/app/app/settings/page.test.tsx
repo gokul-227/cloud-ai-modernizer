@@ -1,0 +1,37 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { Providers } from "../../providers";
+import Settings from "./page";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it("requires the named organization slug before deleting the organization", async () => {
+  const org = { id: "org-1", name: "Northwind", slug: "northwind", created_at: "2026-01-01T00:00:00Z" };
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.includes("/organizations/current") && init?.method === "DELETE") return new Response(null, { status: 204 });
+    if (url.includes("/organizations/current")) return Response.json(org);
+    if (url.includes("/members")) return Response.json([]);
+    if (url.includes("/roles")) return Response.json([]);
+    if (url.includes("/workspaces") || url.includes("/projects")) return Response.json({ items: [], next_cursor: null });
+    if (url.includes("/audit-events")) return Response.json({ items: [] });
+    return Response.json({});
+  });
+  render(<Providers><Settings /></Providers>);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete organization" }));
+  let dialog = screen.getByRole("dialog");
+  fireEvent.change(within(dialog).getByLabelText("Type the organization slug to confirm"), { target: { value: "northwind" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  fireEvent.click(screen.getByRole("button", { name: "Delete organization" }));
+  dialog = screen.getByRole("dialog");
+  const slugInput = within(dialog).getByLabelText("Type the organization slug to confirm") as HTMLInputElement;
+  expect(slugInput.value).toBe("");
+  const confirm = within(dialog).getByRole("button", { name: "Delete organization" });
+  expect((confirm as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(slugInput, { target: { value: "northwind" } });
+  expect((confirm as HTMLButtonElement).disabled).toBe(false);
+  fireEvent.click(confirm);
+  await vi.waitFor(() => expect(fetcher.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true));
+});

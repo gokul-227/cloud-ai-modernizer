@@ -30,7 +30,7 @@ it("does not render a directory after denial", async () => {
 });
 
 it("distinguishes missing usage from zero", async () => {
-  const fetcher = open("usage",{ items:[{name:"Organisation",reviews:0,model_tokens:null,model_calls:null}] });
+  const fetcher = open("usage",{ items:[{name:"Organization",reviews:0,model_tokens:null,model_calls:null}] });
   await screen.findByText("0");
   expect(screen.getAllByText("Not recorded")).toHaveLength(2);
   for (const [,init] of fetcher.mock.calls) expect(init?.headers).not.toHaveProperty("X-Organization-Id");
@@ -61,7 +61,7 @@ it.each(["organizations","audit","jobs","users","flags","operators"])("handles e
   await screen.findByText("No results found.");
 });
 
-it("finds the newest organisation even on later alphabetical pages", async () => {
+it("finds the newest organization even on later alphabetical pages", async () => {
   const fetcher = vi.spyOn(globalThis,"fetch").mockImplementation(async path => {
     const url = String(path);
     if (url.endsWith("/me")) return Response.json({role:"support",id:"actor"});
