@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAdvance, defaultStage, emptySource, isPublicGitUrl, reviewHref, slugify, sourceError, sourceRequest } from "./firstRun";
+import { canAdvance, defaultStage, emptySource, firstRunChecklist, isPublicGitUrl, reviewHref, slugify, sourceError, sourceRequest, trialMessage } from "./firstRun";
 
 describe("firstRun helpers", () => {
   it("slugifies with a minimum length", () => {
@@ -45,5 +45,14 @@ describe("firstRun helpers", () => {
     expect(defaultStage("requirements")).toBe("idea");
     expect(defaultStage("git")).toBe("early");
     expect(reviewHref("a b")).toBe("/app/reviews/detail/?id=a%20b");
+  });
+  it("derives checklist progress from real organization counts", () => {
+    expect(firstRunChecklist({projects:0,reviews:0,members:1,hasProvider:false}).map(x=>x.done)).toEqual([false,false,false,false]);
+    expect(firstRunChecklist({projects:1,reviews:1,members:2,hasProvider:true}).map(x=>x.done)).toEqual([true,true,true,true]);
+  });
+  it("describes trial access without claiming a count the API does not expose", () => {
+    expect(trialMessage({has_org_provider:false,trial_exhausted:false})).toMatch(/trial is available/);
+    expect(trialMessage({has_org_provider:false,trial_exhausted:true})).toMatch(/trial is used/);
+    expect(trialMessage({has_org_provider:true,trial_exhausted:true})).toMatch(/configured provider/);
   });
 });

@@ -244,9 +244,9 @@ export default function GetStarted() {
                 </Field>
               )}
               {source.kind === "git" && (
-                <Field label="Repository URL" hint="Public repositories only.">
+                <div className="space-y-2"><Field label="Repository URL" hint="Public repositories only. The repository is read as a snapshot; code is not executed.">
                   <Input type="url" placeholder="https://github.com/owner/repo" value={source.url} onChange={(e) => setSource({ ...source, url: e.target.value })} />
-                </Field>
+                </Field><p className="text-xs text-slate-500">Try a public example:</p><div className="flex gap-2"><Button type="button" variant="secondary" onClick={() => setSource({ ...source, url: "https://github.com/expressjs/express" })}>Express</Button><Button type="button" variant="secondary" onClick={() => setSource({ ...source, url: "https://github.com/pallets/flask" })}>Flask</Button></div></div>
               )}
               {source.kind === "github" &&
                 (githubs.isLoading ? (
