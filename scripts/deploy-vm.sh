@@ -29,13 +29,20 @@ echo "==> build (arm64, low priority)"
 echo "==> migrate + start"
 "${SSH[@]}" "$COMPOSE up -d --remove-orphans"
 
-echo "==> tunnel URL"
-URL=""
-for _ in $(seq 1 30); do
-  URL=$("${SSH[@]}" "docker logs acf-cloudflared 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1" || true)
-  [ -n "$URL" ] && break; sleep 2
-done
-[ -n "$URL" ] || { echo "no tunnel URL found"; exit 1; }
+echo "==> public URL"
+# Named tunnel (ACF_TUNNEL_TOKEN in Infisical): fixed domain. Without a token: quick tunnel, random URL.
+PUBLIC_DOMAIN="${ACF_PUBLIC_DOMAIN:-https://ai-software-modernizer.com}"
+if "${SSH[@]}" "grep -q '^ACF_TUNNEL_TOKEN=.' $REMOTE/secrets.env"; then
+  URL="$PUBLIC_DOMAIN"
+else
+  "${SSH[@]}" "$COMPOSE --profile quick-tunnel up -d cloudflared-quick"
+  URL=""
+  for _ in $(seq 1 30); do
+    URL=$("${SSH[@]}" "docker logs acf-cloudflared-quick 2>&1 | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1" || true)
+    [ -n "$URL" ] && break; sleep 2
+  done
+  [ -n "$URL" ] || { echo "no tunnel URL found"; exit 1; }
+fi
 CURRENT=$("${SSH[@]}" "grep -oE 'https://.*' $REMOTE/public.env || true")
 if [ "$URL" != "$CURRENT" ]; then
   "${SSH[@]}" "echo ACF_PUBLIC_URL=$URL > $REMOTE/public.env && $COMPOSE up -d --no-deps api"

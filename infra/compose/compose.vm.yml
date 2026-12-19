@@ -2,7 +2,9 @@
 # Rules (docs/ARCHITECTURE.md §11, ARCHITECTURE_REVIEW 12.1): every container is prefixed acf-, has hard
 # CPU/memory caps (running total <= 1.5 CPU, <= 2.5 GB), low CPU shares and a high OOM score so ACF is
 # killed/throttled before RAP. Own Postgres/Redis on an acf-only network. No untrusted code execution (D-8).
-# Ingress: Cloudflare quick tunnel -> acf-caddy (static web + API on one origin). Only host port: loopback.
+# Ingress: named Cloudflare Tunnel (ai-software-modernizer.com) -> acf-caddy (static web + API on one origin).
+# Only host port: loopback. The tunnel token is ACF_TUNNEL_TOKEN in the secrets env file; the quick tunnel
+# (random trycloudflare.com URL) is kept as the `quick-tunnel` profile for a box without a token.
 # Runbook: docs/deploy/vm-demo.md. Secrets come from Infisical via --env-file (never committed).
 name: acf
 x-guard: &guard
@@ -93,7 +95,19 @@ services:
     <<: *guard
     container_name: acf-cloudflared
     image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${ACF_TUNNEL_TOKEN:?set ACF_TUNNEL_TOKEN or use the quick-tunnel profile}
+    mem_limit: 96m
+    memswap_limit: 96m
+    cpus: 0.1
+    depends_on: [caddy]
+  cloudflared-quick:
+    <<: *guard
+    container_name: acf-cloudflared-quick
+    image: cloudflare/cloudflared:latest
     command: ["tunnel", "--no-autoupdate", "--url", "http://acf-caddy:80"]
+    profiles: [quick-tunnel]
     mem_limit: 96m
     memswap_limit: 96m
     cpus: 0.1

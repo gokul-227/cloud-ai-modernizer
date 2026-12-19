@@ -7,13 +7,14 @@ Files: `infra/compose/compose.vm.yml`, `infra/compose/caddy.Dockerfile`, `infra/
 - Containers (all `acf-*`, project `acf`, network `acf-net`, volumes `acf-pgdata`, `acf-data`):
   `acf-postgres` (pgvector pg16), `acf-redis`, `acf-migrate` (one-shot `alembic upgrade head`), `acf-api`,
   `acf-caddy` (static Next.js export + `/api/*`, `/mcp`, `/health/*`, `/webhooks/*`, `/oidc/*` -> api),
-  `acf-cloudflared` (quick tunnel -> `http://acf-caddy:80`).
+  `acf-cloudflared` (named Cloudflare Tunnel `acf-vm` -> `http://acf-caddy:80`, serving https://ai-software-modernizer.com;
+  token `ACF_TUNNEL_TOKEN`). Without a token, the `quick-tunnel` profile (`acf-cloudflared-quick`) gives a random trycloudflare.com URL.
 - Caps: running total 1.25 CPU / ~1.7 GB (+0.2 CPU / 256 MB while migrate runs), `cpu_shares=128`,
   `oom_score_adj=900`, so RAP always wins. Only host port: `127.0.0.1:18480` (caddy).
 - Mode: `ACF_ENVIRONMENT=staging`, `ACF_AUTH_MODE=demo` (passcode sign-in). Static analysis only.
 - Secrets: Infisical project `INFISICAL_PROJECT_ID`, env `prod` -> `/home/opc/acf/secrets.env` (0600).
   Used: `ACF_OWNER_DB_PASSWORD`, `ACF_APP_DB_PASSWORD`, `ACF_DEMO_PASSCODE`, `ACF_DEV_TOKEN_SECRET`,
-  `ACF_ENCRYPTION_KEY`, `ACF_STATE_SECRET`, `ACF_CLOUDFLARE_AI_TOKEN`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`.
+  `ACF_ENCRYPTION_KEY`, `ACF_STATE_SECRET`, `ACF_TUNNEL_TOKEN`, `ACF_CLOUDFLARE_AI_TOKEN`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`.
   The public URL lives in `/home/opc/acf/public.env` (`ACF_PUBLIC_URL=...`).
 
 ## Deploy / redeploy
@@ -26,7 +27,7 @@ Needs local `ssh -i ~/.ssh/oci_rap` access and a logged-in `infisical` CLI. Noth
 ```bash
 ssh -i ~/.ssh/oci_rap opc@VM_HOST_REDACTED "cat ~/acf/public.env; docker logs acf-cloudflared 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1"
 ```
-The quick-tunnel URL changes whenever `acf-cloudflared` restarts; rerun `scripts/deploy-vm.sh` to pick up the new one.
+Production URL: https://ai-software-modernizer.com (DNS on Cloudflare, public hostnames routed in the `acf-vm` tunnel). The quick-tunnel URL (fallback only) changes whenever `acf-cloudflared-quick` restarts; rerun `scripts/deploy-vm.sh` to pick it up.
 Passcode: `infisical secrets get ACF_DEMO_PASSCODE --projectId INFISICAL_PROJECT_ID --env prod --plain`.
 
 ## Operate
