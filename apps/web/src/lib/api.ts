@@ -1,3 +1,4 @@
+import type { Pipelines } from "./pipelines";
 // Typed client for the control-plane API. Errors follow RFC 9457 problem+json.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 const TOKEN_KEY = "acf.token";
@@ -152,6 +153,7 @@ export type Review = {
   target_cloud: string | null;
   source_ids: string[];
   profile: Record<string, unknown> & {
+    pipelines?: Pipelines;
     ai?: { product_understanding?: string; requirements_refined?: string[]; requirements_basis?: "requirements" | "inferred_from_code"; target_architecture?: TargetArchitecture };
     /** AI feature ideas: kept apart from findings and not counted in the score. */
     suggestions?: Suggestion[];

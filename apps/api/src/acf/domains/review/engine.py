@@ -28,6 +28,7 @@ from acf.domains.review.analyzers import (
     dependencies,
     infra,
     inventory,
+    pipelines,
     quality,
     requirements,
     security,
@@ -177,7 +178,7 @@ async def _load_inputs(
             reqs.append((src.name, src.content))
         elif src.storage_key:
             data = await asyncio.to_thread(blob_path(settings, org_id, src.storage_key).read_bytes)
-            part = await asyncio.to_thread(load_zip, data)
+            part = await asyncio.to_thread(load_zip, data, str(src.id))
             if snap is None:
                 snap = part
             else:  # several archives: namespace by source name
@@ -244,6 +245,8 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         await _set(org_id, review_id, stage="static analysis")
         profile = await asyncio.to_thread(inventory.profile, snap)
         found += inventory.findings(profile)
+        profile["pipelines"], pipeline_findings = await asyncio.to_thread(pipelines.analyze, snap)
+        found += pipeline_findings
         graph = await asyncio.to_thread(architecture.extract, snap)
         profile["current_architecture"] = graph
         inventory.merge_graph(profile, graph)  # data stores from Compose / Kubernetes / IaC / code

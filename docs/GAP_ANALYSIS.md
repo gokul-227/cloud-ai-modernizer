@@ -25,7 +25,7 @@ Baseline before the redesign. Compared MASTER_SPEC §§2–6 and 13, ROADMAP pha
 | 8 Software factory | partial | D/integrations/pr_review.py reviews existing changes. Task planning, coding sessions, patch generation, test execution, draft PR creation, approval and merge tracking missing. |
 | 9 Model gateway and review jobs | partial | D/review/{gateway,engine}.py and A/main.py handle inference and review processing. Provider availability unverified. No durable multi-agent scheduler, agent registry, memory, skills, evaluation or approval queue. |
 | 10 Isolated execution | missing | D/review/fetch.py reads sources. No sandbox execution service, egress broker or isolation acceptance suite found. |
-| 11 Data engineering | missing | D/review/analyzers covers static signals only. No pipeline lineage, synthetic validation or optimisation PR workflow. |
+| 11 Data engineering | partial | Static review inventory, read/write lineage with file evidence, findings and planning dependencies. Dynamic resolution, runtime validation, synthetic tests of actual pipelines and optimisation PRs remain open. |
 | 12 Product feedback | missing | D/integrations/trackers.py creates tickets from findings. No feedback ingestion, clustering, impact or delivery tracking. |
 | 13 Operations | missing | R lacks incident, monitoring, drift, RCA and remediation workflows. Slack review notifications do not provide a notification centre. |
 | 14 Tenant protection and audit | implemented | A/db.py, rbac.py, D/audit, R/workspaces.py audit list and verification, apps/api/tests/test_tenant_isolation.py. Runtime isolation remains unverified here. |

@@ -60,3 +60,14 @@ Open a project and finish a review or open Files to index an uploaded archive. I
 - **Terraform** previews the files. Numbers in the README follow the Components table. Download the ZIP for technical review. Check the database engine, container settings, network and permissions. Some services need manual work. No resources are created.
 
 Use Markdown or CSV to download the selected version. An organization owner or admin can type a reason and select **Approve and lock**. Approval locks that version. It does not start a migration. **Generate new version** builds a fresh draft from the latest eligible input. Previous edits stay in their original versions. Changing the cloud takes effect when you generate a new version.
+
+## Review data pipelines
+
+Run a review with a code archive or Git snapshot. Open **Data pipelines** in the review. Older reviews do not have this section.
+
+- Open **Inventory** to see jobs, tasks, schedules, model settings and other details found in the files.
+- Read **Lineage** to see which jobs read or write each table, model, topic or file. Select a file and line to open **Files**. If the project has a newer source, Files warns you instead of showing the wrong line.
+- Use **Pipeline findings** to check risks and suggested fixes. The main findings list lets you change a finding’s status. Check inherited settings and actual data sizes before making changes.
+- Generate a new project plan to see suggested cloud services and the order for moving related jobs and data. A topic must be available before its clients. A job that builds a model comes before jobs that read it.
+
+The review reads code without running it. “No data pipelines found in this source” means the scan found no supported patterns. It can miss names built at run time, custom layouts and excluded files.

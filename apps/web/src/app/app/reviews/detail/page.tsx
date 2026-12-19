@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { Architecture } from "@/components/review/Architecture";
 import { CloudOptions } from "@/components/review/CloudOptions";
+import { DataPipelines } from "@/components/review/DataPipelines";
 import { CostEfficiency } from "@/components/review/CostEfficiency";
 import { CoveragePanel } from "@/components/review/CoveragePanel";
 import { statusTone } from "@/components/review/ProductReview";
@@ -322,6 +323,10 @@ function Report() {
           <CoveragePanel coverage={r.coverage} />
 
           {archView && <Architecture view={archView} narrativePending={narrativePending(review.data)} />}
+
+          {r.profile.pipelines && (
+            <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} />
+          )}
 
           <CloudOptions view={cloudView(prof, r.target_cloud)} aiReason={r.coverage.ai?.used ? r.coverage.ai.partial_reason : r.coverage.ai?.reason} />
 
