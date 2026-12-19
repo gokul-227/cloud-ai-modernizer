@@ -1,17 +1,10 @@
 import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
 import { publicMetadata } from "@/lib/publicPages";
+import { ArrowRight, KeyRound, ShieldCheck, Sparkles } from "lucide-react";
 
 export const metadata = publicMetadata("/pricing/");
 
 export default function Page() {
-  return <PublicShell>
-    <article className="panel mx-auto my-6 w-[calc(100%-2rem)] max-w-xl space-y-4 p-5">
-      <h1 className="text-2xl font-bold">Pricing</h1>
-      <h2 className="text-xl font-bold">Free during launch — bring your own AI key</h2>
-      <p>EUR 0 during launch. No payment card needed.</p>
-      <p>Your AI provider may charge for use. A limited trial is available when you have no provider. Static checks keep working after the trial.</p>
-      <Link href="/login/" className="action bg-brand-600 text-white">Start free</Link>
-    </article>
-  </PublicShell>;
+  return <PublicShell><div className="mx-auto max-w-6xl px-4 py-8 sm:px-6"><section className="public-hero grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10"><div><p className="font-semibold text-link">Simple launch pricing</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">Start modernising for free.</h1><h2 className="mt-3 text-xl font-bold">Free during launch — bring your own AI key</h2><p className="mt-3 max-w-xl text-slate-700 dark:text-slate-300">Cloud AI Modernizer is free during launch. Bring your own AI key, or try the limited 3-review trial.</p><Link href="/login/" className="action mt-5 bg-brand-600 text-white">Start free <ArrowRight size={18}/></Link></div><div className="rounded-2xl bg-white p-5 shadow-card dark:bg-slate-900"><div className="flex items-center justify-between"><span className="text-sm font-semibold">Launch plan</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Free</span></div><p className="mt-4 text-4xl font-bold">€0</p><p className="text-sm text-slate-500">No payment card needed</p><hr className="my-4 border-slate-200 dark:border-slate-700"/><ul className="space-y-3">{[[KeyRound,"Bring your own AI key"],[Sparkles,"3-review trial available"],[ShieldCheck,"Static checks keep working after the trial"]].map(([Icon,label])=>{const Glyph=Icon as typeof KeyRound;return <li key={label as string} className="flex items-center gap-3"><span className="grid size-9 place-items-center rounded-full bg-blue-100 text-blue-700"><Glyph size={18}/></span><span>{label as string}</span></li>})}</ul></div></section><p className="mx-auto mt-4 max-w-4xl text-sm text-slate-600 dark:text-slate-400">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p></div></PublicShell>;
 }

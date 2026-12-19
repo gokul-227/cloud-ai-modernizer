@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: "Review code, map your architecture and compare cloud options with Cloud AI Modernizer.",
 };
 
-// Applies the saved or system colour scheme before first paint to avoid a flash.
-const themeScript = `try{const t=localStorage.getItem('acf.theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+// Marketing pages start in light mode; an explicit saved choice still wins.
+const themeScript = `try{const t=localStorage.getItem('acf.theme');const p=location.pathname;const appArea=p.startsWith('/app')||p.startsWith('/staff');if(t==='dark'||(!t&&appArea&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

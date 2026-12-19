@@ -41,7 +41,7 @@ export default function Login() {
   return (
     <PublicShell>
       <div className="mx-auto grid max-w-5xl content-center gap-5 px-4 py-6 md:min-h-[calc(100svh-7rem)] lg:min-h-[calc(100svh-3.5rem)] md:grid-cols-[minmax(0,360px)_minmax(0,420px)] md:justify-center md:gap-x-10 md:gap-y-6 md:px-6 lg:gap-x-24">
-        <header className="self-end">
+        <header className="public-hero self-end rounded-2xl p-5 sm:p-7">
           <h1 className="flex items-center gap-3 text-2xl font-bold">
             <span className="hidden md:block"><Mark /></span> {BRAND}
           </h1>
@@ -50,7 +50,7 @@ export default function Login() {
           </p>
         </header>
 
-        <section aria-labelledby="sign-in" className="panel self-center p-4 sm:p-6 md:col-start-2 md:row-span-2 md:row-start-1">
+        <section aria-labelledby="sign-in" className="panel self-center border-t-4 border-brand-500 p-4 sm:p-6 md:col-start-2 md:row-span-2 md:row-start-1">
           <h2 id="sign-in" className="mb-4 text-xl font-bold">{mode === "workos" ? "Sign in or sign up" : "Sign in"}</h2>
           {!mode ? <Loading label="Loading sign-in options" /> : mode === "unavailable" ? (
             <p role="alert">Could not load sign-in options. <a className="text-link underline" href="/login/">Try again</a></p>
@@ -91,7 +91,7 @@ export default function Login() {
 
         <aside aria-label="After sign-in" className="space-y-4 self-start">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+            <span className="color-tile flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 text-white">
               <Building2 className="size-5" aria-hidden />
             </span>
             <div>
@@ -100,7 +100,7 @@ export default function Login() {
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+            <span className="color-tile flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-pink-500 text-white">
               <FileSearch className="size-5" aria-hidden />
             </span>
             <div>

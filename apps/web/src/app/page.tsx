@@ -4,6 +4,8 @@ import Link from "next/link";
 import { BRAND } from "@/components/Brand";
 import { PublicShell } from "@/components/public/PublicShell";
 import { ReportExample } from "@/components/public/ReportExample";
+import { ModernizerIllustration } from "@/components/public/ModernizerIllustration";
+import { GUIDES } from "@/lib/guides";
 import { LANDING_INTEGRATIONS, STATUS_HEADING, groupByStatus } from "@/lib/landing";
 
 export const metadata = publicMetadata("/");
@@ -44,10 +46,10 @@ export default function Landing() {
   return (
     <PublicShell landing>
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-10">
-        <section aria-labelledby="hero" className="grid items-center gap-6 py-6 md:min-h-[calc(100svh-7rem)] md:grid-cols-[4fr_5fr] lg:min-h-[calc(100svh-3.5rem)] lg:gap-16">
+        <section aria-labelledby="hero" className="public-hero grid items-center gap-6 overflow-hidden rounded-2xl px-5 py-7 sm:px-8 md:grid-cols-[4fr_5fr] lg:gap-10">
           <div>
             <p className="flex items-center gap-2 font-semibold text-link"><Cloud aria-hidden /> Cloud modernisation</p>
-            <h1 id="hero" className="mt-3 max-w-sm text-2xl font-bold">Review your code and plan your move to the cloud</h1>
+            <h1 id="hero" className="mt-3 max-w-xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">Make your next cloud move with evidence.</h1>
             <p className="mt-3 max-w-md text-slate-600 dark:text-slate-400">
               See how your system fits together, what could break and what to fix first.
               Compare a move to AWS, Azure or Google Cloud before you commit.
@@ -70,21 +72,33 @@ export default function Landing() {
               ))}
             </ul>
           </div>
-          <ReportExample />
+          <div className="animate-in"><ModernizerIllustration /></div>
         </section>
+
+        <section aria-label="Modernisation workflow" className="my-5 grid gap-3 sm:grid-cols-3">
+          {[["3-review trial", "Try the review workflow before choosing a provider", "#0866ff"], ["Bring your own AI key", "You control the AI provider and its usage", "#7651d5"], ["Read only analysis", "Source files are inspected without running your code", "#21864a"]].map(([title, body, fg]) => <div key={title} className="panel p-4" style={{ borderTop: `4px solid ${fg}` }}><h2 className="font-bold" style={{ color: fg }}>{title}</h2><p className="mt-1 text-slate-600 dark:text-slate-400">{body}</p></div>)}
+        </section>
+        <section id="report" className="my-5"><ReportExample /></section>
 
         <section id="how" className="py-5">
           <h2 className="mb-3 text-xl font-bold">How it works</h2>
           <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map(({ icon: Icon, title, text }, index) => (
-              <li key={title} className="panel p-4">
-                <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-link"><Icon size={20} aria-hidden />Step {index + 1}</div>
+              <li key={title} className="panel border-t-4 border-brand-500 p-4">
+                <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-link"><span className="color-tile grid size-10 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-500 text-white"><Icon size={20} aria-hidden /></span>Step {index + 1}</div>
                 <h3 className="text-[17px] font-semibold">{title}</h3>
                 <p className="mt-1 text-slate-600 dark:text-slate-400">{text}</p>
               </li>
             ))}
           </ol>
         </section>
+
+        <section className="my-5 grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
+          <div className="panel p-5"><h2 className="text-xl font-bold">Compare cloud directions</h2><p className="mt-1 text-slate-600 dark:text-slate-400">Review trade-offs from the same source evidence.</p><div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-slate-200 text-sm dark:border-slate-700"><th className="p-2">Cloud</th><th className="p-2">Design focus</th><th className="p-2">Estimate</th></tr></thead><tbody>{[["AWS", "Broad managed service options", "Shown when verified data is available"], ["Azure", "Microsoft ecosystem integration", "Shown when verified data is available"], ["Google Cloud", "Data and container platforms", "Shown when verified data is available"]].map(([cloud, focus, estimate], i) => <tr key={cloud} className="border-b border-slate-100 last:border-0 dark:border-slate-800"><td className="p-2"><span className={`mr-2 inline-block size-3 rounded-full ${["bg-orange-400", "bg-sky-500", "bg-green-500"][i]}`} />{cloud}</td><td className="p-2">{focus}</td><td className="p-2 text-slate-600 dark:text-slate-400">{estimate}</td></tr>)}</tbody></table></div></div>
+          <div className="panel p-5"><h2 className="text-xl font-bold">Languages and frameworks</h2><p className="mt-1 text-slate-600 dark:text-slate-400">Static checks cover common application stacks.</p><div className="mt-4 grid grid-cols-3 gap-2">{["TypeScript", "Python", "Java", "Go", "PHP", "Ruby", "Docker", "Kubernetes", "Terraform"].map((item, i) => <span key={item} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold ${["bg-blue-100 text-blue-800", "bg-emerald-100 text-emerald-800", "bg-orange-100 text-orange-800", "bg-violet-100 text-violet-800"][i%4]}`}>{item}</span>)}</div></div>
+        </section>
+
+        <section className="my-5"><h2 className="mb-3 text-xl font-bold">Guides for the work ahead</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{GUIDES.slice(0,3).map((guide,i)=><Link key={guide.slug} href={guide.path} className={`panel overflow-hidden transition hover:-translate-y-0.5 ${["bg-gradient-to-br from-blue-100 to-cyan-100", "bg-gradient-to-br from-violet-100 to-pink-100", "bg-gradient-to-br from-amber-100 to-orange-100"][i]}`}><div className="p-4"><div className="mb-4 grid h-20 place-items-center rounded-lg bg-white/70 text-3xl" aria-hidden>{["⌘", "↗", "◈"][i]}</div><span className="text-xs font-semibold text-link">{guide.category}</span><h3 className="mt-1 text-[17px] font-bold">{guide.headline}</h3><p className="mt-1 text-sm text-slate-700">{guide.summary}</p></div></Link>)}</div></section>
 
         <section id="report" className="panel my-4 p-5">
           <h2 className="text-xl font-bold">What you get</h2>

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun } from "lucide-react";
+import { ArrowRight, BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Brand } from "@/components/Brand";
@@ -128,8 +128,9 @@ export function PublicShell({
           aria-label="Public navigation"
           className="fixed inset-x-0 bottom-0 z-30 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:static lg:w-auto lg:gap-1 lg:pb-0 lg:shadow-none"
         >
-          {primaryNav.map(({ href, label, icon: Icon }) => {
+          {primaryNav.map(({ href, label, icon: Icon }, index) => {
             const active = landing ? href === "/" : isCurrent(pathname, href);
+            const tiles = ["from-blue-500 to-cyan-400", "from-violet-500 to-indigo-500", "from-emerald-500 to-teal-400", "from-rose-500 to-orange-400", "from-amber-500 to-orange-400"];
             return (
               <Link
                 key={href}
@@ -137,9 +138,9 @@ export function PublicShell({
                 title={label}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className="flex h-14 max-w-24 flex-1 flex-col items-center justify-center border-b-[3px] border-transparent text-xs font-medium text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:h-14 lg:max-w-none lg:flex-none lg:flex-row lg:gap-1.5 lg:px-3 lg:text-sm dark:text-slate-400 dark:hover:bg-slate-800"
+                className="flex h-14 max-w-24 flex-1 flex-col items-center justify-center border-b-[3px] border-transparent text-xs font-semibold text-slate-600 transition hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:h-14 lg:max-w-none lg:flex-none lg:flex-row lg:gap-2 lg:px-3 lg:text-sm dark:text-slate-400 dark:hover:bg-slate-800"
               >
-                <Icon size={20} aria-hidden className="lg:hidden" />
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tiles[index]} text-white shadow-sm`}><Icon size={17} aria-hidden /></span>
                 <span>{label}</span>
               </Link>
             );
@@ -177,6 +178,7 @@ export function PublicShell({
       <main id="main">{children}</main>
 
       <footer className="mt-8 border-t border-slate-200 bg-panel px-4 py-8 text-xs dark:border-slate-800">
+        <div className="mx-auto mb-7 max-w-6xl rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white/85">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>
         <div className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-bold text-slate-900 dark:text-slate-100">Product</p>
