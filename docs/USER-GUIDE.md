@@ -38,3 +38,14 @@ Click *Run review*. It usually takes a few minutes. If the AI service is busy, t
 - **Pull-request comments**: turn on PR review for a project. On each pull request the bot comments only on new issues in the changed files and updates its comment on new commits.
 - **Slack**: add the Slack app, then run `link` in a direct message to the bot and confirm in the browser. After linking you can ask `projects`, `review <project>` and `status <project>`, and get a message in a channel when a review finishes. Commands run with your own permissions.
 - **MCP (AI assistants)**: create an API key under *API keys* and point your MCP-capable assistant at `/mcp`. It can list projects, reviews and findings, start a review and update finding status, with the same permissions as the key.
+
+## Explore a project's code
+
+Open a project and add a ZIP or Git source. Once the import is ready, **Repository** shows the newest available code. You can explore it before running a review. A requirements document alone has no files to browse.
+
+- **Files** shows folders, languages and sizes. Open a file and select a line number to link to it. Change the end of the link to `#L10-L20` to highlight lines 10 through 20. The recipient needs access to the project. If the source changes, open Files again and check the new lines. Binary, oversized and highly compressed files may have no preview. Imports can omit files altogether.
+- **Code map** searches names and paths. Select a result to see the declaration. People who can run reviews can choose **Rebuild index** to scan the stored archive again. To see newer code, import a new source.
+- **Wiki** starts with an overview. Pick a folder to see its key files, symbols, entry points, dependencies and routes where detected. Follow a citation to check the code. **Generated without AI** means the page uses the index alone.
+- **Ask** works best with a file, route or function name. Without a model, you see matching files and symbols. With a model, check each answer against its links. Keep passwords and keys out of questions. A configured model may receive your question and matching index details.
+
+The index reads code without running it. It can miss generated routes and declarations spread across several lines. Each snapshot holds up to 50,000 entries. The file list remains available when this limit is reached.

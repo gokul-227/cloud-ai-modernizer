@@ -110,3 +110,18 @@ class Finding(TimestampMixin, Base):
     evidence: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
     status: Mapped[str] = mapped_column(String(16), default="open")  # open|accepted|dismissed|fixed
     status_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class SourceIndex(Base):
+    __tablename__ = "source_indexes"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "source_id"],
+            ["product_sources.organization_id", "product_sources.id"],
+            ondelete="CASCADE",
+            name="fk_index_source",
+        ),
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB)

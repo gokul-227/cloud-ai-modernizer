@@ -119,3 +119,11 @@ Versioned REST under `/api/v1/...` (spec §8 list), OpenAPI generated. Cursor pa
 
 ## 12. Observability
 OpenTelemetry SDK in api/worker/web → collector → (interim) Grafana-compatible free tier or local Prometheus/Loki; JSON logs with `request_id`, `org_id`, `run_id`; secret redaction filter on all log sinks.
+
+## Repository exploration (phase 3)
+
+FastAPI generates the contract under `/api/v1/projects/{project_id}/repository`. GET routes are `files`, `file?path=...` and `symbols?q=...&offset=0&limit=30`. POST routes are `wiki?module=...`, `ask` (JSON field `question`) and `rebuild`. The optional source UUID query parameter pins a request to the latest stored source and returns 409 on change. Every route requires scoped project read access. Rebuilding additionally requires repository analysis. Staff and shared reports have no route to this data.
+
+The review domain selects the newest stored archive by creation time inside the tenant and project. It reuses the organization's blob path and bounded ZIP reader. The requested path is only a canonical snapshot dictionary key. No source path becomes a filesystem path. The file endpoint reopens the archive for text. The initial index read locks the source, checks for a concurrent build and caches metadata in a transaction. Migration 0013 adds `source_indexes` with a composite organization/source primary and foreign key, cascading deletion and forced tenant RLS. Each immutable source gets its own JSONB payload. Rebuild replaces that payload. A new source runs a full scan.
+
+Inventory supplies language names. Python AST and bounded line patterns for JavaScript, TypeScript, Java, Go and C# provide declarations and route evidence. Manifest names come from the dependency analyzer. The 50,000-entry limit applies to facts. Search pages slice the filtered in-memory payload. Wiki pages select folder evidence on demand. Ask ranks names and paths and includes nearby declarations. The gateway receives redacted questions and indexed names, kinds, paths and line numbers. It receives no file bodies. Each returned claim must reference a supplied evidence ID. This validates the destination only. The API rate limiter and gateway pacing apply. Attempted gateway requests produce tenant audit events with outcome counts and no prompts or answers. No billing changes.

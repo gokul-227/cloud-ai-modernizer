@@ -177,3 +177,46 @@ async def test_finding_counts_exclude_rollup_children_and_unverified(client, mak
     assert [r["finding_counts"] for r in listed if r["id"] == rid] == [expected]
     everything = (await client.get("/api/v1/reviews", headers=u.h())).json()["items"]
     assert [r["finding_counts"] for r in everything if r["id"] == rid] == [expected]
+
+
+async def test_repository_isolation(client, make_user, app_db):
+    owner = await make_user("repoowner")
+    other = await make_user("repoother")
+    pid = await setup_project(owner)
+    await setup_project(other)
+    project = f"/api/v1/projects/{pid}"
+    upload = await client.post(
+        project + "/sources/archive",
+        headers=owner.h(),
+        files={"file": ("sample.zip", make_zip({"main.py": "def main(): pass"}), "application/zip")},
+    )
+    assert upload.status_code == 201
+    root = project + "/repository/"
+    assert (await client.get(root + "files", headers=owner.h())).json()["files"][0]["path"] == "main.py"
+    for path in ("../main.py", "missing.py", "/main.py"):
+        assert (await client.get(root + "file", params={"path": path}, headers=owner.h())).status_code == 404
+    for route in ("files", "file?path=main.py", "symbols", "wiki", "ask", "rebuild"):
+        method = "POST" if route in ("wiki", "ask", "rebuild") else "GET"
+        body = {"question": "main"} if route == "ask" else None
+        for caller, status in ((owner, 200), (other, 404)):
+            res = await client.request(method, root + route, headers=caller.h(), json=body)
+            assert res.status_code == status
+
+    viewer = await make_user("reporeader")
+    invitation = await client.post(
+        "/api/v1/invitations", json={"email": viewer.email, "role_key": "read_only"}, headers=owner.h()
+    )
+    await client.post(
+        "/api/v1/invitations/accept", json={"token": invitation.json()["accept_token"]}, headers=viewer.h()
+    )
+    headers = viewer.h(org=owner.org)
+    assert (await client.get(root + "files", headers=headers)).json()["can_rebuild"] is False
+    assert (await client.get(root + "file?path=main.py", headers=headers)).json()["text"] == "def main(): pass"
+    assert (await client.post(root + "rebuild", headers=headers)).status_code == 403
+    for org, expected in ((owner.org, 1), (other.org, 0)):
+        async with app_db.transaction():
+            await app_db.execute("SELECT set_config('app.org_id', $1, true)", org)
+            count = await app_db.fetchval(
+                "SELECT count(*) FROM source_indexes WHERE source_id::text = $1", upload.json()["id"]
+            )
+            assert count == expected

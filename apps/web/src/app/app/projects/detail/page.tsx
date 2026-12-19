@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate } from "@/components/ui";
+import { Repository } from "@/components/Repository";
 import { ProjectCloud } from "@/components/cloud/ProjectCloud";
 import { ProductReview } from "@/components/review/ProductReview";
 import { GitHubLinkCard } from "@/components/GitHubLinkCard";
@@ -51,6 +52,7 @@ function Detail() {
         }
       />
       <ErrorNotice error={archive.error} />
+      <Repository projectId={id} />
       <ProductReview projectId={id} />
       <h2 className="mt-6 mb-3 text-lg font-semibold">Connections</h2>
       <div className="grid gap-4 lg:grid-cols-2">

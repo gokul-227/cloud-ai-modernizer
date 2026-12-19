@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-19 — Project repository exploration
+- Added Files, Code map, Wiki and Ask for the latest stored archive. Model-free mode shows cited facts and search matches. Migration 0013 adds the tenant-scoped source index.
+
 ## 2026-12-06 — Docs
 - Phase 2B report (`docs/phase-reports/PHASE-2B.md`), user guide (`docs/USER-GUIDE.md`), decisions D-12 to D-20, README refresh.
 
