@@ -79,6 +79,12 @@ def parse_url(url: str) -> RepoRef | None:
     return RepoRef(m["host"], m["owner"], m["repo"], m["ref"])
 
 
+async def _allowed_hop(request: httpx.Request) -> None:
+    """Checked before every request, redirects included, so no hop can reach a host outside the allowlist."""
+    if request.url.scheme != "https" or request.url.host not in ALLOWED_HOSTS:
+        raise FetchError(502, "git_fetch_failed", "Unexpected redirect")
+
+
 async def download_archive(ref: RepoRef, limit: int, deadline: float = DEADLINE_SECONDS) -> bytes:
     """Stream the host's zip archive, enforcing the byte cap and an overall deadline."""
     buf = bytearray()
@@ -86,7 +92,11 @@ async def download_archive(ref: RepoRef, limit: int, deadline: float = DEADLINE_
     try:
         async with asyncio.timeout(deadline):
             async with httpx.AsyncClient(
-                timeout=timeout, follow_redirects=True, max_redirects=3, transport=transport
+                timeout=timeout,
+                follow_redirects=True,
+                max_redirects=3,
+                transport=transport,
+                event_hooks={"request": [_allowed_hop]},
             ) as client:
                 async with client.stream("GET", ref.archive_url()) as r:
                     if r.url.host not in ALLOWED_HOSTS:

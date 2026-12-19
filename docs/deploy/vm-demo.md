@@ -1,6 +1,6 @@
 # VM demo deployment (shared Oracle VM)
 
-Demo of ACF on the shared Oracle VM (`opc@VM_HOST_REDACTED`, aarch64), next to RAP and MDP.
+Demo of ACF on a single Oracle VM (`opc@VM_HOST_REDACTED`, aarch64) that also runs other workloads.
 Files: `infra/compose/compose.vm.yml`, `infra/compose/caddy.Dockerfile`, `infra/compose/Caddyfile`, `scripts/deploy-vm.sh`.
 
 ## Self-serve launch
@@ -37,11 +37,11 @@ Verify that the API receives the client address from a trusted proxy. Email send
 ```bash
 ./scripts/deploy-vm.sh   # rsync repo, export secrets, build on VM (nice 19), migrate, up, detect URL, restart api if URL changed
 ```
-Needs local `ssh -i ~/.ssh/oci_rap` access and a logged-in `infisical` CLI. Nothing secret is printed.
+Needs local SSH (key in `$ACF_VM_KEY`) access and a logged-in `infisical` CLI. Nothing secret is printed.
 
 ## Get the URL
 ```bash
-ssh -i ~/.ssh/oci_rap opc@VM_HOST_REDACTED "cat ~/acf/public.env; docker logs acf-cloudflared 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1"
+ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED "cat ~/acf/public.env; docker logs acf-cloudflared 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1"
 ```
 Production URL: https://ai-software-modernizer.com (DNS on Cloudflare, public hostnames routed in the `acf-vm` tunnel). The quick-tunnel URL (fallback only) changes whenever `acf-cloudflared-quick` restarts; rerun `scripts/deploy-vm.sh` to pick it up.
 Passcode: `infisical secrets get ACF_DEMO_PASSCODE --projectId INFISICAL_PROJECT_ID --env prod --plain`.
@@ -54,7 +54,7 @@ $C ps; $C logs -f api; docker stats --no-stream $(docker ps -q --filter name=acf
 
 ## Tear down
 ```bash
-ssh -i ~/.ssh/oci_rap opc@VM_HOST_REDACTED '
+ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED '
   C="docker compose -p acf -f ~/acf/repo/infra/compose/compose.vm.yml --env-file ~/acf/secrets.env --env-file ~/acf/public.env"
   $C down            # add -v to also delete acf-pgdata/acf-data
   docker image rm acf-api:local acf-caddy:local

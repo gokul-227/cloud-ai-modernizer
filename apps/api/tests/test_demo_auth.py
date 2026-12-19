@@ -18,6 +18,8 @@ def _demo_settings(**kw: object) -> Settings:
         "auth_mode": "demo",
         "demo_passcode": SecretStr(secrets.token_urlsafe(16)),
         "dev_token_secret": SecretStr(secrets.token_urlsafe(32)),
+        # Required outside development/test since the hardening pass (signs OAuth state and Slack links).
+        "state_secret": SecretStr(secrets.token_urlsafe(32)),
     }
     base.update(kw)
     return Settings(**base)  # type: ignore[arg-type]
@@ -81,6 +83,8 @@ def test_demo_settings_validation():
         _demo_settings(dev_token_secret=Settings.model_fields["dev_token_secret"].default)
     with pytest.raises(ValidationError):
         _demo_settings(dev_token_secret=SecretStr(secrets.token_hex(8)))
+    with pytest.raises(ValidationError, match="ACF_STATE_SECRET"):
+        _demo_settings(environment="production", state_secret=Settings.model_fields["state_secret"].default)
     assert _demo_settings(environment="production").auth_mode == "demo"
     assert _demo_settings(environment="staging").auth_mode == "demo"
     with pytest.raises(ValidationError):

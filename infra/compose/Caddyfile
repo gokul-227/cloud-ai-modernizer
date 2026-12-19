@@ -23,5 +23,9 @@
 		file_server
 		header X-Content-Type-Options nosniff
 		header Referrer-Policy strict-origin-when-cross-origin
+		# The app is never meant to be framed (clickjacking on sign-in and settings), nor to use device APIs.
+		header X-Frame-Options DENY
+		header Content-Security-Policy "frame-ancestors 'none'"
+		header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 	}
 }

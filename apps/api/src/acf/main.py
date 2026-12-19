@@ -42,7 +42,9 @@ log = logging.getLogger("acf.http")
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
-    limiter = RateLimiter(settings.redis_url, settings.rate_limit_per_minute)
+    limiter = RateLimiter(
+        settings.redis_url, settings.rate_limit_per_minute, auth_per_minute=settings.auth_rate_limit_per_minute
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

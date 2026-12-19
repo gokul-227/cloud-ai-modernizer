@@ -114,7 +114,7 @@ Versioned REST under `/api/v1/...` (spec §8 list), OpenAPI generated. Cursor pa
 | Stage | Where | How |
 |---|---|---|
 | Local dev | Mac | `docker compose up`: postgres, redis, minio, api, worker, web, egress-proxy |
-| Interim prod | Oracle VM (shared with RAP, MDP) | Separate compose project `acf`, hard caps (proposal: 1.5 CPU, 4 GB total incl. sandboxes, max 1 concurrent sandbox), `cpu_shares` low, `oom_score_adj` high, Cloudflare Tunnel; **untrusted-repo execution stays disabled on this host until D-8 is decided** |
+| Interim prod | Oracle VM (shared with other workloads) | Separate compose project `acf`, hard caps (proposal: 1.5 CPU, 4 GB total incl. sandboxes, max 1 concurrent sandbox), `cpu_shares` low, `oom_score_adj` high, Cloudflare Tunnel; **untrusted-repo execution stays disabled on this host until D-8 is decided** |
 | Target | AWS | Terraform: VPC, private subnets, ALB+WAF, ECS Fargate (api, worker, web), RDS PostgreSQL, S3, SQS, EventBridge, Step Functions adapter, Secrets Manager, KMS, CloudWatch; sandboxes on isolated ECS tasks or Firecracker hosts |
 
 ## 12. Observability

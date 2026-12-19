@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from functools import lru_cache
 from typing import TYPE_CHECKING, Literal
+from urllib.parse import urlsplit
 
-from pydantic import Field, PrivateAttr, SecretStr, model_validator
+from pydantic import Field, PrivateAttr, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 if TYPE_CHECKING:
     from acf.domains.review.gateway import Provider
 
 _DEFAULT_DEV_TOKEN_SECRET = "dev-only-not-a-secret-change-me-32bytes!"  # noqa: S105 - public dev default
+_DEFAULT_STATE_SECRET = "dev-only-state-secret-change-me-32-bytes"  # noqa: S105 - public dev default
 
 
 class Settings(BaseSettings):
@@ -64,7 +66,7 @@ class Settings(BaseSettings):
     github_private_key: SecretStr | None = None
     github_webhook_secret: SecretStr | None = None
     github_api_url: str = "https://api.github.com"
-    state_secret: SecretStr = SecretStr("dev-only-state-secret-change-me-32-bytes")
+    state_secret: SecretStr = SecretStr(_DEFAULT_STATE_SECRET)
 
     # Slack app (registered once by the platform owner; see docs/integrations/slack.md)
     slack_client_id: str | None = None
@@ -91,10 +93,45 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     rate_limit_per_minute: int = 600
+    # Per client IP, for POST requests under /api/v1/auth/ (demo passcode, magic code, OAuth exchanges).
+    auth_rate_limit_per_minute: int = 20
     log_level: str = "INFO"
+
+    @field_validator(
+        "encryption_key",
+        "github_private_key",
+        "github_webhook_secret",
+        "demo_passcode",
+        "workos_api_key",
+        "slack_client_secret",
+        "slack_signing_secret",
+        "jira_client_secret",
+        "linear_client_secret",
+        "groq_api_key",
+        "cloudflare_ai_token",
+        "cloud_oidc_private_key",
+        mode="before",
+    )
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
+        # Compose passes `${VAR:-}`, i.e. an empty string, when a secret is not configured. SecretStr("") is truthy,
+        # so without this an empty signing secret would be used as an (empty) HMAC key instead of disabling the feature.
+        return None if isinstance(value, str) and not value.strip() else value
 
     @model_validator(mode="after")
     def _safe_production(self) -> Settings:
+        if self.environment not in ("development", "test"):
+            # Signs OAuth install state and Slack link tokens. The public default, or an empty value from
+            # `${ACF_STATE_SECRET:-}`, would let anyone forge them.
+            state = self.state_secret.get_secret_value()
+            if state == _DEFAULT_STATE_SECRET or len(state) < 32:
+                raise ValueError(f"ACF_STATE_SECRET must be a non-default value of >=32 chars in {self.environment}")
+        if self.auth_mode == "dev" and self.environment != "test":
+            # Dev tokens are self-issued. If a deployment forgets ACF_ENVIRONMENT it still defaults to development,
+            # so also refuse dev auth whenever the site is not served from a loopback address.
+            host = (urlsplit(self.public_base_url).hostname or "").lower()
+            if host not in ("localhost", "127.0.0.1", "::1"):
+                raise ValueError("ACF_AUTH_MODE=dev is only allowed when ACF_PUBLIC_BASE_URL is a loopback address")
         if self.auth_mode == "demo":
             passcode = self.demo_passcode.get_secret_value() if self.demo_passcode else ""
             if len(passcode) < 16:

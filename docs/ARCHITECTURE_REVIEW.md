@@ -60,7 +60,7 @@ The biggest risk to the interim deployment is cost and capacity, not code: Postg
 | 3.1 | "Static analysis on the shared VM reads files, never runs them" — but `git clone` (hooks, filters, LFS, submodules over arbitrary URLs, `core.fsmonitor`, symlinks) and parsers fed hostile input (tree-sitter grammars, YAML bombs, zip bombs, multi-GB files) are attack surface on the host that serves RAP. | S1 | Make the **Indexer** a separate container: gVisor runtime if installed (runsc works without KVM), otherwise hardened runc. Read-only rootfs, no capabilities, seccomp, `pids/mem/cpu` caps, egress only to the SCM host. Fetch with `git -c core.hooksPath=/dev/null -c protocol.file.allow=never -c core.symlinks=false fetch --depth=1 --filter=blob:limit=1m`, no submodules or LFS by default. File-size, file-count and total-bytes limits. Parse with per-file timeouts. This fits D-8: it is analysis, isolated. |
 | 3.2 | Index identity is ambiguous: per branch? per commit? | S1 | The index is **content-addressed**. `repository_indexes` is keyed by `(repository_id, commit_sha)`, and file and chunk rows are keyed by **blob SHA**, shared across commits and branches. Incremental re-index = diff of tree SHAs → only new blobs are parsed and embedded. A branch points to an index; old indexes are GC'd per retention. DeepWiki's "Last indexed: <sha>" UX falls out of this. |
 | 3.3 | "Knowledge graph" storage is unspecified. A graph DB would be another heavy service. | S2 | Store it in Postgres: `code_symbols`, `code_edges(kind = calls|imports|reads_table|exposes_endpoint|deploys_to)`, `architecture_components` / `architecture_relationships` as the abstracted layer. Recursive CTEs cover the needed depth. Revisit (Apache AGE or Neo4j) only on measured need. |
-| 3.4 | Embeddings with a $0 budget: a local embedding model on 4 shared ARM cores competes with RAP. A paid API breaks the budget. | S1 | Retrieval is **hybrid and deterministic-first**: symbol graph + Postgres full-text (`tsvector`) + trigram on identifiers handle most code Q&A. Embeddings are an optional layer: computed lazily for queried areas only, through the gateway's `embed` (a free-tier provider when D-6 resolves), capped per org per day, and never on the shared VM CPU. |
+| 3.4 | Embeddings with a $0 budget: a local embedding model on 4 shared ARM cores competes with other workloads. A paid API breaks the budget. | S1 | Retrieval is **hybrid and deterministic-first**: symbol graph + Postgres full-text (`tsvector`) + trigram on identifiers handle most code Q&A. Embeddings are an optional layer: computed lazily for queried areas only, through the gateway's `embed` (a free-tier provider when D-6 resolves), capped per org per day, and never on the shared VM CPU. |
 | 3.5 | "Persistent codebase memory" mixes two things: the **index**, which can be rebuilt from git, and **memory** (decisions, lessons, human corrections, accepted conventions), which is authoritative and cannot be rebuilt. | S1 | Separate tables and lifecycles. `repository_indexes` / `code_*` are a disposable cache (GC'd). `knowledge_items` (memory) are versioned, attributed, org-scoped, carry citations to `(commit_sha, path, line range)`, are re-validated when cited files change (marked `stale`), and are human-editable. Wiki pages are a materialised view over both. |
 | 3.6 | Large monorepos: clone + parse + store could exceed the interim disk and RAM. | S2 | Per-plan limits on repo size and index size (entitlements, see §11). Store the chunk text in object storage (zstd), not Postgres, and keep only hashes and offsets in rows. |
 
@@ -141,7 +141,7 @@ The biggest risk to the interim deployment is cost and capacity, not code: Postg
 
 ## 12. Scalability and infrastructure cost (interim VM)
 
-Facts: 4 aarch64 cores, ~10 GB RAM free, shared with RAP (real users) and MDP; $0; no KVM.
+Facts: 4 aarch64 cores, ~10 GB RAM free, shared with other production workloads; $0; no KVM.
 
 | # | Finding | Sev | Fix |
 |---|---|---|---|
@@ -371,7 +371,7 @@ flowchart TB
     CFT[Tunnel: api.domain, runner.domain, oidc.domain]
   end
 
-  subgraph VM[Oracle VM aarch64 4c / shared with RAP + MDP]
+  subgraph VM[Oracle VM aarch64 4c / shared with other workloads]
     direction TB
     subgraph ACF[compose project acf - capped ~3 GB, cpu_shares 256]
       A1[api]
