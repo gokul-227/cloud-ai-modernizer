@@ -159,7 +159,7 @@ def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
         if a not in nodes or b not in nodes:
             continue
         ev = explore.clean(citation(edge, nodes[b], snap, index, nodes[a]["name"]))
-        if edge["kind"] == "triggers":
+        if edge["kind"] in ("triggers", "consumes"):  # the consumer depends on what feeds it
             a, b = b, a
         deps[a].add(b)
         edges.append(dict(source=a, target=b, basis=edge["basis"], evidence=ev))

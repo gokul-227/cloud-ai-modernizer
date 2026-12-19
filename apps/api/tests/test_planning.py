@@ -28,6 +28,23 @@ def test_plan() -> None:
     assert "## Wave 2" in export(p, True)
 
 
+def test_queue_comes_before_its_consumer() -> None:
+    worker = (
+        "import pika\n"
+        "conn = pika.BlockingConnection(pika.URLParameters('amqp://queue'))\n"
+        "ch = conn.channel()\n"
+        "ch.basic_consume(queue='orders', on_message_callback=print)\n"
+    )
+    compose = "services:\n  worker:\n    build: ./worker\n"
+    p = build("aws", {}, load_zip(make_zip({"compose.yaml": compose, "worker/worker.py": worker})), {})
+    by_kind = {c["kind"]: c for c in p["components"]}
+    if "queue" in by_kind and "worker" in by_kind:
+        assert by_kind["queue"]["wave"] < by_kind["worker"]["wave"]
+        assert all(e["target"] != by_kind["worker"]["id"] for e in p["edges"] if e["source"] == by_kind["queue"]["id"])
+    else:  # the analyzers must still find both, or this test proves nothing
+        raise AssertionError(sorted(by_kind))
+
+
 def test_strategy() -> None:
     from acf.domains.review.planning import advice
 
