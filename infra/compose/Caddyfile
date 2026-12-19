@@ -2,12 +2,20 @@
 {
 	admin off
 	auto_https off
+	# Only cloudflared (private network) reaches Caddy; take the visitor address
+	# from Cloudflare so per-client limits are not shared by everyone.
+	servers {
+		trusted_proxies static private_ranges
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
 }
 :80 {
 	encode gzip
 	@api path /api/* /mcp /mcp/* /health /health/* /webhooks/* /oidc/* /docs /openapi.json
 	handle @api {
-		reverse_proxy acf-api:8000
+		reverse_proxy acf-api:8000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 	handle {
 		root * /srv
