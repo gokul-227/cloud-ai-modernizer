@@ -51,7 +51,7 @@ export default function Workspaces() {
   return (
     <>
       <PageHeader title="Workspaces" description="Group projects by team, product or client." />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-teal-700 to-green-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Workspace overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-teal-100">Organization structure</p><h2 className="mt-1 text-xl font-bold">Group work around your teams</h2><p className="mt-1 max-w-2xl text-sm text-teal-50">Workspaces keep related projects together. Archive a workspace when it is no longer active; projects remain available.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{items.length} {archived ? "archived and active" : "active"} loaded</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{projects.data ? `${projects.data.items.length}${projects.data.next_cursor ? "+" : ""} projects loaded` : "Projects loading"}</span></div></div><CloudIllustration tone="green" scene="workspaces"/></section>
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-teal-700 to-green-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Workspace overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-teal-100">Organization structure</p><h2 className="mt-1 text-xl font-bold">Group work around your teams</h2><p className="mt-1 max-w-2xl text-sm text-teal-50">Workspaces keep related projects together. Archive a workspace when it is no longer active; projects remain available.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{items.length} {archived ? "archived and active" : "active"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{projects.data ? `${projects.data.items.length}${projects.data.next_cursor ? "+" : ""} projects` : "Projects loading"}</span></div></div><CloudIllustration tone="green" scene="workspaces"/></section>
       <InfoTiles items={[
         { icon: Users, tone: "purple", title: "Team structure", text: "Keep projects grouped by product or team." },
         { icon: ShieldCheck, tone: "blue", title: "Project access", text: "Members work within their organization role, plus any role given on a workspace." },
@@ -106,6 +106,7 @@ export default function Workspaces() {
                   <tr key={w.id}>
                     <Td label="Name">
                       <span className="font-medium">{w.name}</span> {w.archived_at && <Badge tone="amber">Archived</Badge>}
+                      {w.description && <span className="block text-xs text-slate-500">{w.description}</span>}
                     </Td>
                     <Td label="Projects" className="tabular-nums">{projects.data ? `${projects.data.items.filter((p) => p.workspace_id === w.id).length}${projects.data.next_cursor ? "+" : ""}` : projects.error ? "–" : "…"}</Td>
                     <Td label="Slug" className="font-mono text-xs">{w.slug}</Td>

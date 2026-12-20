@@ -2,9 +2,9 @@ import { Check } from "lucide-react";
 import { groupPermissions, permissionLabel } from "@/lib/permissions";
 
 /** A role's permissions in plain words, grouped by area. The key stays available as a tooltip. */
-export function PermissionList({ permissions, label }: { permissions: string[]; label: string }) {
+export function PermissionList({ permissions, label, columns }: { permissions: string[]; label: string; columns?: boolean }) {
   return (
-    <div className="space-y-3" role="group" aria-label={label}>
+    <div className={columns ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-3" : "space-y-3"} role="group" aria-label={label}>
       {groupPermissions(permissions).map(([group, keys]) => (
         <div key={group}>
           <p className="text-xs font-semibold text-slate-500">{group}</p>

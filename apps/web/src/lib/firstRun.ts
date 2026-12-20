@@ -107,11 +107,11 @@ export function firstRunChecklist(s: FirstRunState) {
     { id: "teammate", label: "Invite a teammate", href: "/app/members/#invite", done: s.members > 1 },
   ];
 }
-export function trialMessage(c: { has_org_provider: boolean; trial_exhausted: boolean; platform_fallback?: boolean; ai_providers?: string[] }) {
+export function trialMessage(c: { has_org_provider: boolean; trial_exhausted: boolean; platform_fallback?: boolean; ai_providers?: string[] }, canAddKey = true) {
   if (c.has_org_provider) return "AI reviews use your organization’s configured provider.";
-  if (c.trial_exhausted) return "Your free AI review trial is used. Add an AI key to enable AI analysis.";
-  if (c.platform_fallback === false || c.ai_providers?.length === 0) return "Static checks are available. Add your own AI key for AI analysis.";
-  return "Your free AI review trial is available. Add your own key any time.";
+  if (c.trial_exhausted) return `Your free AI review trial is used. ${canAddKey ? "Add an AI key" : "Ask an owner or admin to add an AI key"} to enable AI analysis.`;
+  if (c.platform_fallback === false || c.ai_providers?.length === 0) return `Static checks are available. ${canAddKey ? "Add your own AI key" : "Ask an owner or admin to add an AI key"} for AI analysis.`;
+  return `Your free AI review trial is available.${canAddKey ? " Add your own key any time." : ""}`;
 }
 
 export function canAdvance(

@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useMemberNames } from "@/components/RecentChanges";
 import { useAccess } from "@/lib/access";
 import { providerName } from "@/lib/providers";
+import { ConnectorIcon } from "@/components/ConnectorIcon";
 
 function Stat({ label, value, href, icon: Icon, tile }: { label: string; value: string; href: string; icon: LucideIcon; tile: string }) {
   return (
@@ -100,7 +101,7 @@ export default function Dashboard() {
         <div className="hidden w-56 sm:block"><CloudIllustration scene="overview" tone="purple" /></div>
       </div>
       <InviteTeam />
-      {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-3"><p className="text-sm font-semibold">{trialMessage(capabilities.data)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
+      {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-3"><p className="text-sm font-semibold">{trialMessage(capabilities.data, canSetProvider)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
       <div className="page-grid">
         <div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -174,7 +175,7 @@ export default function Dashboard() {
             {integrations.isLoading ? <Loading /> : integrations.error ? <ErrorNotice error={integrations.error} onRetry={() => integrations.refetch()} /> : !connected.length ? (
               <IllustratedEmpty title="Nothing connected yet" tone="green" scene="integrations"><p>You can still upload code or use a public repository.</p><Link href="/app/integrations/" className="action mt-3 bg-brand-600 text-white">Browse integrations</Link></IllustratedEmpty>
             ) : (
-              <ul className="space-y-2">{connected.slice(0, 6).map((i) => <li key={i.id}><span className="font-semibold">{i.display_name}</span> <span className="text-xs text-slate-500">{providerName(i.provider)}</span></li>)}</ul>
+              <ul className="space-y-2">{connected.slice(0, 6).map((i) => <li key={i.id} className="flex items-center gap-3"><ConnectorIcon name={i.provider} small /><span className="min-w-0"><span className="block truncate font-semibold">{i.display_name}</span><span className="block text-xs text-slate-500">{providerName(i.provider)}</span></span></li>)}</ul>
             )}
           </Card>
         </div>

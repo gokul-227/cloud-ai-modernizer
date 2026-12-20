@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Facts, Loading, PageHeader } from "@/components/ui";
+import { Button, Card, ErrorNotice, Facts, Loading, PageHeader } from "@/components/ui";
 import { api, session, type Integration, type Role } from "@/lib/api";
 import { useCurrentMembership, useMe } from "@/lib/hooks";
 import { linkTokenOrg, type SlackUserLink } from "@/lib/slack";
+import { PermissionList } from "@/components/PermissionList";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 // Sign-in is enforced by the /app layout; the token comes from the bot's direct message.
@@ -115,7 +116,7 @@ export default function LinkSlackPage() {
   const role = roles.data?.find((r) => r.key === membership?.role_key);
   return (
     <>
-      <PageHeader title="Link your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
+      <PageHeader crumbs={[["Integrations hub", "/app/integrations/"]]} title="Link your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
       <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-600 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Personal connection</p><h2 className="mt-1 text-lg font-bold">Slack follows your organization access</h2><p className="mt-1 text-sm text-blue-50">Commands run with your permissions, and linking can be removed at any time.</p></div><CloudIllustration tone="purple" scene="integrations"/></div>
       <div className="page-grid">
         <div>
@@ -124,15 +125,15 @@ export default function LinkSlackPage() {
               <LinkSlack />
             </Suspense>
           </Card>
+          <Card title="What the bot may do for you">
+            <p className="mb-3 text-slate-600 dark:text-slate-400">
+              After linking, the bot acts as you{membership ? ` (${membership.role_name})` : ""}. It can do nothing that you cannot do here.
+            </p>
+            {role && <PermissionList permissions={role.permissions} label="Permissions the bot uses" columns />}
+          </Card>
         </div>
         <div>
           <SlackStatus />
-          <Card title="What the bot may do for you">
-            <p className="text-slate-600 dark:text-slate-400">
-              After linking, the bot acts as you{membership ? ` (${membership.role_name})` : ""}. It can do nothing that you cannot do here.
-            </p>
-            {role && <ul className="mt-3 flex flex-wrap gap-1">{role.permissions.map((p) => <li key={p}><Badge>{p}</Badge></li>)}</ul>}
-          </Card>
         </div>
       </div>
     </>
