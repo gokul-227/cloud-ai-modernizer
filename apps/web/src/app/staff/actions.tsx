@@ -24,10 +24,10 @@ function Action({ label, path, value, refresh, target }: {
       setError(undefined);
       dialog.current?.querySelector("form")?.reset();
     }}>
-      <header className="relative mb-4 flex min-h-11 items-center justify-center px-12">
+      <div className="relative mb-4 flex min-h-11 items-center justify-center px-12">
         <h2 id={title} className="text-center text-xl font-bold">{label}</h2>
         <button className="round-control absolute right-0" aria-label="Close" onClick={() => dialog.current?.close()}><X /></button>
-      </header>
+      </div>
       {email ? <p role="status" className="text-center">{email}</p> :
         <form className="space-y-4" onSubmit={async event => {
           event.preventDefault();

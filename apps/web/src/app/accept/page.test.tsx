@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { takeInvitation } from "@/lib/invitations";
 import { session } from "@/lib/api";
@@ -65,4 +66,10 @@ it("uses the current fragment after opening a different link in the same tab", a
   fireEvent.click(screen.getByText("Accept invitation"));
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/dashboard/"));
   expect(request.mock.calls[0][1]?.body).toBe(JSON.stringify({ token }));
+});
+
+it("renders the same markup on the server whether or not the browser is signed in", () => {
+  const signedOut = renderToString(<Providers><AcceptPage /></Providers>);
+  session.setToken(crypto.randomUUID());
+  expect(renderToString(<Providers><AcceptPage /></Providers>)).toBe(signedOut);
 });

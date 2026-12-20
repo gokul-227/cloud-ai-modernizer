@@ -26,7 +26,8 @@ function Accept() {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  const signedOut = !session.token();
+  // The stored session is only known in the browser, so the server render assumes one.
+  const signedOut = useSyncExternalStore(subscribeHash, () => !session.token(), () => false);
   async function switchAccount() {
     setBusy(true);
     await session.logout();

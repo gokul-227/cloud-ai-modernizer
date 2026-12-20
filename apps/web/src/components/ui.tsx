@@ -111,7 +111,7 @@ export function PageHeader({ title, description, actions, crumbs }: { title: str
         <ol className="flex flex-wrap items-center gap-1 text-xs">
           {crumbs.map(([label, href]) => (
             <li key={href} className="flex items-center gap-1">
-              <Link href={href} className="font-semibold text-link hover:underline">{label}</Link>
+              <Link href={href} className="inline-flex items-center font-semibold text-link hover:underline max-sm:min-h-11 max-sm:min-w-11">{label}</Link>
               <ChevronRight size={14} className="text-slate-500" aria-hidden />
             </li>
           ))}

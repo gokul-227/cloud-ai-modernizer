@@ -20,7 +20,7 @@ export function StatTiles({ items }: { items: { icon: LucideIcon; label: string;
           <IconTile icon={icon} tone={tone} />
           <div className="flex min-w-0 flex-col-reverse">
             <p className="text-xs text-slate-500">{label}</p>
-            <p className="truncate text-lg font-bold leading-6 tabular-nums">{value}</p>
+            <p className={`break-words font-bold tabular-nums ${typeof value === "string" && value.length > 12 ? "text-sm leading-5" : "text-lg leading-6"}`}>{value}</p>
           </div>
         </li>
       ))}

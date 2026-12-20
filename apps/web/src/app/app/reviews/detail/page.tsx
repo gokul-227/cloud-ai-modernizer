@@ -333,7 +333,7 @@ function Report() {
       )}
       {done && (
         <div className="space-y-3">
-          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Review sections">{[["#review-health", "Health", "bg-green-100 text-green-800"], ["#review-scores", "Area scores", "bg-blue-100 text-blue-800"], ["#review-architecture", "Architecture", "bg-purple-100 text-purple-800"], ["#review-findings", "Findings", "bg-orange-100 text-orange-900"]].map(([href, label, tone]) => <a key={href} href={href} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:brightness-95 ${tone}`}><span className="size-2 rounded-full bg-current" aria-hidden/>{label}</a>)}</nav>
+          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Review sections">{[["#review-health", "Health", "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"], ["#review-scores", "Area scores", "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"], ["#review-architecture", "Architecture", "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200"], ["#review-findings", "Findings", "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200"]].map(([href, label, tone]) => <a key={href} href={href} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:brightness-95 dark:hover:brightness-125 ${tone}`}><span className="size-2 rounded-full bg-current" aria-hidden/>{label}</a>)}</nav>
           <div className="grid items-start gap-3 xl:grid-cols-3">
             <div id="review-health" className="scroll-mt-20"><Card title="Overall health">
               <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>

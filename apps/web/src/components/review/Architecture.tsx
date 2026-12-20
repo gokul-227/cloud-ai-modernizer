@@ -74,14 +74,14 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
           {view.demoHidden} (example, demo and sample manifests are not part of the product graph).
         </p>
       )}
-      <div role="tablist" aria-label="Architecture view" className="mb-4 flex gap-1 border-b border-slate-200 dark:border-slate-800">
+      <div role="tablist" aria-label="Architecture view" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800">
         {tabs.map((k) => (
           <button
             key={k}
             role="tab"
             aria-selected={tab === k}
             onClick={() => setTab(k)}
-            className={clsx("-mb-px border-b-2 px-3 py-2 text-sm", tab === k ? "border-brand-600 font-semibold" : "border-transparent text-slate-500")}
+            className={clsx("-mb-px shrink-0 whitespace-nowrap max-sm:min-h-11 border-b-2 px-3 py-2 text-sm", tab === k ? "border-brand-600 font-semibold" : "border-transparent text-slate-500")}
           >
             {k === "current" ? (view.proposed ? "Proposed (from requirements)" : "Current") : `Target: ${CLOUD_NAME[k]}`}
           </button>

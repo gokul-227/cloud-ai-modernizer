@@ -126,10 +126,10 @@ function Detail({actor,view,id}: {actor: Actor; view: string; id: string}) {
       event.preventDefault();
       close();
     }}>
-    <header className="relative mb-4 flex min-h-11 items-center justify-center px-12">
+    <div className="relative mb-4 flex min-h-11 items-center justify-center px-12">
       <h2 id="detail-title" className="text-xl font-bold">{view === "users" ? "User" : "Organization"} details</h2>
       <button className="round-control absolute right-0" aria-label="Close" onClick={close}><X/></button>
-    </header>
+    </div>
     {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> :
       !data ? <Loading/> : <>
         <strong className="text-lg">{data.name ?? data.email}</strong>

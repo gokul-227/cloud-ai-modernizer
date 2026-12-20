@@ -151,7 +151,7 @@ export default function Audit() {
                     {nameOf(e.actor_id) ? <span title={e.actor_id}>{nameOf(e.actor_id)}</span> : <><Badge>{e.actor_type}</Badge> <span className="font-mono text-xs">{e.actor_id.slice(0, 8)}</span></>}
                   </Td>
                   <Td label="Action"><span title={e.action} className="font-semibold">{sentence(e.action)}</span></Td>
-                  <Td label="Resource">
+                  <Td label="Resource" className="[overflow-wrap:anywhere]">
                     {sentence(e.resource_type)} <span className="text-xs text-slate-500">{auditTarget(e) ?? e.resource_id?.slice(0, 8)}</span>
                   </Td>
                   <Td label="Details" className="text-xs"><EventDetails details={e.details} /></Td>

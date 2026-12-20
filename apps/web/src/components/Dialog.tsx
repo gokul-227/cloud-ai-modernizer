@@ -50,12 +50,12 @@ export function Dialog({ title, trigger, children }: {
       <dialog ref={dialogRef} id={dialogId} aria-labelledby={id} tabIndex={-1} onKeyDown={trapFocus}
         onCancel={event => { event.preventDefault(); close(); }}
         onClose={() => { setIsOpen(false); if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus(); }}>
-        <header className="relative mb-4 flex min-h-11 items-center justify-center px-12">
+        <div className="relative mb-4 flex min-h-11 items-center justify-center px-12">
           <h2 id={id} className="text-center text-xl font-bold">{title}</h2>
           <button type="button" className="round-control absolute right-0" aria-label="Close" onClick={close}>
             <X size={20} />
           </button>
-        </header>
+        </div>
         {/* eslint-disable-next-line react-hooks/refs */}
         {isOpen && children(close)}
       </dialog>
