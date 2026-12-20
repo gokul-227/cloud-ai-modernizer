@@ -227,3 +227,34 @@ async def test_effective_access_for_an_api_key_is_its_role(client, make_user):
     assert r.status_code == 200, r.text
     assert "org:read" in r.json()["organization"] and "apikeys:manage" not in r.json()["organization"]
     assert r.json()["scopes"] == {}
+
+
+async def test_audit_events_name_what_changed(client, make_user):
+    owner = await make_user()
+    await owner.create_org()
+    h = owner.h()
+    ws = (await client.post("/api/v1/workspaces", json={"name": "Team one", "slug": "team"}, headers=h)).json()
+    project = {"workspace_id": ws["id"], "name": "Shop front", "slug": "shop"}
+    pid = (await client.post("/api/v1/projects", json=project, headers=h)).json()["id"]
+    body = {"name": "Brief", "content": "A shop that sells shoes online to customers."}
+    src = (await client.post(f"/api/v1/projects/{pid}/sources/requirements", json=body, headers=h)).json()
+    review = await client.post(f"/api/v1/projects/{pid}/reviews", json={}, headers=h)
+    assert review.status_code == 202, review.text
+    await client.delete(f"/api/v1/sources/{src['id']}", headers=h)
+    role = {"key": "custom_release", "name": "Release manager", "permissions": ["org:read"]}
+    assert (await client.post("/api/v1/roles", json=role, headers=h)).status_code == 201
+    key = (await client.post("/api/v1/api-keys", json={"name": "ci", "role_key": "read_only"}, headers=h)).json()
+    await client.delete(f"/api/v1/api-keys/{key['id']}", headers=h)
+    inv = await client.post("/api/v1/invitations", json={"email": "a@example.com", "role_key": "developer"}, headers=h)
+    await client.delete(f"/api/v1/invitations/{inv.json()['id']}", headers=h)
+
+    events = (await client.get("/api/v1/audit-events", headers=h)).json()["items"]
+    details = {e["action"]: e["details"] for e in events}
+    assert details["workspace.created"]["name"] == "Team one"
+    assert details["project.created"]["name"] == "Shop front"
+    assert details["review.started"]["name"] == "Shop front" and details["review.started"]["project_id"] == pid
+    assert details["source.deleted"] == {"kind": "requirements", "name": "Brief"}
+    assert details["role.created"]["name"] == "Release manager"
+    assert details["api_key.revoked"] == {"name": "ci"}
+    assert details["invitation.revoked"] == {"email": "a@example.com"}
+    assert (await client.get("/api/v1/audit-events/verify", headers=h)).json()["valid"] is True

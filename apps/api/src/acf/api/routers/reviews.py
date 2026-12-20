@@ -329,6 +329,7 @@ async def delete_source(source_id: uuid.UUID, ctx: OrgDep, settings: SettingsDep
         action="source.deleted",
         resource_type="product_source",
         resource_id=source_id,
+        details={"kind": s.kind, "name": s.name},
         ip_address=ctx.ip,
     )
 
@@ -407,7 +408,7 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
         action="review.started",
         resource_type="review",
         resource_id=rv.id,
-        details={"sources": len(ids), "stage": body.product_stage},
+        details={"name": p.name, "project_id": str(p.id), "sources": len(ids), "stage": body.product_stage},
         ip_address=ctx.ip,
     )
     await ctx.session.refresh(rv)
@@ -567,7 +568,7 @@ async def update_finding(finding_id: uuid.UUID, body: FindingPatch, ctx: OrgDep)
         action=f"finding.{body.status}",
         resource_type="finding",
         resource_id=f.id,
-        details={"reason": body.reason} if body.reason else {},
+        details={"name": f.title, **({"reason": body.reason} if body.reason else {})},
         ip_address=ctx.ip,
     )
     await ctx.session.flush()

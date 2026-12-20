@@ -81,7 +81,7 @@ async def create_workspace(body: WorkspaceIn, request: Request, ctx: OrgDep):
             action="workspace.created",
             resource_type="workspace",
             resource_id=ws.id,
-            details={"slug": ws.slug},
+            details={"name": ws.name, "slug": ws.slug},
             ip_address=ctx.ip,
         )
         return 201, WorkspaceOut.model_validate(ws)
@@ -323,7 +323,7 @@ async def create_project(body: ProjectIn, request: Request, ctx: OrgDep):
             action="project.created",
             resource_type="project",
             resource_id=p.id,
-            details={"slug": p.slug, "workspace_id": str(p.workspace_id)},
+            details={"name": p.name, "slug": p.slug, "workspace_id": str(p.workspace_id)},
             ip_address=ctx.ip,
         )
         return 201, ProjectOut.model_validate(p)

@@ -109,7 +109,7 @@ async def create_role(body: RoleCreate, ctx: OrgDep) -> RoleOut:
         action="role.created",
         resource_type="role",
         resource_id=body.key,
-        details={"permissions": sorted(body.permissions)},
+        details={"name": body.name, "permissions": sorted(body.permissions)},
         ip_address=ctx.ip,
     )
     return RoleOut(key=body.key, name=body.name, builtin=False, permissions=sorted(body.permissions))
@@ -340,6 +340,7 @@ async def revoke_invitation(invitation_id: uuid.UUID, ctx: OrgDep) -> None:
         action="invitation.revoked",
         resource_type="invitation",
         resource_id=inv.id,
+        details={"email": inv.email},
         ip_address=ctx.ip,
     )
 
@@ -473,5 +474,6 @@ async def revoke_api_key(key_id: uuid.UUID, ctx: OrgDep) -> None:
         action="api_key.revoked",
         resource_type="api_key",
         resource_id=key.id,
+        details={"name": key.name},
         ip_address=ctx.ip,
     )
