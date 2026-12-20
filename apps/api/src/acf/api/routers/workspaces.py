@@ -8,10 +8,10 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
-from acf.api.common import ListLimit, Offset, Page, idempotent, paginate
+from acf.api.common import ListLimit, Offset, Page, count, idempotent, paginate
 from acf.api.deps import OrgDep
 from acf.api.routers.access import _check_grant
 from acf.domains.audit.models import AuditEvent
@@ -60,6 +60,8 @@ class WorkspaceOut(BaseModel):
     description: str | None
     created_at: datetime
     archived_at: datetime | None
+    #: Active projects. Set on lists only.
+    project_count: int | None = None
 
 
 async def _workspace(ctx: OrgDep, workspace_id: uuid.UUID) -> Workspace:
@@ -113,9 +115,19 @@ async def list_workspaces(
     if not include_archived:
         stmt = stmt.where(Workspace.archived_at.is_(None))
     if q:
-        stmt = stmt.where(Workspace.name.ilike(f"%{q}%"))
+        stmt = stmt.where(Workspace.name.icontains(q, autoescape=True))
+    total = await count(ctx.session, stmt)
     items, nxt = await paginate(ctx.session, stmt, Workspace, cursor=cursor, limit=limit)
-    return Page[WorkspaceOut](items=[WorkspaceOut.model_validate(w) for w in items], next_cursor=nxt)
+    projects: dict[uuid.UUID, int] = {
+        ws_id: n
+        for ws_id, n in await ctx.session.execute(
+            select(Project.workspace_id, func.count())
+            .where(Project.workspace_id.in_([w.id for w in items]), Project.archived_at.is_(None))
+            .group_by(Project.workspace_id)
+        )
+    }
+    out = [WorkspaceOut.model_validate(w).model_copy(update={"project_count": projects.get(w.id, 0)}) for w in items]
+    return Page[WorkspaceOut](items=out, next_cursor=nxt, total=total)
 
 
 @router.get("/workspaces/{workspace_id}", response_model=WorkspaceOut, tags=["workspaces"])
@@ -371,9 +383,10 @@ async def list_projects(
     if not include_archived:
         stmt = stmt.where(Project.archived_at.is_(None))
     if q:
-        stmt = stmt.where(Project.name.icontains(q, autoescape=True))
+        stmt = stmt.where(or_(Project.name.icontains(q, autoescape=True), Project.slug.icontains(q, autoescape=True)))
+    total = await count(ctx.session, stmt)
     items, nxt = await paginate(ctx.session, stmt, Project, cursor=cursor, limit=limit)
-    return Page[ProjectOut](items=[ProjectOut.model_validate(p) for p in items], next_cursor=nxt)
+    return Page[ProjectOut](items=[ProjectOut.model_validate(p) for p in items], next_cursor=nxt, total=total)
 
 
 @router.get("/projects/{project_id}", response_model=ProjectOut, tags=["projects"])

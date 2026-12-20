@@ -14,7 +14,7 @@ from fastapi import Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import Select, and_, or_, select, text
+from sqlalchemy import Select, and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.domains.tenancy.models import IdempotencyRecord
@@ -26,6 +26,8 @@ T = TypeVar("T")
 class Page(BaseModel, Generic[T]):
     items: list[T]
     next_cursor: str | None
+    #: Rows that match the filters across every page, so clients never show a page size as a total.
+    total: int | None = None
 
 
 def encode_cursor(created_at: datetime, id_: uuid.UUID) -> str:
@@ -41,6 +43,11 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
         return parsed, uuid.UUID(id_)
     except (ValueError, UnicodeDecodeError) as exc:
         raise ProblemError(400, "invalid_cursor", "Invalid cursor") from exc
+
+
+async def count(session: AsyncSession, stmt: Select[Any]) -> int:
+    """Rows a filtered, unpaged statement matches."""
+    return (await session.execute(select(func.count()).select_from(stmt.order_by(None).subquery()))).scalar_one()
 
 
 async def paginate(

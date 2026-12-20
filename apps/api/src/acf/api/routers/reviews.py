@@ -8,13 +8,14 @@ import logging
 import time
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import case, func, select, text, update
+from sqlalchemy import Select, case, func, select, text, update
+from sqlalchemy.dialects.postgresql import distinct_on
 
-from acf.api.common import ListLimit, Offset, Page, paginate
+from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import OrgDep, SettingsDep, _bind
 from acf.db import sessionmaker
 from acf.domains.audit.service import record
@@ -373,6 +374,7 @@ class ReviewOut(BaseModel):
     started_at: datetime | None
     finished_at: datetime | None
     finding_counts: dict[str, int] = {}
+    project_name: str | None = None
 
 
 @router.post("/projects/{project_id}/reviews", status_code=202, response_model=ReviewOut)
@@ -442,6 +444,14 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
 
 
 SEVERITY_KEYS = ("critical", "high", "medium", "low", "info")
+ACTIVE = ("queued", "running")
+
+
+def _newest_per_project(status: str | None = None) -> Select[tuple[uuid.UUID]]:
+    stmt = select(Review.id).ext(distinct_on(Review.project_id))
+    if status:
+        stmt = stmt.where(Review.status == status)
+    return stmt.order_by(Review.project_id, Review.created_at.desc(), Review.id.desc())
 
 
 def _empty_counts() -> dict[str, int]:
@@ -454,15 +464,11 @@ def _empty_counts() -> dict[str, int]:
     }
 
 
-async def _counts_many(ctx: OrgDep, reviews: list[Review]) -> dict[uuid.UUID, dict[str, int]]:
+async def _finding_counts(ctx: OrgDep, review_ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[str, int]]:
     """Per-review finding counts. Severity keys count only findings that stand on their own: per-package
     dependency findings under a roll-up (``dependencies_rollup``) and AI claims awaiting verification
-    (``needs_verification``) are counted separately. ``scored`` = non-info findings that count in the score;
-    ``suggestions`` = AI feature suggestions (kept in the profile, not findings)."""
-    out = {r.id: _empty_counts() for r in reviews}
-    for r in reviews:
-        sugg = (r.profile or {}).get("suggestions")
-        out[r.id]["suggestions"] = len(sugg) if isinstance(sugg, list) else 0
+    (``needs_verification``) are counted separately. ``scored`` = non-info findings that count in the score."""
+    out = {rid: _empty_counts() for rid in review_ids}
     if not out:
         return out
     child = Finding.rule_id.like("dep.%") & (Finding.rule_id != DEP_ROLLUP)
@@ -489,12 +495,28 @@ async def _counts_many(ctx: OrgDep, reviews: list[Review]) -> dict[uuid.UUID, di
     return out
 
 
+async def _counts_many(ctx: OrgDep, reviews: list[Review]) -> dict[uuid.UUID, dict[str, int]]:
+    """``_finding_counts`` plus ``suggestions``: AI feature suggestions, kept in the profile, not findings."""
+    out = await _finding_counts(ctx, [r.id for r in reviews])
+    for r in reviews:
+        sugg = (r.profile or {}).get("suggestions")
+        out[r.id]["suggestions"] = len(sugg) if isinstance(sugg, list) else 0
+    return out
+
+
 async def _with_counts(ctx: OrgDep, reviews: list[Review]) -> list[ReviewOut]:
     counts = await _counts_many(ctx, reviews)
+    names: dict[uuid.UUID, str] = {
+        pid: name
+        for pid, name in await ctx.session.execute(
+            select(Project.id, Project.name).where(Project.id.in_({r.project_id for r in reviews}))
+        )
+    }
     outs = []
     for r in reviews:
         o = ReviewOut.model_validate(r)
         o.finding_counts = counts[r.id]
+        o.project_name = names.get(r.project_id)
         outs.append(o)
     return outs
 
@@ -505,17 +527,76 @@ async def list_reviews(
 ):
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.PROJECT_READ, workspace_id=p.workspace_id, project_id=p.id)
-    items, nxt = await paginate(
-        ctx.session, select(Review).where(Review.project_id == p.id), Review, cursor=cursor, limit=limit
-    )
-    return Page[ReviewOut](items=await _with_counts(ctx, list(items)), next_cursor=nxt)
+    stmt = select(Review).where(Review.project_id == p.id)
+    total = await count(ctx.session, stmt)
+    items, nxt = await paginate(ctx.session, stmt, Review, cursor=cursor, limit=limit)
+    return Page[ReviewOut](items=await _with_counts(ctx, list(items)), next_cursor=nxt, total=total)
+
+
+class ReviewSummary(BaseModel):
+    """Organization-wide figures. Scores and findings come from the latest completed review of each project."""
+
+    total: int
+    in_progress: int
+    completed: int
+    failed: int
+    projects_reviewed: int
+    average_score: float | None
+    findings: dict[str, int]
 
 
 @router.get("/reviews", response_model=Page[ReviewOut])
-async def list_all_reviews(ctx: OrgDep, cursor: str | None = None, limit: int = Query(50, ge=1, le=200)):
+async def list_all_reviews(
+    ctx: OrgDep,
+    cursor: str | None = None,
+    limit: int = Query(50, ge=1, le=200),
+    status: Literal["active", "completed", "failed"] | None = None,
+    q: Annotated[str | None, Query(max_length=200, description="Part of the project name")] = None,
+    project_id: Annotated[list[uuid.UUID] | None, Query(max_length=100)] = None,
+    latest: Annotated[bool, Query(description="Only the newest review of each project")] = False,
+):
     ctx.require(P.PROJECT_READ)
-    items, nxt = await paginate(ctx.session, select(Review), Review, cursor=cursor, limit=limit)
-    return Page[ReviewOut](items=await _with_counts(ctx, list(items)), next_cursor=nxt)
+    stmt = select(Review)
+    if project_id:
+        stmt = stmt.where(Review.project_id.in_(project_id))
+    if latest:
+        stmt = stmt.where(Review.id.in_(_newest_per_project()))
+    if status:
+        stmt = stmt.where(Review.status.in_(ACTIVE) if status == "active" else Review.status == status)
+    if q:
+        stmt = stmt.where(Review.project_id.in_(select(Project.id).where(Project.name.icontains(q, autoescape=True))))
+    total = await count(ctx.session, stmt)
+    items, nxt = await paginate(ctx.session, stmt, Review, cursor=cursor, limit=limit)
+    return Page[ReviewOut](items=await _with_counts(ctx, list(items)), next_cursor=nxt, total=total)
+
+
+# Declared before /reviews/{review_id}, which would otherwise capture "summary".
+@router.get("/reviews/summary", response_model=ReviewSummary)
+async def review_summary(ctx: OrgDep) -> ReviewSummary:
+    ctx.require(P.PROJECT_READ)
+    by_status: dict[str, int] = {
+        status: n
+        for status, n in await ctx.session.execute(select(Review.status, func.count()).group_by(Review.status))
+    }
+    latest = (
+        await ctx.session.execute(
+            select(Review.id, Review.overall_score).where(Review.id.in_(_newest_per_project("completed")))
+        )
+    ).all()
+    scores = [score for _, score in latest if score is not None]
+    findings = dict.fromkeys(SEVERITY_KEYS, 0)
+    for counts in (await _finding_counts(ctx, [rid for rid, _ in latest])).values():
+        for severity in SEVERITY_KEYS:
+            findings[severity] += counts[severity]
+    return ReviewSummary(
+        total=sum(by_status.values()),
+        in_progress=sum(by_status.get(s, 0) for s in ACTIVE),
+        completed=by_status.get("completed", 0),
+        failed=by_status.get("failed", 0),
+        projects_reviewed=len(latest),
+        average_score=sum(scores) / len(scores) if scores else None,
+        findings=findings,
+    )
 
 
 @router.get("/reviews/{review_id}", response_model=ReviewOut)

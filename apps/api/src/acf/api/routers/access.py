@@ -5,6 +5,7 @@ from __future__ import annotations
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
@@ -12,7 +13,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
-from acf.api.common import ListLimit, Offset, Page, paginate
+from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import IdentityDep, OrgDep, SessionDep, _bind
 from acf.auth import generate_api_key, hash_secret
 from acf.domains.audit.service import Actor, record
@@ -332,11 +333,22 @@ async def create_invitation(body: InvitationCreate, ctx: OrgDep) -> InvitationCr
 
 @router.get("/invitations", response_model=Page[InvitationOut])
 async def list_invitations(
-    ctx: OrgDep, cursor: str | None = None, limit: int = Query(50, ge=1, le=200)
+    ctx: OrgDep,
+    cursor: str | None = None,
+    limit: int = Query(50, ge=1, le=200),
+    status: Literal["pending", "accepted"] | None = None,
 ) -> Page[InvitationOut]:
     ctx.require(P.MEMBERS_READ)
-    items, nxt = await paginate(ctx.session, select(Invitation), Invitation, cursor=cursor, limit=limit)
-    return Page[InvitationOut](items=[InvitationOut.model_validate(i) for i in items], next_cursor=nxt)
+    stmt = select(Invitation)
+    if status == "accepted":
+        stmt = stmt.where(Invitation.accepted_at.is_not(None))
+    elif status == "pending":
+        stmt = stmt.where(
+            Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None), Invitation.expires_at > func.now()
+        )
+    total = await count(ctx.session, stmt)
+    items, nxt = await paginate(ctx.session, stmt, Invitation, cursor=cursor, limit=limit)
+    return Page[InvitationOut](items=[InvitationOut.model_validate(i) for i in items], next_cursor=nxt, total=total)
 
 
 async def _pending_invitation(session: SessionDep, invitation_id: uuid.UUID, org_id: uuid.UUID) -> Invitation:
