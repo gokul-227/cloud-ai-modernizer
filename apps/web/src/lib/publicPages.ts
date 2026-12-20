@@ -18,7 +18,7 @@ export type PublicPageConfig = {
 export const publicPageEntries = [
   {
     path: "/",
-    title: "Cloud AI Modernizer",
+    title: "Cloud AI Modernizer · Legacy code review and migration plans",
     description:
       "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating. Free during launch with your own AI key.",
     absoluteTitle: true,
@@ -407,6 +407,42 @@ export function faqJsonLd(items: { question: string; answer: string }[]) {
         text: item.answer,
       },
     })),
+  };
+}
+
+/** The site-wide organization, website and product, for the home page. */
+export function siteJsonLd() {
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: BRAND_NAME,
+      url: origin + "/",
+      logo: origin + "/icon.svg",
+      email: CONTACT_EMAIL,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: BRAND_NAME,
+      url: origin + "/",
+    },
+    productJsonLd(),
+  ];
+}
+
+/** The product as a web application. It is free during launch; members bring their own AI key. */
+export function productJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: BRAND_NAME,
+    url: origin + "/",
+    applicationCategory: "DeveloperApplication",
+    operatingSystem: "Web browser",
+    description:
+      "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating.",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR", description: "Free during launch with your own AI key" },
   };
 }
 

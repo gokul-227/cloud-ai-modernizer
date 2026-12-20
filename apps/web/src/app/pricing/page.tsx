@@ -2,7 +2,8 @@ import { ArrowRight, Check, FileSearch, KeyRound, Minus, Network, ShieldCheck, S
 import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
 import { FAQ_GROUPS } from "@/lib/faq";
-import { publicMetadata } from "@/lib/publicPages";
+import { breadcrumbJsonLd, productJsonLd, publicMetadata } from "@/lib/publicPages";
+import { JsonLd } from "@/components/public/JsonLd";
 
 export const metadata = publicMetadata("/pricing/");
 
@@ -36,6 +37,8 @@ function Included({ yes }: { yes: boolean }) {
 export default function Page() {
   return (
     <PublicShell currentPath="/pricing/">
+      <JsonLd data={productJsonLd()} />
+      <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing/" }])} />
       <div className="mx-auto max-w-7xl space-y-4 px-3 py-5 sm:px-6 lg:px-8">
         <section className="public-hero grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10">
           <div>

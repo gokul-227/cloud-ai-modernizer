@@ -239,3 +239,22 @@ describe("guides depth and forbidden claims scan", () => {
     }
   });
 });
+
+describe("home and pricing structured data", () => {
+  it("describes the organization, website and free product on the home page", async () => {
+    const { default: Home, metadata } = (await import("@/app/page")) as RouteModule;
+    expect(resolvedTitle(metadata.title).length).toBeLessThanOrEqual(60);
+    const { container } = render(<Home />);
+    const types = readJsonLd(container).map((item) => item["@type"]);
+    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "WebApplication"]));
+    const app = readJsonLd(container).find((item) => item["@type"] === "WebApplication");
+    expect((app?.offers as { price: string }).price).toBe("0");
+  });
+
+  it("gives the pricing page the product offer and a breadcrumb", async () => {
+    const { default: Pricing } = (await import("@/app/pricing/page")) as RouteModule;
+    const { container } = render(<Pricing />);
+    const types = readJsonLd(container).map((item) => item["@type"]);
+    expect(types).toEqual(expect.arrayContaining(["WebApplication", "BreadcrumbList"]));
+  });
+});

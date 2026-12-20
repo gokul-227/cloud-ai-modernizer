@@ -1,4 +1,5 @@
-import { publicMetadata } from "@/lib/publicPages";
+import { publicMetadata, siteJsonLd } from "@/lib/publicPages";
+import { JsonLd } from "@/components/public/JsonLd";
 import { ArrowRight, ClipboardList, Bot, Bug, ChartLine, Cloud, CloudCog, Coins, FileArchive, FileSearch, FolderGit2, GitBranch, GitMerge, KanbanSquare, Lightbulb, Link2, ListChecks, MessageSquare, MessagesSquare, Network, ShieldCheck, Workflow } from "lucide-react";
 import Link from "next/link";
 import { GuideCover } from "@/components/public/GuideCover";
@@ -52,6 +53,7 @@ function StartReview() {
 export default function Landing() {
   return (
     <PublicShell landing>
+      {siteJsonLd().map((data) => <JsonLd key={data["@type"]} data={data} />)}
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-10">
         <section aria-labelledby="hero" className="public-hero grid items-center gap-6 overflow-hidden rounded-2xl px-5 py-7 sm:px-8 md:grid-cols-[4fr_5fr] lg:gap-10">
           <div>
