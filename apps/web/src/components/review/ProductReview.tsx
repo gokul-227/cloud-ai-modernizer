@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, GitBranch, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { Dialog } from "@/components/Dialog";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, fmtDate, sentence } from "@/components/ui";
 import { api, uploadArchive, type Integration, type Page, type Review, type Source } from "@/lib/api";
 
@@ -14,7 +15,7 @@ export function statusTone(s: Review["status"]) {
 }
 
 /** Sources (requirements, code upload, public Git) and review launcher for one project. */
-export function ProductReview({ projectId }: { projectId: string }) {
+export function ProductReview({ projectId, canRun = true }: { projectId: string; canRun?: boolean }) {
   const qc = useQueryClient();
   const sources = useQuery({
     queryKey: ["sources", projectId],
@@ -86,14 +87,15 @@ export function ProductReview({ projectId }: { projectId: string }) {
   const busy = reviews.data?.items.some((r) => r.status === "queued" || r.status === "running");
 
   return (
-    <div className="grid gap-4 xl:grid-cols-3">
+    <div className="grid items-start gap-3 xl:grid-cols-3">
       {capabilities && !capabilities.has_org_provider && (!capabilities.platform_fallback || !capabilities.ai_providers.length || failed) && (
         <aside className="soft rounded-xl p-4 xl:col-span-3">
-          {capabilities.trial_exhausted ? "AI areas not analysed — add your AI key." : failed ? "AI was unavailable in the last review." : "AI review needs a provider."} An owner or admin can add a key in{" "}
+          {capabilities.trial_exhausted ? "Your free AI reviews are used, so AI areas are skipped." : failed ? "AI was unavailable in the last review." : "AI review needs a provider."} An owner or admin can add a key in{" "}
           <Link className="text-link underline" href="/app/settings/ai-provider/">Settings → AI provider</Link>. Other checks still work.
         </aside>
       )}
-      <Card title="What should we review?" className="xl:col-span-2">
+      <Card title={canRun ? "What should we review?" : "What has been added"} className="xl:col-span-2">
+        {canRun && <>
         <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
           Add anything you have: an idea or requirements document, a public repository, or a zip of your code. Code is read, never executed.
         </p>
@@ -150,7 +152,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
         )}
         {tab === "git" && (
           <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), addGit.mutate())}>
-            <Field label="Repository URL" hint="Public repositories. Private repositories connect through the GitHub App (coming next).">
+            <Field label="Repository URL" hint="Public repositories only. For a private one, use Your GitHub repos or upload a .zip.">
               <Input required type="url" placeholder="https://github.com/owner/repo" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
             <ErrorNotice error={addGit.error} />
@@ -172,6 +174,7 @@ export function ProductReview({ projectId }: { projectId: string }) {
         )}
 
         <h3 className="mt-6 mb-2 text-sm font-semibold">Sources</h3>
+        </>}
         {sources.isLoading ? <Loading /> : sources.error ? null : !sources.data?.length ? (
           <p className="text-sm text-slate-500">No sources yet.</p>
         ) : (
@@ -191,9 +194,11 @@ export function ProductReview({ projectId }: { projectId: string }) {
                           ? `${s.stats.words ?? 0} words`
                           : `${s.stats.files ?? 0} files`}
                   </span>
-                  <Button variant="ghost" aria-label={`Remove ${s.name}`} onClick={() => remove.mutate(s.id)}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                  {canRun && (
+                    <Dialog title="Remove source?" trigger={open => <Button variant="ghost" aria-label={`Remove ${s.name}`} onClick={open}><Trash2 className="size-4" /></Button>}>
+                      {close => <div className="space-y-4"><p>Remove <strong>{s.name}</strong>? Finished reviews keep their findings, but new reviews will not include it.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" onClick={() => { close(); remove.mutate(s.id); }}>Remove source</Button></div></div>}
+                    </Dialog>
+                  )}
                 </li>
               );
             })}
@@ -202,8 +207,8 @@ export function ProductReview({ projectId }: { projectId: string }) {
         <ErrorNotice error={sources.error ?? remove.error} />
       </Card>
 
-      <div className="space-y-6">
-        <Card title="Run a product review">
+      <div className="space-y-3">
+        {canRun && <Card title="Run a product review">
           <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), start.mutate())}>
             <Field label="Product stage">
               <Select value={opts.product_stage} onChange={(e) => setOpts({ ...opts, product_stage: e.target.value })}>
@@ -222,11 +227,11 @@ export function ProductReview({ projectId }: { projectId: string }) {
               </Select>
             </Field>
             <ErrorNotice error={start.error} />
-            <Button type="submit" loading={start.isPending || busy} disabled={!sources.data?.length}>
+            <Button type="submit" className="w-full" loading={start.isPending || busy} disabled={!sources.data?.length}>
               {busy ? "Review running…" : "Start review"}
             </Button>
           </form>
-        </Card>
+        </Card>}
         <Card title="Reviews">
           {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} /> : !reviews.data?.items.length ? (
             <Empty title="No reviews yet" />

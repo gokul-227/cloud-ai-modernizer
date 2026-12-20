@@ -2,14 +2,14 @@
 
 import clsx from "clsx";
 import { useState } from "react";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, ScrollArea } from "@/components/ui";
 import { CLOUD_KEYS, CLOUD_NAME, COST_LABEL, recommendationCopy, type CloudKey, type CloudOption, type CloudView, type Ranking } from "@/lib/cloudOptions";
 
 function List({ title, items }: { title: string; items?: string[] }) {
   if (!items?.length) return null;
   return (
     <div>
-      <h4 className="mb-1 text-xs font-semibold uppercase text-slate-500">{title}</h4>
+      <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">{title}</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm">{items.map((s, i) => <li key={i}>{s}</li>)}</ul>
     </div>
   );
@@ -43,7 +43,7 @@ function OptionBody({ o }: { o: CloudOption }) {
       </div>
       {!!o.migration_steps.length && (
         <div>
-          <h4 className="mb-1 text-xs font-semibold uppercase text-slate-500">Migration steps</h4>
+          <h3 className="mb-1 text-xs font-semibold uppercase text-slate-500">Migration steps</h3>
           <ol className="list-decimal space-y-1 pl-5 text-sm">{o.migration_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
         </div>
       )}
@@ -147,8 +147,8 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
         </>
       )}
       {!!view.mapping.length && (
-        <div className="mt-6 overflow-x-auto">
-          <h4 className="mb-2 text-sm font-semibold">Service mapping (deterministic)</h4>
+        <ScrollArea className="mt-6 overflow-x-auto" label="Service mapping table">
+          <h3 className="mb-2 text-sm font-semibold">Service mapping</h3>
           <table className="w-full text-left text-xs">
             <thead className="text-slate-500">
               <tr>
@@ -169,7 +169,7 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
             </tbody>
           </table>
           <p className="mt-2 text-xs text-slate-500">Rule-based mapping from the detected stack to each cloud&apos;s managed services; not AI-generated.</p>
-        </div>
+        </ScrollArea>
       )}
     </Card>
   );

@@ -10,7 +10,7 @@ import { githubLinkOf, type GitHubLink } from "@/lib/github";
 type Repo = { full_name: string; private: boolean; default_branch: string | null };
 
 /** Link a project to one repository of a connected GitHub installation and opt in to PR reviews. */
-export function GitHubLinkCard({ project }: { project: Project }) {
+export function GitHubLinkCard({ project, canEdit = true }: { project: Project; canEdit?: boolean }) {
   const qc = useQueryClient();
   const current = githubLinkOf(project.settings);
   const integrations = useQuery({
@@ -23,7 +23,7 @@ export function GitHubLinkCard({ project }: { project: Project }) {
   const repos = useQuery({
     queryKey: ["integration", chosen, "repositories"],
     queryFn: () => api<Repo[]>(`/api/v1/integrations/${chosen}/repositories`),
-    enabled: !!chosen && github.some((i) => i.id === chosen),
+    enabled: canEdit && !!chosen && github.some((i) => i.id === chosen),
   });
   const [repository, setRepository] = useState<string | null>(null);
   const [reviewPrs, setReviewPrs] = useState<boolean | null>(null);
@@ -56,14 +56,16 @@ export function GitHubLinkCard({ project }: { project: Project }) {
             {current.repository}
           </a>
           <Badge tone={current.review_prs ? "green" : "slate"}>{current.review_prs ? "PR reviews on" : "PR reviews off"}</Badge>
-          <Button variant="ghost" loading={unlink.isPending} onClick={() => unlink.mutate()}>
+          {canEdit && <Button variant="ghost" loading={unlink.isPending} onClick={() => unlink.mutate()}>
             Unlink
-          </Button>
+          </Button>}
         </div>
       )}
       {integrations.isLoading ? (
         <Loading />
-      ) : integrations.error ? null : !github.length ? (
+      ) : integrations.error ? null : !canEdit ? (
+        !current && <p className="text-sm text-slate-500">No repository is linked. Someone who can change this project can link one.</p>
+      ) : !github.length ? (
         <p className="text-sm text-slate-500">
           No GitHub connection yet.{" "}
           <Link className="text-link hover:underline" href="/app/integrations/">

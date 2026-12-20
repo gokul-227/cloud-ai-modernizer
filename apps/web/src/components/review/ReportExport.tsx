@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Loading, Select, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Loading, Select, fmtDate, sentence } from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   EXPORT_FORMATS,
@@ -16,7 +16,7 @@ import {
 } from "@/lib/reportExport";
 
 /** Export the review report (Markdown / HTML / JSON) and manage read-only share links. */
-export function ReportExport({ reviewId }: { reviewId: string }) {
+export function ReportExport({ reviewId, canShare = true }: { reviewId: string; canShare?: boolean }) {
   const qc = useQueryClient();
   const [days, setDays] = useState<number>(7);
   const [created, setCreated] = useState<ReviewShareCreated | null>(null);
@@ -59,13 +59,13 @@ export function ReportExport({ reviewId }: { reviewId: string }) {
           ))}
         </div>
         <ErrorNotice error={download.error} />
-        <div className="flex flex-wrap items-center gap-2">
+        {canShare && <div className="flex flex-wrap items-center gap-2">
           <span className="text-slate-500">Read-only link, expires in</span>
           <Select className="sm:w-40" aria-label="Link expiry" value={days} onChange={(e) => setDays(Number(e.target.value))}>
             {SHARE_DAYS.map((d) => <option key={d} value={d}>{d} day{d === 1 ? "" : "s"}</option>)}
           </Select>
           <Button loading={create.isPending} onClick={() => create.mutate()}>Create share link</Button>
-        </div>
+        </div>}
         <ErrorNotice error={create.error} />
         {created && (
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950">
@@ -89,11 +89,11 @@ export function ReportExport({ reviewId }: { reviewId: string }) {
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-2 text-xs">
                   <code>…{s.token_hint}</code>
-                  <Badge tone={state === "active" ? "green" : "slate"}>{state}</Badge>
+                  <Badge tone={state === "active" ? "green" : "slate"}>{sentence(state)}</Badge>
                   <span className="text-slate-500">
                     created {fmtDate(s.created_at)} · expires {fmtDate(s.expires_at)} · {s.access_count} view{s.access_count === 1 ? "" : "s"}
                   </span>
-                  {state === "active" && (
+                  {canShare && state === "active" && (
                     <Button variant="ghost" className="px-2 py-0.5 text-xs" loading={revoke.isPending && revoke.variables === s.id} onClick={() => revoke.mutate(s.id)}>
                       Revoke
                     </Button>

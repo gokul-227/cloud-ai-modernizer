@@ -9,7 +9,7 @@ import { isUnverified, selectableClouds } from "@/lib/cloud";
 type ProjectCloudSetting = { cloud: { integration_id: string; provider: string } | null };
 
 /** Choose which read-only cloud connection feeds this project's cloud, cost and security review. */
-export function ProjectCloud({ projectId }: { projectId: string }) {
+export function ProjectCloud({ projectId, canEdit = true }: { projectId: string; canEdit?: boolean }) {
   const qc = useQueryClient();
   const current = useQuery({
     queryKey: ["project", projectId, "cloud"],
@@ -37,7 +37,7 @@ export function ProjectCloud({ projectId }: { projectId: string }) {
         <Field label="Include in reviews" hint="Read-only inventory and configuration checks run at the start of each review.">
           <Select
             value={current.data?.cloud?.integration_id ?? ""}
-            disabled={save.isPending}
+            disabled={!canEdit || save.isPending}
             onChange={(e) => save.mutate(e.target.value || null)}
           >
             <option value="">None</option>
@@ -50,7 +50,7 @@ export function ProjectCloud({ projectId }: { projectId: string }) {
           </Select>
         </Field>
       )}
-      <ErrorNotice error={current.error ?? integrations.error ?? save.error} />
+      <ErrorNotice error={save.error} />
     </Card>
   );
 }

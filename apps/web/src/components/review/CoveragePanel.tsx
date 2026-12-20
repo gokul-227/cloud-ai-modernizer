@@ -28,7 +28,7 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
     <Card title="Coverage">
       <div className="grid gap-6 md:grid-cols-2">
         <section aria-label="AI analysis steps">
-          <h4 className="mb-2 text-sm font-semibold">AI analysis {coverage.ai?.model && <span className="font-normal text-slate-500">· {coverage.ai.model}</span>}</h4>
+          <h3 className="mb-2 text-sm font-semibold">AI analysis {coverage.ai?.model && <span className="font-normal text-slate-500">· {coverage.ai.model}</span>}</h3>
           {!steps.length ? (
             <p className="text-sm text-slate-500">No AI status recorded.</p>
           ) : (
@@ -61,9 +61,9 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
           )}
         </section>
         <section aria-label="Excluded files">
-          <h4 className="mb-2 text-sm font-semibold">
+          <h3 className="mb-2 text-sm font-semibold">
             Excluded from code rules <span className="font-normal text-slate-500">({coverage.excluded?.excluded_files ?? 0} files)</span>
-          </h4>
+          </h3>
           {excluded.length ? (
             <table className="w-full text-left text-xs">
               <thead className="sr-only">

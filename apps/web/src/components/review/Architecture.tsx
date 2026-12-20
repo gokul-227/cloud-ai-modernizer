@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { MermaidDiagram } from "@/components/review/MermaidDiagram";
-import { Badge, Card } from "@/components/ui";
+import { Badge, Card, ScrollArea } from "@/components/ui";
 import {
   STRATEGY_LABEL, existingResource, kindStyle, styleMermaid, truncationNotice, type ArchEvidence, type ArchitectureView,
 } from "@/lib/architecture";
@@ -38,7 +38,7 @@ function SideList({ title, hint, items }: { title: string; hint: string; items: 
   if (!items.length) return null;
   return (
     <section aria-label={title}>
-      <h4 className="mb-1 text-sm font-semibold">{title} <span className="font-normal text-slate-500">({items.length})</span></h4>
+      <h3 className="mb-1 text-sm font-semibold">{title} <span className="font-normal text-slate-500">({items.length})</span></h3>
       <p className="mb-2 text-xs text-slate-500">{hint}</p>
       <ul className="space-y-1 text-xs">
         {items.map((it, i) => (
@@ -92,7 +92,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
         <div className="space-y-4">
           {view.proposed && <p className="text-sm text-slate-600 dark:text-slate-400">No source code was provided: these components are proposed from the requirement text by rules, not detected.</p>}
           {currentChart && <MermaidDiagram chart={currentChart} label={view.proposed ? "Proposed architecture diagram" : "Current architecture diagram"} />}
-          <div className="overflow-x-auto">
+          <ScrollArea label="Component table">
             <table className="w-full min-w-[640px] text-left text-xs [overflow-wrap:normal]">
               <thead className="text-slate-500">
                 <tr>
@@ -124,7 +124,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
           {!!view.auth.length && (
             <p className="text-sm">
               <span className="font-semibold">Authentication: </span>
@@ -160,7 +160,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
             </div>
           )}
           <MermaidDiagram chart={targetChart} label={`Target architecture on ${CLOUD_NAME[tab as CloudKey]}`} />
-          <div className="overflow-x-auto">
+          <ScrollArea label="Component table">
             <table className="w-full min-w-[640px] text-left text-xs [overflow-wrap:normal]">
               <thead className="text-slate-500">
                 <tr>
@@ -202,7 +202,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollArea>
         </div>
       ) : null}
       <p className="mt-2 text-xs text-slate-500">
@@ -212,9 +212,9 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
       </p>
 
       <div className="mt-6">
-        <h4 className="mb-2 text-sm font-semibold">
+        <h3 className="mb-2 text-sm font-semibold">
           {view.proposed ? "Build phases" : "Migration phases"} {view.narrative && <Badge tone="slate">AI-generated</Badge>}
-        </h4>
+        </h3>
         {narrativePending && !view.narrative ? (
           <p className="text-sm text-slate-500" role="status">
             Migration plan is being generated… This page refreshes automatically.
@@ -239,7 +239,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
             </ol>
             {!!view.narrative.risks.length && (
               <div>
-                <h5 className="mb-1 text-xs font-semibold uppercase text-slate-500">Risks</h5>
+                <h4 className="mb-1 text-xs font-semibold uppercase text-slate-500">Risks</h4>
                 <ul className="list-disc space-y-1 pl-5">{view.narrative.risks.map((r, i) => <li key={i}>{r}</li>)}</ul>
               </div>
             )}

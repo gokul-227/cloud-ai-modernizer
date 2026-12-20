@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Columns3, FileCode, List } from "lucide-react";
+import { Columns3, FileCode, List, Route } from "lucide-react";
 import { useState } from "react";
-import { api } from "@/lib/api";
-import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td } from "./ui";
+import { api, type Page, type Review } from "@/lib/api";
+import { providerName } from "@/lib/providers";
+import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td, sentence } from "./ui";
 
 type Item = {
   id: string; name: string; kind: string; wave: number; cycle: string[];
@@ -106,6 +107,8 @@ export function MigrationPlan({projectId}:{projectId:string}) {
   const [cloud,setCloud]=useState("");
   const [tab,setTab]=useState<string>("Waves");
   const result=useQuery({queryKey:[root,version],queryFn:()=>api<Result>(root+(version?"?version="+version:""))});
+  const reviews=useQuery({queryKey:["reviews",projectId],queryFn:()=>api<Page<Review>>("/api/v1/projects/"+projectId+"/reviews")});
+  const reviewed=reviews.data?.items?.some(r=>r.status==="completed");
   const data=result.data;
   const plan=data?.plan;
   const write=useMutation({
@@ -122,10 +125,14 @@ export function MigrationPlan({projectId}:{projectId:string}) {
     }
   });
   const draft=plan?.status==="draft";
-  return <section className="my-6 min-w-0 space-y-4" aria-label="Migration plan">
+  return <section className="min-w-0 space-y-3" aria-label="Migration plan">
     <Card title="Migration plan">
       {result.error ? <ErrorNotice error={result.error}/> : !data ? <Loading/> : <div className="space-y-3">
-        {!plan && <Empty title="Run a review first">You can also use an indexed source archive.</Empty>}
+        {!plan && <div className="flex items-center gap-4 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 p-4 dark:from-slate-800 dark:to-slate-900">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white"><Route size={20} aria-hidden/></span>
+          <div><p className="font-semibold">{reviewed ? data.can_edit ? "Ready to plan" : "No plan yet" : "Run a review first"}</p>
+            <p className="text-slate-600 dark:text-slate-300">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "Choose a cloud. You get components in waves, a strategy and risk for each, and starter Terraform." : "Someone who can run reviews on this project can create one."}</p></div>
+        </div>}
         <div className="flex flex-wrap items-end gap-2">
           {plan && <Field label="Version"><Select value={plan.version} disabled={write.isPending} onChange={e=>{
             setVersion(Number(e.target.value));setCloud("");write.reset();
@@ -133,7 +140,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
           {data.can_edit && <>
             <Field label="Target cloud"><Select value={cloud||plan?.cloud||""} onChange={e=>setCloud(e.target.value)}>
               <option value="" disabled>Choose a cloud</option>
-              <option value="aws">AWS</option><option value="azure">Azure</option><option value="gcp">GCP</option>
+              <option value="aws">AWS</option><option value="azure">Azure</option><option value="gcp">Google Cloud</option>
             </Select></Field>
             <Button disabled={!cloud&&!plan} loading={write.isPending}
               onClick={()=>write.mutate({action:"generate",body:{cloud:cloud||plan?.cloud}})}>
@@ -144,8 +151,8 @@ export function MigrationPlan({projectId}:{projectId:string}) {
         </div>
         <ErrorNotice error={write.error}/>
         {plan && <>
-          <p><strong>{plan.cloud.toUpperCase()} · {plan.status}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
-          {cloud && cloud!==plan.cloud && <p>Generate a new version to switch clouds. Downloads still use {plan.cloud.toUpperCase()}.</p>}
+          <p><strong>{providerName(plan.cloud)} · {sentence(plan.status)}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
+          {cloud && cloud!==plan.cloud && <p>Generate a new version to switch clouds. Downloads still use {providerName(plan.cloud)}.</p>}
           {plan.truncated && <p>The review graph reached its limit. Check for missing components.</p>}
           {plan.proposed && <p>Proposed from requirements. Verify these components against the source.</p>}
           {plan.reason && <p>Approval reason · {plan.reason}</p>}

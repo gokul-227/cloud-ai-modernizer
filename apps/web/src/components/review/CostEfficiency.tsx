@@ -25,7 +25,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
       </p>
       {!!view.drivers.length && (
         <section aria-label="Cost drivers" className="mb-5">
-          <h4 className="mb-2 text-sm font-semibold">Cost drivers</h4>
+          <h3 className="mb-2 text-sm font-semibold">Cost drivers</h3>
           <ul className="flex flex-wrap gap-2 text-sm">
             {view.drivers.map((d, i) => (
               <li key={i} className="rounded-md border border-slate-200 px-2 py-1 dark:border-slate-800">
@@ -37,7 +37,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
         </section>
       )}
       <section aria-label="Optimisation opportunities" className="mb-5">
-        <h4 className="mb-2 text-sm font-semibold">Opportunities ({view.opportunities.length})</h4>
+        <h3 className="mb-2 text-sm font-semibold">Opportunities ({view.opportunities.length})</h3>
         {!view.opportunities.length ? (
           <p className="text-sm text-slate-500">No cost optimisation opportunities detected.</p>
         ) : (
@@ -75,7 +75,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
       </section>
       <section aria-label="Pricing models per cloud">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <h4 className="text-sm font-semibold">Pricing models</h4>
+          <h3 className="text-sm font-semibold">Pricing models</h3>
           {COST_CLOUDS.map((c) => (
             <button
               key={c}
