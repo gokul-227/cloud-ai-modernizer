@@ -13,6 +13,7 @@ import { Dialog } from "@/components/Dialog";
 import { Mark, BRAND } from "@/components/Brand";
 import { Button, ErrorNotice, Input, Loading } from "@/components/ui";
 import { session } from "@/lib/api";
+import { useAccess } from "@/lib/access";
 import { useAuthMode, useCurrentMembership, useRequireSession } from "@/lib/hooks";
 
 const icons: Record<string, LucideIcon> = {
@@ -25,7 +26,8 @@ const tiles: Record<string, string> = {
   "/app/integrations/": "from-emerald-500 to-teal-500", "/app/workspaces/": "from-sky-500 to-blue-500", "/app/members/": "from-pink-500 to-rose-500",
   "/app/api-keys/": "from-yellow-500 to-amber-600", "/app/audit/": "from-teal-500 to-cyan-500", "/app/settings/": "from-slate-500 to-slate-600",
 };
-const adminPaths = ["/app/members/", "/app/api-keys/", "/app/audit/", "/app/integrations/", "/app/workspaces/", "/app/settings/"];
+// Pages the API only answers for holders of a permission.
+const needs: Record<string, string> = { "/app/api-keys/": "apikeys:manage", "/app/audit/": "audit:read" };
 const tabs = ["/app/dashboard/", "/app/projects/", "/app/reviews/", "/app/integrations/"];
 
 const shortLabels: Record<string, string> = {
@@ -42,6 +44,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const authMode = useAuthMode();
   const { data: me, membership, isLoading, isFetching, error, refetch } = useCurrentMembership();
   const signedIn = useRequireSession(error);
+  const access = useAccess();
   const [changedOrg, setChangedOrg] = useState(false);
   useEffect(() => {
     function checkSelection(event: StorageEvent) {
@@ -85,24 +88,22 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   };
 
   const pages = searchPages("");
-  const admin = adminPaths.some(path => pathname.startsWith(path)) || pathname.startsWith("/app/link-slack/");
-  const groups = admin ? [
-    { label: "Organization settings", items: adminPaths.flatMap(path => pages.filter(item => item.href === path)) },
-    { label: "Workspace", items: pages.filter(item => !adminPaths.includes(item.href!)) },
-  ] : NAV;
-  const results = searchPages(query);
+  // Hidden only once the answer is known, so the menu does not jump for people who have access.
+  const visible = (item: { href?: string }) => !!item.href && (access.loading || !needs[item.href] || access.can(needs[item.href]));
+  const results = searchPages(query).filter(visible);
   const navigation = (close?: () => void) => (
     <>
       <label className="block px-2 font-semibold" htmlFor={close ? "dialog-org" : "rail-org"}>Organization</label>
       <select id={close ? "dialog-org" : "rail-org"} value={membership.organization.id}
         onChange={e => { close?.(); switchOrg(e.target.value); }}
-        className="mt-2 mb-4 w-full rounded-md bg-panel p-2 shadow-card">
+        className="mt-2 mb-1 w-full rounded-md bg-panel p-2 shadow-card">
         {me.memberships.map(({ organization }) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
       </select>
+      <p className="mb-4 px-2 text-xs text-slate-500">{me.display_name || me.email} · {membership.role_name}</p>
       {me.is_staff && <Link href="/staff/" onClick={close} className="action mb-3 soft">Staff</Link>}
       <nav aria-label="Main" className="space-y-4">
-        {groups.map(group => {
-          const links = group.items.filter(item => item.href);
+        {NAV.map(group => {
+          const links = group.items.filter(visible);
           return links.length > 0 && (
             <section key={group.label}>
               <h2 className="mb-1 px-2 text-[17px] font-semibold text-slate-500">{group.label}</h2>

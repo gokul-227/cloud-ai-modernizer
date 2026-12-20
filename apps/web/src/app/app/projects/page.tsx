@@ -1,13 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Folder } from "lucide-react";
+import { Boxes, FileSearch, Folder, Route } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, fmtDate } from "@/components/ui";
 import { ReviewResult } from "@/components/review/ReviewRow";
 import { ScoreRing } from "@/components/review/Score";
 import { api, type Page, type Project, type Review, type Workspace } from "@/lib/api";
+import { InfoTiles } from "@/components/StatTiles";
+import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { latestByProject } from "@/lib/reviewDetails";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
@@ -28,12 +30,15 @@ export default function Projects() {
     queryFn: () =>
       api<Page<Project>>(`/api/v1/projects?limit=200${filter ? `&workspace_id=${filter}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`),
   });
+  const { can, canAnywhere, loading } = useAccess();
+  const targets = workspaces.data?.items.filter((w) => can("project:create", w.id)) ?? [];
+  const canCreate = targets.length > 0 || can("project:create");
   const wsName = (id: string) => workspaces.data?.items.find((w) => w.id === id)?.name ?? "—";
   const create = useMutation({
     mutationFn: () =>
       api<Project>("/api/v1/projects", {
         body: {
-          workspace_id: form.workspace_id || workspaces.data?.items[0]?.id,
+          workspace_id: form.workspace_id || targets[0]?.id,
           name: form.name,
           slug: form.slug || slugify(form.name),
           description: form.description || null,
@@ -56,11 +61,13 @@ export default function Projects() {
   return (
     <>
       <PageHeader title="Projects" description="A project is one application or system you want to understand, modernize or migrate."
-        actions={<Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
+        actions={canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
       <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Project portfolio overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Project portfolio</p><h2 className="mt-1 text-xl font-bold">Applications you can modernize</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Keep project context, source connections and review history together. Use search and workspace filters to find an application quickly.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{projects.data ? `${projects.data.items.length}${projects.data.next_cursor ? "+" : ""} projects loaded` : "Projects loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{workspaces.data ? `${workspaces.data.items.length} workspaces` : "Workspaces loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{reviews.data ? `${reviews.data.items.length} reviews loaded` : "Reviews loading"}</span></div></div><CloudIllustration tone="purple" scene="projects"/></section>
-      <div className="mb-3 grid gap-3 sm:grid-cols-3">
-        {[["blue", "Organize applications", "Group related services in workspaces."], ["purple", "Review with evidence", "See findings connected to files and lines."], ["green", "Plan modernization", "Use review results to guide the next step."]] .map(([tone, title, copy]) => <div key={title} className="panel flex items-start gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${tone === "blue" ? "bg-blue-100 text-blue-700" : tone === "purple" ? "bg-purple-100 text-purple-800" : "bg-green-100 text-green-800"}`}><Folder size={19} aria-hidden/></span><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{copy}</p></div></div>)}
-      </div>
+      <InfoTiles items={[
+        { icon: Boxes, tone: "blue", title: "Organize applications", text: "Group related services in workspaces." },
+        { icon: FileSearch, tone: "purple", title: "Review with evidence", text: "See findings connected to files and lines." },
+        { icon: Route, tone: "green", title: "Plan modernization", text: "Use review results to guide the next step." },
+      ]} />
       <div className="page-grid">
         <div><section className="panel p-4" aria-label="Project list">
           {reviews.error && <div className="mb-3"><ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /></div>}
@@ -77,9 +84,9 @@ export default function Projects() {
             <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} />
           ) : !projects.data?.items.length ? (
             <div className="py-3 text-center">
-              <IllustratedEmpty title={q || filter ? "No matching projects" : "Your project list is ready"} tone="purple" scene="projects"><p>{q || filter ? "Try another name or workspace." : "Create a project to organize code, track findings and start a modernization review."}</p>
+              <IllustratedEmpty title={q || filter ? "No matching projects" : "Your project list is ready"} tone="purple" scene="projects"><p>{q || filter ? "Try another name or workspace." : canCreate ? "Create a project to organize code, track findings and start a modernization review." : "Projects you can open will appear here once a teammate creates one."}</p>
               {(q || filter) && <Button variant="secondary" className="mt-3" onClick={() => { setQ(""); setFilter(""); }}>Clear filters</Button>}
-              {!q && !filter && <Link href="#new-project" className="action soft mt-3">Add your first project</Link>}</IllustratedEmpty>
+              {!q && !filter && canCreate && <Link href="#new-project" className="action soft mt-3">Add your first project</Link>}</IllustratedEmpty>
             </div>
           ) : (
             <ul className="-mx-2 divide-y divide-slate-100 dark:divide-slate-800">
@@ -107,12 +114,14 @@ export default function Projects() {
           )}
         </section></div>
         <div><Card title="New project" ><div id="new-project" className="-mt-1" />
-          {workspaces.isLoading ? <Loading /> : workspaces.error ? <ErrorNotice error={workspaces.error} onRetry={() => workspaces.refetch()} /> : workspaces.data?.items.length === 0 ? (
+          {workspaces.isLoading || loading ? <Loading /> : workspaces.error ? <ErrorNotice error={workspaces.error} onRetry={() => workspaces.refetch()} /> : workspaces.data?.items.length === 0 ? (
             <Empty title="Create a workspace first">
               <Link href="/app/workspaces/" className="text-link hover:underline">
                 Go to workspaces
               </Link>
             </Empty>
+          ) : !canCreate ? (
+            <p className="text-slate-600 dark:text-slate-400">Your role can open projects but not create them. Ask an owner or admin, or someone with a project role in the workspace.</p>
           ) : (
             <form
               className="space-y-4"
@@ -125,7 +134,7 @@ export default function Projects() {
             >
               <Field label="Workspace">
                 <Select value={form.workspace_id} onChange={(e) => setForm({ ...form, workspace_id: e.target.value })}>
-                  {workspaces.data?.items.map((w) => (
+                  {targets.map((w) => (
                     <option key={w.id} value={w.id}>
                       {w.name}
                     </option>
@@ -136,7 +145,7 @@ export default function Projects() {
                 <Input required minLength={2} aria-invalid={Boolean(projectNameError)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                 {projectNameError && <span className="text-sm text-red-700" role="alert">{projectNameError}</span>}
               </Field>
-              <Field label="Slug">
+              <Field label="Slug" hint="Used in links and the API. Filled in from the name if left empty.">
                 <Input aria-invalid={Boolean(slugError)} value={form.slug} placeholder={slugify(form.name)} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
                 {slugError && <span className="text-sm text-red-700" role="alert">{slugError}</span>}
               </Field>

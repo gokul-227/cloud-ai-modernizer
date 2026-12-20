@@ -2,12 +2,14 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Folder } from "lucide-react";
+import { Archive, ShieldCheck, Users } from "lucide-react";
 import { useState } from "react";
 import { RecentChanges } from "@/components/RecentChanges";
 import { Dialog } from "@/components/Dialog";
 import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, SuccessNotice, Table, Td, fmtDate } from "@/components/ui";
 import { api, type Page, type Project, type Workspace } from "@/lib/api";
+import { InfoTiles } from "@/components/StatTiles";
+import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
@@ -15,6 +17,8 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").repla
 
 export default function Workspaces() {
   const qc = useQueryClient();
+  const { can } = useAccess();
+  const canCreate = can("workspace:create");
   const [archived, setArchived] = useState(false);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -48,12 +52,14 @@ export default function Workspaces() {
     <>
       <PageHeader title="Workspaces" description="Group projects by team, product or client." />
       <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-teal-700 to-green-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Workspace overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-teal-100">Organization structure</p><h2 className="mt-1 text-xl font-bold">Group work around your teams</h2><p className="mt-1 max-w-2xl text-sm text-teal-50">Workspaces keep related projects together. Archive a workspace when it is no longer active; projects remain available.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{items.length} {archived ? "archived and active" : "active"} loaded</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{projects.data ? `${projects.data.items.length}${projects.data.next_cursor ? "+" : ""} projects loaded` : "Projects loading"}</span></div></div><CloudIllustration tone="green" scene="workspaces"/></section>
-      <div className="mb-3 grid gap-3 sm:grid-cols-3">
-        {[["bg-purple-100 text-purple-800", "Team structure", "Keep projects grouped by product or team."], ["bg-blue-100 text-blue-800", "Project access", "Members work within your organization roles."], ["bg-green-100 text-green-800", "Flexible lifecycle", "Archive and restore workspaces as needs change."]] .map(([color, title, copy]) => <div key={title} className="panel flex items-start gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Folder size={19} aria-hidden/></span><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{copy}</p></div></div>)}
-      </div>
+      <InfoTiles items={[
+        { icon: Users, tone: "purple", title: "Team structure", text: "Keep projects grouped by product or team." },
+        { icon: ShieldCheck, tone: "blue", title: "Project access", text: "Members work within their organization role, plus any role given on a workspace." },
+        { icon: Archive, tone: "green", title: "Flexible lifecycle", text: "Archive and restore workspaces as needs change." },
+      ]} />
       <div className="page-grid">
         <div>
-        <Card title="New workspace">
+        {canCreate && <Card title="New workspace">
           <form
             id="new-workspace"
             className="grid items-start gap-3 md:grid-cols-[1fr_1fr_auto] md:[&>button]:mt-7"
@@ -78,7 +84,7 @@ export default function Workspaces() {
             {create.isSuccess && <div className="col-span-full"><SuccessNotice>Workspace created.</SuccessNotice></div>}
             <div className="col-span-full empty:hidden"><ErrorNotice error={create.error} /></div>
           </form>
-        </Card>
+        </Card>}
         <Card
           title="All workspaces"
           actions={
@@ -92,19 +98,20 @@ export default function Workspaces() {
           ) : list.error ? (
             <ErrorNotice error={list.error} onRetry={() => list.refetch()} />
           ) : items.length === 0 ? (
-            <IllustratedEmpty title="No workspaces yet" tone="green" scene="workspaces"><p>Create one to organize projects. Your projects will appear here after you add them.</p><a className="action soft mt-3" href="#new-workspace">Create a workspace</a></IllustratedEmpty>
+            <IllustratedEmpty title="No workspaces yet" tone="green" scene="workspaces"><p>{canCreate ? "Create one to organize projects. Your projects will appear here after you add them." : "An owner or admin creates workspaces. Yours will appear here."}</p>{canCreate && <a className="action soft mt-3" href="#new-workspace">Create a workspace</a>}</IllustratedEmpty>
           ) : (
             <>
-              <Table responsive head={["Name", "Slug", "Created", ""]}>
+              <Table responsive head={["Name", "Projects", "Slug", "Created", ""]}>
                 {items.map((w) => (
                   <tr key={w.id}>
                     <Td label="Name">
                       <span className="font-medium">{w.name}</span> {w.archived_at && <Badge tone="amber">Archived</Badge>}
                     </Td>
+                    <Td label="Projects" className="tabular-nums">{projects.data ? `${projects.data.items.filter((p) => p.workspace_id === w.id).length}${projects.data.next_cursor ? "+" : ""}` : projects.error ? "–" : "…"}</Td>
                     <Td label="Slug" className="font-mono text-xs">{w.slug}</Td>
                     <Td label="Created" className="text-slate-500">{fmtDate(w.created_at)}</Td>
                     <Td className="text-right">
-                      {w.archived_at ? <Button variant="ghost" loading={toggleArchive.isPending} onClick={() => toggleArchive.mutate(w)}>Restore</Button> : (
+                      {!can("workspace:update", w.id) ? null : w.archived_at ? <Button variant="ghost" loading={toggleArchive.isPending} onClick={() => toggleArchive.mutate(w)}>Restore</Button> : (
                         <Dialog title="Archive workspace?" trigger={open => <Button variant="ghost" onClick={open}>Archive</Button>}>
                           {close => <div className="space-y-4">
                             <p>Archive <strong>{w.name}</strong>? Its projects will remain available, and you can restore this workspace later.</p>

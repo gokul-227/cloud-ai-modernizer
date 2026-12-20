@@ -8,7 +8,12 @@ import { useState } from "react";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, PageHeader, Table, Td, fmtDate, sentence } from "@/components/ui";
 import { api, type AuditEvent } from "@/lib/api";
 import { Activity, Fingerprint, Users } from "lucide-react";
+import { NoAccess } from "@/components/NoAccess";
+import { StatTiles } from "@/components/StatTiles";
+import { useAccess } from "@/lib/access";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+
+const distinct = (values: string[]) => [...new Set(values)].sort();
 
 /** The five most frequent values, most frequent first. */
 function tally(values: string[]): [string, number][] {
@@ -35,7 +40,25 @@ function Tally({ rows, format, label, active, onPick }: {
   );
 }
 
+/** The values an event recorded, one per line. */
+function EventDetails({ details }: { details: AuditEvent["details"] }) {
+  const entries = Object.entries(details ?? {});
+  if (!entries.length) return <span className="text-slate-500">None</span>;
+  return (
+    <details>
+      <summary className="font-semibold text-link">View details</summary>
+      <dl className="mt-1 space-y-1">
+        {entries.map(([key, value]) => (
+          <div key={key}><dt className="inline text-slate-500">{sentence(key)}: </dt><dd className="inline">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
 export default function Audit() {
+  const access = useAccess();
+  const allowed = access.can("audit:read");
   const [action, setAction] = useState("");
   const [actor, setActor] = useState("");
   const [resource, setResource] = useState("");
@@ -51,6 +74,7 @@ export default function Audit() {
       ),
     initialPageParam: 0,
     getNextPageParam: (p) => p.next_cursor ?? undefined,
+    enabled: allowed,
     retry: false,
   });
   const verify = useQuery({
@@ -60,6 +84,16 @@ export default function Audit() {
   });
   const nameOf = useMemberNames();
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const actors = new Set(items.map((event) => event.actor_id)).size;
+  const figure = (value: number) => list.error ? "–" : list.data ? `${value}${list.hasNextPage ? "+" : ""}` : "…";
+  const clear = () => { setAction(""); setActor(""); setResource(""); };
+
+  if (!allowed) return (
+    <>
+      <PageHeader title="Audit log" description="See who did what in this organization." />
+      {access.loading ? <Loading /> : <NoAccess title="The audit log is limited to some roles" permission="audit:read">It records changes to members, projects, keys and connections.</NoAccess>}
+    </>
+  );
 
   return (
     <>
@@ -79,21 +113,26 @@ export default function Audit() {
           </div>
         }
       />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Audit overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Organization history</p><h2 className="mt-1 text-xl font-bold">A clear record of important changes</h2><p className="mt-1 text-sm text-blue-100">Filter activity by action, actor or resource. Integrity verification checks the event chain for edits or gaps.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Current filters: {filters.size || "None"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Loaded events: {items.length}</span></div></div><CloudIllustration tone="blue" scene="audit"/></section>
-      <div className="mb-3 grid gap-3 sm:grid-cols-3">
-        {[[Activity, "Loaded events", String(items.length), "bg-blue-100 text-blue-700"], [Users, "Actors represented", String(new Set(items.map((event) => event.actor_id)).size), "bg-purple-100 text-purple-800"], [Fingerprint, "Integrity check", verify.data ? (verify.data.valid ? "Verified" : "Issue found") : "Not checked", verify.data?.valid ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-900"]].map((item) => { const [Icon, label, value, color] = item as [typeof Activity, string, string, string]; return <div key={label} className="panel flex items-center gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold">{value}</p></div></div>; })}
-      </div>
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Audit overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Organization history</p><h2 className="mt-1 text-xl font-bold">A clear record of important changes</h2><p className="mt-1 text-sm text-blue-100">Filter activity by action, actor or resource. Integrity verification checks the event chain for edits or gaps.</p></div><CloudIllustration tone="blue" scene="audit"/></section>
+      <StatTiles items={[
+        { icon: Activity, tone: "blue", label: "Events loaded", value: figure(items.length) },
+        { icon: Users, tone: "purple", label: "People and keys active", value: figure(actors) },
+        { icon: Fingerprint, tone: verify.data ? (verify.data.valid ? "green" : "red") : "amber", label: "Integrity check", value: verify.data ? (verify.data.valid ? "Verified" : "Issue found") : "Not run yet" },
+      ]} />
       <ErrorNotice error={verify.error} onRetry={() => verify.refetch()} />
       <div className="page-grid">
       <div>
-      {(action || actor || resource) && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><span className="text-sm font-semibold">Active filters</span>{action && <Badge tone="brand">Action: {sentence(action)}</Badge>}{actor && <Badge tone="brand">Actor: {actor.slice(0, 8)}</Badge>}{resource && <Badge tone="brand">Resource: {sentence(resource)}</Badge>}<Button variant="secondary" className="ml-auto" onClick={() => {setAction("");setActor("");setResource("");}}>Clear all</Button></div>}
+      {(action || actor || resource) && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><span className="text-sm font-semibold">Active filters</span>{action && <Badge tone="brand">Action: {sentence(action)}</Badge>}{actor && <Badge tone="brand">Actor: {nameOf(actor) ?? actor.slice(0, 8)}</Badge>}{resource && <Badge tone="brand">Resource: {sentence(resource)}</Badge>}<Button variant="secondary" className="ml-auto" onClick={clear}>Clear all</Button></div>}
       <Card
         title="Organization events"
-        actions={<div className="grid w-full gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-          <Input aria-label="Filter by action" placeholder="Action" value={action} onChange={e => setAction(e.target.value)} />
-          <Input aria-label="Filter by actor ID" placeholder="Actor ID" value={actor} onChange={e => setActor(e.target.value)} />
-          <Input aria-label="Filter by resource type" placeholder="Resource type" value={resource} onChange={e => setResource(e.target.value)} />
-          <Button variant="secondary" onClick={() => { setAction(""); setActor(""); setResource(""); }}>Clear filters</Button>
+        actions={<div className="grid w-full gap-2 sm:grid-cols-3">
+          <Input aria-label="Filter by action" placeholder="Action, for example review.started" list="audit-actions" value={action} onChange={e => setAction(e.target.value)} />
+          <Input aria-label="Filter by actor ID" placeholder="Member or actor ID" list="audit-actors" value={actor} onChange={e => setActor(e.target.value)} />
+          <Input aria-label="Filter by resource type" placeholder="Resource type" list="audit-resources" value={resource} onChange={e => setResource(e.target.value)} />
+          {/* Suggestions come from the events already in the list; the fields still accept any value. */}
+          <datalist id="audit-actions">{distinct(items.map((e) => e.action)).map((value) => <option key={value} value={value}>{sentence(value)}</option>)}</datalist>
+          <datalist id="audit-actors">{distinct(items.map((e) => e.actor_id)).map((value) => <option key={value} value={value}>{nameOf(value) ?? value}</option>)}</datalist>
+          <datalist id="audit-resources">{distinct(items.map((e) => e.resource_type)).map((value) => <option key={value} value={value}>{sentence(value)}</option>)}</datalist>
         </div>}
       >
         {list.isLoading ? (
@@ -101,7 +140,7 @@ export default function Audit() {
         ) : list.error ? (
           <ErrorNotice error={list.error} onRetry={() => list.refetch()} />
         ) : items.length === 0 ? (
-          <IllustratedEmpty title="No events to show" tone="blue" scene="audit"><p>{filters.size ? "Clear the filters to see all organization events." : "Changes to members, projects and integrations will be recorded here."}</p>{filters.size ? <Button variant="secondary" className="mt-3" onClick={() => {setAction("");setActor("");setResource("");}}>Clear filters</Button> : <Button variant="secondary" className="mt-3" onClick={() => list.refetch()}>Refresh events</Button>}</IllustratedEmpty>
+          <IllustratedEmpty title="No events to show" tone="blue" scene="audit"><p>{filters.size ? "Clear the filters to see all organization events." : "Changes to members, projects and integrations will be recorded here."}</p>{filters.size ? <Button variant="secondary" className="mt-3" onClick={clear}>Clear filters</Button> : <Button variant="secondary" className="mt-3" onClick={() => list.refetch()}>Refresh events</Button>}</IllustratedEmpty>
         ) : (
           <>
             <Table responsive head={["Time", "Actor", "Action", "Resource", "Details"]}>
@@ -111,11 +150,11 @@ export default function Audit() {
                   <Td label="Actor">
                     {nameOf(e.actor_id) ? <span title={e.actor_id}>{nameOf(e.actor_id)}</span> : <><Badge>{e.actor_type}</Badge> <span className="font-mono text-xs">{e.actor_id.slice(0, 8)}</span></>}
                   </Td>
-                  <Td label="Action" className="font-mono text-xs">{e.action}</Td>
+                  <Td label="Action"><span title={e.action} className="font-semibold">{sentence(e.action)}</span></Td>
                   <Td label="Resource">
                     {sentence(e.resource_type)} <span className="text-xs text-slate-500">{auditTarget(e) ?? e.resource_id?.slice(0, 8)}</span>
                   </Td>
-                  <Td label="Details" className="text-xs"><details><summary className="font-semibold text-link">View details</summary><code>{JSON.stringify(e.details)}</code></details></Td>
+                  <Td label="Details" className="text-xs"><EventDetails details={e.details} /></Td>
                 </tr>
               ))}
             </Table>

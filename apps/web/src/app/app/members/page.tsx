@@ -9,6 +9,9 @@ import { api, session, type Invitation, type Member, type Page } from "@/lib/api
 import { useInviteAccess } from "@/components/InviteTeam";
 import { invitationPath, pendingInvitation } from "@/lib/invitations";
 import { UserRound, Mail, ShieldCheck } from "lucide-react";
+import { PermissionList } from "@/components/PermissionList";
+import { StatTiles } from "@/components/StatTiles";
+import { useAccess } from "@/lib/access";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 function subscribeOrganization(notify: () => void) {
@@ -37,6 +40,8 @@ function watchExpiry(deadline: number, notify: () => void) {
 export default function Members() {
   const qc = useQueryClient();
   const { me, roles, canInvite, grantable } = useInviteAccess();
+  const canCreateRoles = useAccess().can("roles:manage");
+  const mayChange = (roleKey: string) => canInvite && !!grantable?.some((role) => role.key === roleKey);
   // Another tab can switch organizations without unmounting this form.
   const [organizationId] = useState(session.org);
   const selectedOrg = useSyncExternalStore(subscribeOrganization, session.org, () => null);
@@ -112,11 +117,13 @@ export default function Members() {
 
   return (
     <>
-      <PageHeader title="Members & roles" description="Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." />
+      <PageHeader title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
       <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Access overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Organization access</p><h2 className="mt-1 text-xl font-bold">Manage people and permissions</h2><p className="mt-1 max-w-2xl text-sm text-violet-50">Invite teammates with the least access they need. Role changes and membership removals are scoped to this organization.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : "Members loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{pendingCount}</span></div></div><CloudIllustration tone="purple" scene="members"/></section>
-      <div className="mb-3 grid gap-3 sm:grid-cols-3">
-        {[[UserRound, "Organization members", members.data ? String(members.data.length) : "Loading", "bg-blue-100 text-blue-700"], [Mail, "Pending invitations", invites.data ? String(pending.length) + (invites.hasNextPage ? "+" : "") : invites.error ? "Unavailable" : "Loading", "bg-orange-100 text-orange-900"], [ShieldCheck, "Available roles", roles.data ? String(roles.data.length) : "Loading", "bg-purple-100 text-purple-800"]].map((item) => { const [Icon, label, value, color] = item as [typeof UserRound, string, string, string]; return <div key={label} className="panel flex items-center gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold">{value}</p></div></div>; })}
-      </div>
+      <StatTiles items={[
+        { icon: UserRound, tone: "blue", label: "Organization members", value: members.data ? members.data.length : members.error ? "–" : "…" },
+        { icon: Mail, tone: "amber", label: "Pending invitations", value: invites.data ? `${pending.length}${invites.hasNextPage ? "+" : ""}` : invites.error ? "–" : "…" },
+        { icon: ShieldCheck, tone: "purple", label: "Available roles", value: roles.data ? roles.data.length : roles.error ? "–" : "…" },
+      ]} />
       <div className="space-y-3">
         <div id="invite" className="scroll-mt-20">
         {canInvite && <div className="rounded-xl border-t-4 border-violet-500">
@@ -190,22 +197,22 @@ export default function Members() {
                     <p className="text-xs text-slate-500">{m.email}</p>
                   </Td>
                   <Td label="Role">
-                    <Select
+                    {!mayChange(m.role_key) ? <Badge>{roleName(m.role_key)}</Badge> : <Select
                       aria-label={`Role for ${m.email}`}
                       value={m.role_key}
                       onChange={(e) => changeRole.mutate({ user_id: m.user_id, role_key: e.target.value })}
                       className="py-1"
                     >
-                      {roles.data?.map((r) => (
+                      {grantable?.map((r) => (
                         <option key={r.key} value={r.key}>
                           {r.name}
                         </option>
                       ))}
-                    </Select>
+                    </Select>}
                   </Td>
                   <Td label="Joined" className="text-slate-500">{fmtDate(m.joined_at)}</Td>
                   <Td className="text-right">
-                    {m.user_id !== me.data?.id && (
+                    {m.user_id === me.data?.id ? <Badge tone="brand">You</Badge> : mayChange(m.role_key) && (
                       <Dialog title="Remove member?" trigger={open => <Button variant="ghost" onClick={open}>Remove</Button>}>
                         {close => <div className="space-y-4"><p>Remove <strong>{m.display_name || m.email}</strong> from this organization? They will lose access to its workspaces and projects.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" loading={remove.isPending} onClick={() => { close(); remove.mutate(m.user_id); }}>Remove member</Button></div></div>}
                       </Dialog>
@@ -215,7 +222,7 @@ export default function Members() {
               ))}
             </Table>
           )}
-          <ErrorNotice error={members.error ?? changeRole.error ?? remove.error} />
+          <ErrorNotice error={changeRole.error ?? remove.error} />
           {changeRole.isSuccess && <SuccessNotice>Member role updated.</SuccessNotice>}
           {remove.isSuccess && <SuccessNotice>Member removed from the organization.</SuccessNotice>}
         </Card>
@@ -265,16 +272,14 @@ export default function Members() {
                         {r.permissions.length} {r.permissions.length === 1 ? "permission" : "permissions"}
                       </span>
                     </summary>
-                    <ul className="flex flex-wrap gap-1 pb-1 pt-2" aria-label={`Permissions for ${r.name}`}>
-                      {r.permissions.map((permission) => <li key={permission}><Badge>{permission}</Badge></li>)}
-                    </ul>
+                    <div className="pb-2 pt-3"><PermissionList permissions={r.permissions} label={`Permissions for ${r.name}`} /></div>
                   </details>
                 </li>
               ))}
             </ul>
           )}
         </Card>
-        <RoleForm />
+        {canCreateRoles && <RoleForm />}
       </div>
     </>
   );
