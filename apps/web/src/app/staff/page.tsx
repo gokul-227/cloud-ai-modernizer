@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Building2, ChartColumn, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Users, X } from "lucide-react";
+import { Activity, Building2, ChartColumn, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Users, X } from "lucide-react";
 import Link from "next/link";
 import { Overview } from "./overview";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -10,6 +10,7 @@ import { Dialog } from "@/components/Dialog";
 import { Button, Card, ErrorNotice, Input, Loading, Badge, Table, Td, fmtDate, sentence } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 import { CONTEXT_VIEWS, Context } from "./context";
+import { describe } from "./describe";
 import { Actions, type Actor, type Row } from "./actions";
 import { CloudIllustration, type IllustrationScene } from "@/components/CloudIllustration";
 
@@ -24,7 +25,7 @@ const prompts: Record<string, string> = {
 };
 const labels: Record<string, string> = {
   name: "Name", email: "Email", action: "Action", organizations: "Organizations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
-  duration_seconds: "Duration (sec)", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
+  duration_seconds: "Duration", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
   suspended: "Account status", model_calls: "Model calls", model_tokens: "Model tokens",
   created_at: "Created", occurred_at: "Time", role: "Role", status: "Status", reviews: "Reviews",
   actor: "Actor", target: "Target", reason: "Reason", enabled: "Enabled", error_code: "Error code",
@@ -55,7 +56,13 @@ function format(key: string, value: unknown): string {
     if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
     return Object.entries(value).map(([provider, count]) => `${provider} (${count})`).join(", ");
   }
+  if (key === "error_code") return sentence(String(value).toLowerCase());
+  if (key === "role") return sentence(String(value));
   if (value == null) return "Not recorded";
+  if (key === "duration_seconds") {
+    const seconds = Number(value);
+    return seconds < 60 ? `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
+  }
   if (key.endsWith("_at") || key === "last_activity") return fmtDate(String(value));
   return String(value);
 }
@@ -88,6 +95,7 @@ function matches(row: Row, choice: string, view: string) {
 }
 
 function cell(row: Row, key: string) {
+  if (key === "action") return <span title={String(row.action)}>{describe(row)}</span>;
   const value = format(key,row[key]);
   if (["status","suspended","disabled_at","enabled"].includes(key)) {
     const tone = ["failed","Suspended","Disabled"].includes(value) ? "red" :
@@ -187,7 +195,7 @@ function Records({ view, actor, initial }: { view: string; actor: Actor; initial
         {keys.map((key,i) => <Td key={key} label={head[i]} className={i ? "" : "w-1/4 max-md:w-auto"}>
           {i ? cell(row,key) : <>
             <strong>{view === "flags" ? "New report links" : cell(row,key)}</strong>
-            {row.id != null && <p className="text-xs text-slate-500">{row.id}</p>}
+            {row.id != null && <p className={"text-xs text-slate-500" + (CONTEXT_VIEWS.includes(view) ? "" : " xl:whitespace-nowrap")}>{view === "audit" ? `Event #${row.id}` : row.id}</p>}
           </>}
         </Td>)}
         {controls && <Td>{directory ?
@@ -231,10 +239,11 @@ export default function StaffPage() {
     queryKey: ["staff-session"], queryFn: () => api<Actor>(root+"me",{org:false}),
     retry: false, gcTime: 0, staleTime: 0, refetchInterval: 60000,
   });
-  if (error) return <main className="mx-auto max-w-lg p-4"><Card title="Staff">
+  if (error) return <main className="mx-auto mt-8 max-w-lg space-y-4 p-4"><div className="flex items-center gap-2"><Brand /></div><h1 className="text-2xl font-bold">Staff console</h1><Card>
     {error instanceof ApiError && error.status === 404 ? <p>Page not found.</p> :
       <ErrorNotice error={error} onRetry={() => refetch()} />}
-    <Link href="/login/" className="action text-link">Sign in</Link>
+    <p className="mt-1 text-slate-600 dark:text-slate-400">If you expected to see it, sign in with your staff account.</p>
+    <div className="mt-4 flex flex-wrap gap-2"><Link href="/app/dashboard/" className="action bg-brand-600 text-white">Open your dashboard</Link><Link href="/login/" className="action soft">Sign in</Link></div>
   </Card></main>;
   if (!actor) return <Loading />;
   const tileColors = ["from-blue-500 to-cyan-400", "from-amber-500 to-orange-500", "from-violet-500 to-indigo-500", "from-teal-500 to-cyan-500", "from-yellow-500 to-amber-600", "from-rose-500 to-red-500", "from-emerald-500 to-teal-500", "from-sky-500 to-blue-600"];
@@ -244,7 +253,7 @@ export default function StaffPage() {
         "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-[3px] border-transparent text-slate-500 aria-[current=page]:border-brand-600 aria-[current=page]:text-link"}>
       <span className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm ${rail ? "size-9" : "size-7"} ${tileColors[index % tileColors.length]}`}><Icon size={rail ? 18 : 16} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
     </a>);
-  const rail = (close?: () => void) => <nav>{links(true,close)}
+  const rail = (close?: () => void) => <nav aria-label={close ? "All sections" : "Staff sections"}>{links(true,close)}
     <p className="p-3 text-sm text-slate-500">Billing is switched off during launch</p>
   </nav>;
   return <>
@@ -266,7 +275,7 @@ export default function StaffPage() {
         </form>}
       </Dialog>
       <span className="flex-1"/>
-      <nav className="absolute left-1/2 hidden w-[440px] -translate-x-1/2 lg:flex">{links(false)}</nav>
+      <nav aria-label="Quick links" className="absolute left-1/2 hidden w-[440px] -translate-x-1/2 lg:flex">{links(false)}</nav>
       <span className="ml-auto hidden capitalize sm:inline">{actor.role}</span>
       <span className="round-control font-bold text-link" title={actor.role} aria-label={actor.role}>{actor.role[0].toUpperCase()}</span>
       <button className="round-control" aria-label="Sign out" onClick={async () => {
@@ -275,7 +284,7 @@ export default function StaffPage() {
         cache.clear();
         location.replace("/login/");
       }}><LogOut size={20} /></button>
-      <button onClick={toggleTheme} aria-label="Toggle colour theme" className="round-control"><Moon size={20} /></button>
+      <button onClick={toggleTheme} aria-label="Toggle colour theme" className="round-control"><Moon size={20} className="dark:hidden" /><Sun size={20} className="hidden dark:block" /></button>
     </header>
     <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <aside className="sticky top-16 hidden h-[calc(100dvh-6rem)] w-[300px] shrink-0 overflow-auto lg:block">{rail()}</aside>
@@ -294,7 +303,7 @@ export default function StaffPage() {
         {id && <Detail key={id} actor={actor} view={view} id={id}/>}
       </main>
     </div>
-    <nav className="fixed inset-x-0 bottom-0 flex bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
+    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 flex bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
       {links(false)}
       <Dialog title="Staff" trigger={open => <button className={"flex h-14 flex-1 items-center justify-center border-b-[3px] " + (sections.slice(4).some(([key]) => key === view) ? "border-brand-600 text-link" : "border-transparent")} aria-label="All sections" onClick={open}><Menu /></button>}>
         {close => rail(close)}

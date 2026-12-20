@@ -74,7 +74,7 @@ it("finds the newest organization even on later alphabetical pages", async () =>
   });
   render(<Providers><StaffPage /></Providers>);
   await screen.findByText("Newest");
-  expect(screen.getAllByRole("listitem")[0].textContent).toContain("Newest");
+  expect(screen.getByText("Newest").closest("ul")!.firstElementChild!.textContent).toContain("Newest");
   expect(screen.getByText("34")).toBeTruthy();
   expect(fetcher.mock.calls.some(([path]) => String(path).includes("q=failed"))).toBe(true);
 });
@@ -87,4 +87,15 @@ it("keeps paging available when a page filter has no matches", async () => {
   fetcher.mockResolvedValueOnce(Response.json({items:[{name:"Second",suspended:true}],more:false}));
   fireEvent.click(screen.getByRole("button",{name:"Next"}));
   await screen.findByText("Second");
+});
+
+it("shows audit events, roles and durations in plain words", async () => {
+  open("audit",{items:[{id:"7",action:"organizations.suspend",occurred_at:"2026-01-01",actor:"a",target:"b",reason:"Asked to"}],more:false});
+  expect((await screen.findAllByText("Organization suspended")).some((node) => node.title === "organizations.suspend")).toBe(true);
+  expect(screen.getByText("Event #7")).toBeTruthy();
+  cleanup();
+  vi.restoreAllMocks();
+  open("jobs",{items:[{id:"j",name:"Team",status:"failed",error_code:"REVIEW_FAILED",duration_seconds:125,created_at:"2026-01-01"}],more:false});
+  expect(await screen.findByText("2 min 5 s")).toBeTruthy();
+  expect(screen.getByText("Review failed")).toBeTruthy();
 });

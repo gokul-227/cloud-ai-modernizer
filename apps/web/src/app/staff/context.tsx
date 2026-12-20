@@ -1,8 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Card, ErrorNotice, Facts, Loading, fmtDate, sentence } from "@/components/ui";
+import { Card, ErrorNotice, Facts, Loading, fmtDate } from "@/components/ui";
 import { api } from "@/lib/api";
+import { describe } from "./describe";
 import type { Row } from "./actions";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { ShieldCheck } from "lucide-react";
@@ -27,14 +28,6 @@ function useEvents(actor: string, q: string) {
   });
 }
 
-function describe(event: Row) {
-  const [subject, change] = String(event.action ?? "").split(".");
-  if (subject === "new_report_links") return `New report links turned ${change}`;
-  const noun = { users: "User", organizations: "Organization", email: "Email", operators: "Staff access" }[subject] ?? sentence(subject);
-  const verb = { suspend: "suspended", restore: "restored", reveal: "revealed", disable: "disabled" }[change] ?? `set to ${change}`;
-  return `${noun} ${verb}`;
-}
-
 function Events({ actor, view, title, none }: { actor: string; view: string; title: string; none: string }) {
   const { data, error, isLoading, refetch } = useEvents(actor, FILTERS[view] ?? "");
   return (
@@ -57,9 +50,9 @@ function Events({ actor, view, title, none }: { actor: string; view: string; tit
 function Roles() {
   return (
     <Card title="What each staff role can do">
-      <dl className="space-y-3">
-        {ROLES.map(([role, text], index) => <div key={role} className="flex gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><span className={`grid size-9 shrink-0 place-items-center rounded-full ${["bg-blue-100 text-blue-700", "bg-purple-100 text-purple-800", "bg-amber-100 text-amber-900"][index]}`}><ShieldCheck size={18}/></span><div><dt className="font-semibold">{role}</dt><dd className="text-sm text-slate-600 dark:text-slate-400">{text}</dd></div></div>)}
-      </dl>
+      <ul className="space-y-3">
+        {ROLES.map(([role, text], index) => <li key={role} className="flex gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><span className={`grid size-9 shrink-0 place-items-center rounded-full ${["bg-blue-100 text-blue-700", "bg-purple-100 text-purple-800", "bg-amber-100 text-amber-900"][index]}`}><ShieldCheck size={18}/></span><div><p className="font-semibold">{role}</p><p className="text-sm text-slate-600 dark:text-slate-400">{text}</p></div></li>)}
+      </ul>
     </Card>
   );
 }
