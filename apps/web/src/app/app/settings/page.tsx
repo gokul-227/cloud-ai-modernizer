@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, PageHeader, SuccessNotice, fmtDate, sentence } from "@/components/ui";
 import { RecentChanges } from "@/components/RecentChanges";
@@ -16,16 +16,29 @@ import { IconTile, StatTiles, type Tone } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { CloudIllustration } from "@/components/CloudIllustration";
 
-export default function Settings() {
+/** Once the organization is left or deleted, its page must be gone before the cache is cleared, or every query refetches. */
+export default function SettingsPage() {
+  const qc = useQueryClient();
+  const router = useRouter();
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!gone) return;
+    session.setOrg(null);
+    qc.clear();
+    router.replace("/select/");
+  }, [gone, qc, router]);
+  return gone ? <Loading label="Opening your organizations" /> : <Settings onGone={() => setGone(true)} />;
+}
+
+function Settings({ onGone }: { onGone: () => void }) {
   const org = useQuery({ queryKey: ["org"], queryFn: () => api<Org>("/api/v1/organizations/current") });
   if (org.isLoading) return <Loading />;
   if (!org.data) return <ErrorNotice error={org.error} onRetry={() => org.refetch()} />;
-  return <SettingsForm org={org.data} />;
+  return <SettingsForm org={org.data} onGone={onGone} />;
 }
 
-function SettingsForm({ org: current }: { org: Org }) {
+function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }) {
   const qc = useQueryClient();
-  const router = useRouter();
   const [name, setName] = useState(current.name);
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState("");
@@ -36,19 +49,12 @@ function SettingsForm({ org: current }: { org: Org }) {
   });
   const remove = useMutation({
     mutationFn: () => api("/api/v1/organizations/current", { method: "DELETE" }),
-    onSuccess: () => {
-      session.setOrg(null);
-      qc.clear();
-      router.replace("/select/");
-    },
+    onSuccess: onGone,
   });
 
   const leave = useMutation({
     mutationFn: leaveOrganization,
-    onSuccess: () => {
-      qc.clear();
-      router.replace("/select/");
-    },
+    onSuccess: onGone,
   });
 
   const { membership } = useCurrentMembership();

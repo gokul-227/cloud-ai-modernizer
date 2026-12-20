@@ -56,19 +56,21 @@ function Terraform({ root, plan }: {root: string; plan: Plan}) {
   </div>;
 }
 
+const count = (n: number) => n === 1 ? "1 component" : n + " components";
+
 function Board({plan, editable, save, busy}: {
   plan: Plan; editable: boolean; save:(body:object)=>void; busy:boolean;
 }) {
   const waves = Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b);
   const items = new Map(plan.components.map(c=>[c.id,c]));
-  return <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-    {waves.map(w=><section key={w} className="min-w-0 space-y-3">
-      <h3 className="text-[17px] font-semibold">Wave {w}</h3>
-      {plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
+  return <div className="space-y-4">
+    {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
+      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-full bg-gradient-to-r from-orange-600 to-amber-700 px-3 py-1 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span></h3>
+      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
         <div className="space-y-2">
           <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
           <p className="font-semibold text-link">{c.target}</p>
-          <p>{c.strategy} · {c.effort} · {c.rule}</p>
+          <p>{sentence(c.strategy)} · Effort {c.effort} · {c.rule}</p>
           <p>Suggested {c.suggested}. {c.reason}</p>
           <p><strong>Risk</strong> · {c.risk}</p>
           <p><strong>Before moving</strong> · {c.check}</p>
@@ -95,7 +97,7 @@ function Board({plan, editable, save, busy}: {
             </form>
           </details>}
         </div>
-      </Card>)}
+      </Card>)}</div>
     </section>)}
   </div>;
 }
@@ -172,7 +174,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
           {tab==="Components" && <Table responsive head={["Component","Target","Strategy","Effort","Risk"]}>
             {plan.components.map((c,index)=><tr key={c.id} className="[overflow-wrap:anywhere]">
               <Td label="Component">{index+1}. {c.name} · Wave {c.wave}</Td><Td label="Target">{c.target}</Td>
-              <Td label="Strategy">{c.strategy}</Td><Td label="Effort">{c.effort} · {c.rule}</Td><Td label="Risk">{c.risk}</Td>
+              <Td label="Strategy">{sentence(c.strategy)}</Td><Td label="Effort">{c.effort} · {c.rule}</Td><Td label="Risk">{c.risk}</Td>
             </tr>)}
           </Table>}
         </>}

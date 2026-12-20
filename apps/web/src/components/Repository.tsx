@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, FileCode, Folder, ListTree, MessageCircle } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { api, type Source } from "@/lib/api";
 import { Button, Card, Empty, ErrorNotice, Input, Loading, Select } from "./ui";
 
@@ -33,16 +33,16 @@ function follow(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 function Facts({ rows, link }: { rows: Fact[]; link: string }) {
-  return rows.map((row, i) => (
-    <div key={i}>
-      {row.section && row.section !== rows[i-1]?.section && <h3 className="mt-4 text-[17px] font-semibold">{row.section}</h3>}
+  return <div className="grid gap-x-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map((row, i) => (
+    <Fragment key={i}>
+      {row.section && row.section !== rows[i-1]?.section && <h3 className="col-span-full mt-4 text-[17px] font-semibold">{row.section}</h3>}
       <a href={link + "&file=" + encodeURIComponent(row.path) + "#L" + row.line} onClick={follow}
-        className="block rounded-md py-2 hover:bg-slate-50 dark:hover:bg-slate-800">
+        className="block min-w-0 rounded-md p-2 [overflow-wrap:anywhere] hover:bg-slate-50 dark:hover:bg-slate-800">
         <span className="font-medium">{row.name}</span>
         <span className="block text-xs text-link">{row.kind} · {row.path} · L{row.line}</span>
       </a>
-    </div>
-  ));
+    </Fragment>
+  ))}</div>;
 }
 
 function Viewer({ ctx, path, hash }: { ctx: Context; path: string; hash: string }) {
@@ -147,9 +147,10 @@ function CodeMap({ ctx, allowed }: { ctx: Context; allowed: boolean }) {
 }
 
 function Evidence({ result, link, wiki=false }: { result: Result; link: string; wiki?: boolean }) {
+  const noAi = result.status === "not analysed — add your AI key";
   return <>
-    <p className="text-slate-500">{wiki && !result.answers.length && "Generated without AI · "}{result.status}</p>
-    {result.status === "not analysed — add your AI key" &&
+    <p className="text-slate-500">{wiki && !result.answers.length && "Generated without AI. "}{noAi ? "AI did not look at this. Add your AI key to get a written answer." : result.status}</p>
+    {noAi &&
       <a className="action soft" href="/app/settings/ai-provider/">Settings → AI provider</a>}
     <Facts rows={result.answers} link={link} />
     {!result.items.length ? <Empty title="No matching files or symbols" /> : <>

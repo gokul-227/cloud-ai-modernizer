@@ -63,3 +63,18 @@ it("hides stale cached content after a cross-tab organization change", async () 
   expect(screen.queryByText("Private workspace")).toBeNull();
   expect(screen.getByText("Reload workspace")).toBeTruthy();
 });
+
+it("explains a suspended organization once, in place of the page", async () => {
+  session.setOrg("team");
+  session.setToken(crypto.randomUUID());
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => String(input).includes("/access/effective")
+    ? Response.json({ code: "suspended", title: "Organization suspended", detail: "Organization suspended. Contact support for help." }, { status: 403 })
+    : Response.json({
+      display_name: "Tester", email: "tester@example.org",
+      memberships: [{ organization: { id: "team", name: "Team" }, role_name: "Member" }],
+    }));
+  render(<QueryClientProvider client={new QueryClient()}><AppLayout>Private workspace</AppLayout></QueryClientProvider>);
+  expect(await screen.findByRole("heading", { name: "Team is suspended" })).toBeTruthy();
+  expect(screen.queryByText("Private workspace")).toBeNull();
+  expect(screen.getByText("Contact support").getAttribute("href")).toContain("mailto:");
+});

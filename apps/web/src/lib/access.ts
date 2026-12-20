@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { api, session } from "./api";
+import { api, ApiError, session } from "./api";
 
 export type EffectiveAccess = { organization: string[]; scopes: Record<string, string[]> };
 
@@ -22,12 +22,14 @@ export function useAccess() {
     queryFn: () => api<EffectiveAccess>("/api/v1/access/effective"),
     enabled,
     staleTime: 60_000,
-    retry: 1,
+    retry: (count, error) => count < 1 && !(error instanceof ApiError && error.status === 403),
   });
   const loading = enabled && query.isPending;
   const access = Array.isArray(query.data?.organization) ? query.data : null;
   return {
     loading,
+    /** Platform staff have paused this organization, so every request in it is refused. */
+    suspended: query.error instanceof ApiError && query.error.code === "suspended",
     /** A role can only be given by someone who holds every permission in it. */
     canGrant: (role: { permissions?: string[] }) => (access ? (role.permissions ?? []).every((key) => access.organization.includes(key)) : !loading),
     can: (permission: string, ...scopes: (string | null | undefined)[]) => (loading ? false : access ? allows(access, permission, scopes) : true),

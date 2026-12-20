@@ -34,4 +34,8 @@ it("requires the named organization slug before deleting the organization", asyn
   expect((confirm as HTMLButtonElement).disabled).toBe(false);
   fireEvent.click(confirm);
   await vi.waitFor(() => expect(fetcher.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(true));
+  await screen.findByText(/Opening your organizations/);
+  const count = fetcher.mock.calls.length;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(fetcher.mock.calls.length).toBe(count);
 });

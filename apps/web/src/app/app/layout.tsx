@@ -3,7 +3,7 @@
 import { chooseOrganization } from "@/lib/organization";
 
 import clsx from "clsx";
-import { Building2, ClipboardList, FileSearch, Folder, House, KeyRound, LogOut, Menu, Moon, Plug, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import { Building2, ClipboardList, FileSearch, Folder, House, KeyRound, LogOut, Menu, Moon, PauseCircle, Plug, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -16,6 +16,7 @@ import { api, session, type Page, type Project } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { useAuthMode, useCurrentMembership, useRequireSession } from "@/lib/hooks";
 
+const SUPPORT = "contact@ai-software-modernizer.com";
 const icons: Record<string, LucideIcon> = {
   "/app/dashboard/": House, "/app/projects/": Folder, "/app/reviews/": FileSearch,
   "/app/integrations/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
@@ -187,7 +188,16 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <main key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
           {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-amber-100 px-3 py-2 text-center text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">Demo environment. Data is shared and may be reset.</div>}
           {error && <ErrorNotice error={error} onRetry={() => refetch()} />}
-          {children}
+          {access.suspended ? (
+            <section role="alert" className="panel flex max-w-2xl gap-4 p-5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white"><PauseCircle size={20} aria-hidden /></span>
+              <div className="space-y-2">
+                <h1 className="text-xl font-bold">{membership.organization.name} is suspended</h1>
+                <p>Projects, reviews and settings are closed until support restores this organization.{me.memberships.length > 1 && " You can still switch to another organization."}</p>
+                <div className="flex flex-wrap gap-2 pt-1"><a className="action bg-brand-600 text-white hover:bg-brand-700" href={`mailto:${SUPPORT}`}>Contact support</a><Button variant="secondary" onClick={() => qc.invalidateQueries()}>Check again</Button></div>
+              </div>
+            </section>
+          ) : children}
         </main>
       </div>
     </>
