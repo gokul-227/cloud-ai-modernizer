@@ -10,6 +10,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
+from acf.api.common import ListLimit, Offset
 from acf.api.deps import OrgDep, SettingsDep
 from acf.config import Settings
 from acf.domains.audit.service import record
@@ -49,9 +50,17 @@ class IntegrationOut(BaseModel):
 
 
 @router.get("/integrations", response_model=list[IntegrationOut])
-async def installed(ctx: OrgDep) -> list[IntegrationOut]:
+async def installed(ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200) -> list[IntegrationOut]:
     ctx.require(P.INTEGRATION_READ)
-    rows = (await ctx.session.execute(select(Integration).order_by(Integration.created_at.desc()))).scalars()
+    rows = (
+        await ctx.session.execute(
+            select(Integration)
+            .where(Integration.organization_id == ctx.org_id)
+            .order_by(Integration.created_at.desc(), Integration.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    ).scalars()
     return [IntegrationOut.model_validate(r) for r in rows]
 
 

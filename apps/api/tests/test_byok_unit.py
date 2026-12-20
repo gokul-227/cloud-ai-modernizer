@@ -25,6 +25,9 @@ async def test_order_and_isolation():
     key = secrets.token_urlsafe()
 
     class Session:
+        async def scalar(self, statement, params):
+            return 0
+
         async def scalars(self, statement):
             return [
                 AIProvider(kind=k, base_url="https://example.org", sealed_key=seal(settings, {"api_key": key}), model=k)

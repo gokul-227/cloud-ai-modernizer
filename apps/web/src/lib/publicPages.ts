@@ -334,6 +334,7 @@ export function publicMetadata(path: PublicPagePath): Metadata {
     description: entry.description,
     alternates: { canonical: url },
     openGraph: {
+      locale: "en_GB",
       type: path.startsWith("/guides/") && path !== "/guides/" ? "article" : "website",
       title: entry.title,
       description: entry.description,
@@ -343,7 +344,7 @@ export function publicMetadata(path: PublicPagePath): Metadata {
     },
     twitter: {
       card: "summary_large_image",
-      images: [card],
+      images: [{ url: card, alt: entry.title }],
       title: entry.title,
       description: entry.description,
     },

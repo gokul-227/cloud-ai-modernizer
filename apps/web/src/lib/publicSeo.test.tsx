@@ -77,7 +77,8 @@ describe("public SEO sitemap and robots", () => {
       const metadata = publicMetadata(path);
       const url = origin + "/share-cards/" + cardFile(path);
       expect(metadata.openGraph?.images).toEqual([{ url, width: 1200, height: 630, alt: title }]);
-      expect(metadata.twitter?.images).toEqual([url]);
+      expect(metadata.twitter?.images).toEqual([{ url, alt: title }]);
+      expect(metadata.openGraph?.locale).toBe("en_GB");
       return url;
     });
     expect(new Set(images).size).toBe(images.length);

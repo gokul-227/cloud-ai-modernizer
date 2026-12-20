@@ -8,11 +8,11 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
-from acf.api.common import Page, paginate
+from acf.api.common import ListLimit, Offset, Page, paginate
 from acf.api.deps import IdentityDep, OrgDep, SessionDep, _bind
 from acf.auth import generate_api_key, hash_secret
 from acf.domains.audit.service import Actor, record
@@ -65,18 +65,31 @@ class RoleOut(BaseModel):
 
 
 class RoleCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     key: str = Field(pattern=r"^custom_[a-z0-9_]{2,50}$")
     name: str = Field(min_length=2, max_length=120)
-    permissions: list[str]
+    permissions: list[str] = Field(min_length=1, max_length=len(ALL))
 
 
 @router.get("/roles", response_model=list[RoleOut])
-async def list_roles(ctx: OrgDep) -> list[RoleOut]:
+async def list_roles(ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200) -> list[RoleOut]:
     ctx.require(P.MEMBERS_READ)
     out = [
         RoleOut(key=r.key, name=r.name, builtin=True, permissions=sorted(r.permissions)) for r in BUILTIN_ROLES.values()
     ]
-    customs = (await ctx.session.execute(select(Role).order_by(Role.name))).scalars()
+    skip = max(offset - len(out), 0)
+    out = out[offset : offset + limit]
+    if len(out) == limit:
+        return out
+    customs = (
+        await ctx.session.execute(
+            select(Role)
+            .where(Role.organization_id == ctx.org_id)
+            .order_by(Role.name, Role.id)
+            .offset(skip)
+            .limit(limit - len(out))
+        )
+    ).scalars()
     out += [RoleOut(key=r.key, name=r.name, builtin=False, permissions=sorted(r.permissions)) for r in customs]
     return out
 
@@ -129,20 +142,34 @@ class MemberUpdate(BaseModel):
 
 
 @router.get("/members", response_model=list[MemberOut])
-async def list_members(ctx: OrgDep) -> list[MemberOut]:
+async def list_members(ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200) -> list[MemberOut]:
     ctx.require(P.MEMBERS_READ)
     rows = (
         await ctx.session.execute(
             select(Membership, User)
             .join(User, User.id == Membership.user_id)
             .where(Membership.organization_id == ctx.org_id)
-            .order_by(User.email)
+            .order_by(User.email, Membership.user_id)
+            .offset(offset)
+            .limit(limit)
         )
     ).all()
     return [
         MemberOut(user_id=u.id, email=u.email, display_name=u.display_name, role_key=m.role_key, joined_at=m.created_at)
         for m, u in rows
     ]
+
+
+async def _lock_members(ctx: OrgDep) -> None:
+    # Serialize owner changes and membership removals before reading the current role.
+    await ctx.session.execute(select(Organization.id).where(Organization.id == ctx.org_id).with_for_update())
+
+
+async def _drop_membership(ctx: OrgDep, m: Membership) -> None:
+    await ctx.session.execute(
+        delete(RoleAssignment).where(RoleAssignment.organization_id == ctx.org_id, RoleAssignment.user_id == m.user_id)
+    )
+    await ctx.session.delete(m)
 
 
 async def _owner_count(ctx: OrgDep) -> int:
@@ -159,6 +186,7 @@ async def _owner_count(ctx: OrgDep) -> int:
 async def update_member(user_id: uuid.UUID, body: MemberUpdate, ctx: OrgDep) -> MemberOut:
     ctx.require(P.MEMBERS_MANAGE)
     _check_grant(ctx, body.role_key)
+    await _lock_members(ctx)
     row = (
         await ctx.session.execute(
             select(Membership, User)
@@ -195,6 +223,7 @@ async def leave_organization(ctx: OrgDep) -> None:
     if ctx.identity.kind != "user" or ctx.identity.user_id is None:
         raise ProblemError(403, "user_required", "Forbidden", "Only a signed-in user can leave an organization")
     user_id = ctx.identity.user_id
+    await _lock_members(ctx)
     m = (
         await ctx.session.execute(
             select(Membership).where(Membership.organization_id == ctx.org_id, Membership.user_id == user_id)
@@ -204,7 +233,7 @@ async def leave_organization(ctx: OrgDep) -> None:
         raise NotFound("Member")
     if m.role_key == "org_owner" and await _owner_count(ctx) <= 1:
         raise Conflict("An organization must keep at least one owner")
-    await ctx.session.delete(m)
+    await _drop_membership(ctx, m)
     await slack_links.remove_user_links(
         ctx.session, org_id=ctx.org_id, user_id=user_id, actor=ctx.actor, ip=ctx.ip, reason="member_left"
     )
@@ -222,6 +251,7 @@ async def leave_organization(ctx: OrgDep) -> None:
 @router.delete("/members/{user_id}", status_code=204)
 async def remove_member(user_id: uuid.UUID, ctx: OrgDep) -> None:
     ctx.require(P.MEMBERS_MANAGE)
+    await _lock_members(ctx)
     m = (
         await ctx.session.execute(
             select(Membership).where(Membership.organization_id == ctx.org_id, Membership.user_id == user_id)
@@ -232,7 +262,7 @@ async def remove_member(user_id: uuid.UUID, ctx: OrgDep) -> None:
     _check_grant(ctx, m.role_key)
     if m.role_key == "org_owner" and await _owner_count(ctx) <= 1:
         raise Conflict("An organization must keep at least one owner")
-    await ctx.session.delete(m)
+    await _drop_membership(ctx, m)
     # A removed member must not keep acting through Slack: drop their Slack links in this org.
     await slack_links.remove_user_links(
         ctx.session, org_id=ctx.org_id, user_id=user_id, actor=ctx.actor, ip=ctx.ip, reason="member_removed"
@@ -332,6 +362,7 @@ async def _pending_invitation(session: SessionDep, invitation_id: uuid.UUID, org
 async def revoke_invitation(invitation_id: uuid.UUID, ctx: OrgDep) -> None:
     ctx.require(P.MEMBERS_MANAGE)
     inv = await _pending_invitation(ctx.session, invitation_id, ctx.org_id)
+    _check_grant(ctx, inv.role_key)
     inv.revoked_at = datetime.now(UTC)
     await record(
         ctx.session,
@@ -399,6 +430,7 @@ async def accept_invitation(body: AcceptIn, session: SessionDep, identity: Ident
 
 # ------------------------------------------------------------------ API keys
 class ApiKeyCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=2, max_length=120)
     role_key: str
     expires_in_days: int | None = Field(default=90, ge=1, le=365)
@@ -454,18 +486,33 @@ async def create_api_key(body: ApiKeyCreate, ctx: OrgDep) -> ApiKeyCreated:
 
 
 @router.get("/api-keys", response_model=list[ApiKeyOut])
-async def list_api_keys(ctx: OrgDep) -> list[ApiKeyOut]:
+async def list_api_keys(ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200) -> list[ApiKeyOut]:
     ctx.require(P.APIKEYS_MANAGE)
-    keys = (await ctx.session.execute(select(ApiKey).order_by(ApiKey.created_at.desc()))).scalars()
+    keys = (
+        await ctx.session.execute(
+            select(ApiKey)
+            .where(ApiKey.organization_id == ctx.org_id)
+            .order_by(ApiKey.created_at.desc(), ApiKey.id.desc())
+            .offset(offset)
+            .limit(limit)
+        )
+    ).scalars()
     return [ApiKeyOut.model_validate(k) for k in keys]
 
 
 @router.delete("/api-keys/{key_id}", status_code=204)
 async def revoke_api_key(key_id: uuid.UUID, ctx: OrgDep) -> None:
     ctx.require(P.APIKEYS_MANAGE)
-    key = (await ctx.session.execute(select(ApiKey).where(ApiKey.id == key_id))).scalar_one_or_none()
+    key = (
+        await ctx.session.execute(
+            select(ApiKey).where(ApiKey.organization_id == ctx.org_id, ApiKey.id == key_id).with_for_update()
+        )
+    ).scalar_one_or_none()
     if key is None:
         raise NotFound("API key")
+    _check_grant(ctx, key.role_key)
+    if key.revoked_at is not None:
+        return
     key.revoked_at = datetime.now(UTC)
     await record(
         ctx.session,

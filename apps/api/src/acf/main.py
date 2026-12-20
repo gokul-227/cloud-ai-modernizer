@@ -75,7 +75,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Organization-Id", "X-Request-ID"],
-        expose_headers=["X-Request-ID", "Retry-After", "Idempotent-Replayed"],
+        expose_headers=["Content-Disposition", "X-Request-ID", "Retry-After", "Idempotent-Replayed"],
     )
 
     @app.middleware("http")

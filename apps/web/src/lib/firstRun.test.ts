@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAdvance, defaultStage, emptySource, firstRunChecklist, isPublicGitUrl, reviewHref, slugify, sourceError, sourceRequest, trialMessage } from "./firstRun";
+import { invalidSlug, canAdvance, defaultStage, emptySource, firstRunChecklist, isPublicGitUrl, reviewHref, slugify, sourceError, sourceRequest, trialMessage } from "./firstRun";
 
 describe("firstRun helpers", () => {
   it("slugifies with a minimum length", () => {
@@ -61,4 +61,18 @@ describe("firstRun helpers", () => {
     expect(trialMessage({has_org_provider:false,trial_exhausted:true})).toMatch(/trial is used/);
     expect(trialMessage({has_org_provider:true,trial_exhausted:true})).toMatch(/configured provider/);
   });
+});
+
+it("matches server limits for repository URLs, archives, descriptions and slugs", () => {
+  expect(isPublicGitUrl("https://example.org/a/b")).toBe(false);
+  expect(isPublicGitUrl("https://github.com/o/r/tree/main")).toBe(true);
+  expect(isPublicGitUrl("https://bitbucket.org/o/r/src/../ref")).toBe(false);
+  const zip = (size:number) => sourceError({...emptySource(), kind:"archive", file:{name:"code.zip",size}});
+  expect(zip(50_000_000)).toBeNull();
+  expect(zip(50_000_001)).toMatch(/50 MB/);
+  expect(zip(0)).toMatch(/non-empty/);
+  expect(sourceError({...emptySource(),requirements:"x".repeat(200001)})).toMatch(/200,000/);
+  expect(invalidSlug("ab")).toBe(true);
+  expect(invalidSlug("a".repeat(64))).toBe(true);
+  expect(invalidSlug(slugify("AB"))).toBe(false);
 });

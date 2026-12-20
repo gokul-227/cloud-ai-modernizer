@@ -8,13 +8,13 @@ import json
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from datetime import datetime
-from typing import Any, Generic, TypeVar
+from typing import Annotated, Any, Generic, TypeVar
 
-from fastapi import Request
+from fastapi import Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import Select, and_, or_, select
+from sqlalchemy import Select, and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.domains.tenancy.models import IdempotencyRecord
@@ -35,7 +35,10 @@ def encode_cursor(created_at: datetime, id_: uuid.UUID) -> str:
 def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
     try:
         ts, id_ = base64.urlsafe_b64decode(cursor.encode()).decode().split("|")
-        return datetime.fromisoformat(ts), uuid.UUID(id_)
+        parsed = datetime.fromisoformat(ts)
+        if parsed.tzinfo is None or len(cursor) > 160:
+            raise ValueError
+        return parsed, uuid.UUID(id_)
     except (ValueError, UnicodeDecodeError) as exc:
         raise ProblemError(400, "invalid_cursor", "Invalid cursor") from exc
 
@@ -77,9 +80,18 @@ async def idempotent(
     if key:
         if len(key) > 200:
             raise ProblemError(400, "invalid_idempotency_key", "Idempotency-Key is too long")
+        # Keys can be reused independently across tenants, including the unscoped signup flow.
+        await session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
+            {"scope": f"idempotency:{org_id}:{principal}:{key}"},
+        )
         existing = (
             await session.execute(
-                select(IdempotencyRecord).where(IdempotencyRecord.principal == principal, IdempotencyRecord.key == key)
+                select(IdempotencyRecord).where(
+                    IdempotencyRecord.organization_id == org_id,
+                    IdempotencyRecord.principal == principal,
+                    IdempotencyRecord.key == key,
+                )
             )
         ).scalar_one_or_none()
         if existing is not None:
@@ -103,3 +115,9 @@ async def idempotent(
         )
         await session.flush()
     return JSONResponse(content, status_code=status)
+
+
+# Keep existing array response shapes. Clients may request the next bounded slice.
+
+Offset = Annotated[int, Query(ge=0, le=2147483647)]
+ListLimit = Annotated[int, Query(ge=1, le=200)]

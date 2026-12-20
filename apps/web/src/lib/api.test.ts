@@ -92,3 +92,25 @@ it("binds ordinary requests to the team selected before awaiting authentication"
   await expect(pending).rejects.toThrow(/organization changed/);
   expect(request).not.toHaveBeenCalled();
 });
+
+it("rejects unreadable successful responses", async () => {
+  vi.spyOn(globalThis,"fetch").mockResolvedValue(new Response("<html/>"));
+  await expect(api("/api/v1/members")).rejects.toMatchObject({code:"invalid_response"});
+});
+
+it("discards a response after an organization switch", async () => {
+  session.setOrg("one");
+  vi.spyOn(globalThis,"fetch").mockImplementation(async () => {
+    session.setOrg("two");
+    return Response.json([]);
+  });
+  await expect(api("/api/v1/members")).rejects.toThrow(/organization changed/);
+});
+
+it.each(["members","api-keys","roles","integrations","projects/p/sources","projects/p/environments","reviews/r/findings","reviews/r/shares"])("loads all slices of %s", async path => {
+  const request = vi.spyOn(globalThis,"fetch")
+    .mockResolvedValueOnce(Response.json(Array.from({length:200}, (_,i)=>i)))
+    .mockResolvedValueOnce(Response.json([200]));
+  expect(await api("/api/v1/"+path)).toHaveLength(201);
+  expect(request.mock.calls[1][0]).toContain(path+"?offset=200");
+});

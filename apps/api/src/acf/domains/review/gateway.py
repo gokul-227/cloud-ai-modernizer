@@ -407,6 +407,16 @@ async def _groq_call(client: httpx.AsyncClient, p: Provider, system: str, user: 
         raise AssertionError("unreachable")
 
 
+def _echoed(data: object, key: str) -> bool:
+    if isinstance(data, str):
+        return key in data
+    if isinstance(data, dict):
+        return any(key in k or _echoed(v, key) for k, v in data.items())
+    if isinstance(data, list):
+        return any(_echoed(item, key) for item in data)
+    return False
+
+
 async def complete_json(
     settings: Settings, system: str, user: str, *, max_tokens: int = 6000
 ) -> tuple[dict[str, Any], str]:
@@ -421,6 +431,11 @@ async def complete_json(
                     data = await _groq_call(client, p, system, user, max_tokens)
                 else:
                     data = await _call(client, p, system, user, max_tokens)
+                # Check decoded fields as well as raw content (JSON escapes can hide a key).
+                if p.api_key and p.entry_id and _echoed(data, p.api_key):
+                    raise ValueError("Unsafe provider response")
+                if not p.entry_id:
+                    settings._platform_used = True
                 return data, f"{p.name}:{p.model}"
             except _RateLimited as exc:
                 rate_limited = True

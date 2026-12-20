@@ -12,16 +12,16 @@ from typing import Literal
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select, text, update
+from sqlalchemy import case, func, select, text, update
 
-from acf.api.common import Page, paginate
+from acf.api.common import ListLimit, Offset, Page, paginate
 from acf.api.deps import OrgDep, SettingsDep, _bind
 from acf.db import sessionmaker
 from acf.domains.audit.service import record
 from acf.domains.review import engine, fetch
 from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
-from acf.domains.review.models import AREAS, Finding, ProductSource, Review
+from acf.domains.review.models import AREAS, SEVERITIES, Finding, ProductSource, Review
 from acf.domains.review.postprocess import DEP_ROLLUP, NEEDS_VERIFICATION
 from acf.domains.review.provider_settings import scoped_settings
 from acf.domains.workspace.models import Project
@@ -95,6 +95,7 @@ async def _store_archive(
 
 
 class RequirementsIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=300)
     content: str = Field(min_length=20, max_length=200_000)
 
@@ -230,9 +231,14 @@ async def _schedule_when_ready(org_id: uuid.UUID, review_id: uuid.UUID, source_i
         await asyncio.sleep(IMPORT_POLL_SECONDS)  # also lets the request transaction commit first
         async with await _system_session(org_id) as s:
             rows = (await s.execute(select(ProductSource).where(ProductSource.id.in_(source_ids)))).scalars().all()
+        if len(rows) != len(source_ids):
+            await _fail_review(org_id, review_id, "A selected source was removed")
+            return
         states = {_status(r) for r in rows}
         if "failed" in states:
-            error = "; ".join(f"{r.name}: {(r.stats or {}).get('error', 'import failed')}" for r in rows)
+            error = "; ".join(
+                f"{r.name}: {(r.stats or {}).get('error', 'import failed')}" for r in rows if _status(r) == "failed"
+            )
             await _fail_review(org_id, review_id, f"Source import failed ({error})"[:500])
             return
         if "pending" not in states:
@@ -244,7 +250,9 @@ async def _schedule_when_ready(org_id: uuid.UUID, review_id: uuid.UUID, source_i
 async def _fail_review(org_id: uuid.UUID, review_id: uuid.UUID, error: str) -> None:
     async with await _system_session(org_id) as s:
         await s.execute(
-            update(Review).where(Review.id == review_id).values(status="failed", error=error, finished_at=func.now())
+            update(Review)
+            .where(Review.id == review_id, Review.status == "queued")
+            .values(stage=None, status="failed", error=error, finished_at=func.now())
         )
         await s.commit()
 
@@ -296,12 +304,18 @@ async def import_git(project_id: uuid.UUID, body: GitIn, ctx: OrgDep, settings: 
 
 
 @router.get("/projects/{project_id}/sources", response_model=list[SourceOut])
-async def list_sources(project_id: uuid.UUID, ctx: OrgDep) -> list[SourceOut]:
+async def list_sources(
+    project_id: uuid.UUID, ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200
+) -> list[SourceOut]:
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.PROJECT_READ, workspace_id=p.workspace_id, project_id=p.id)
     rows = (
         await ctx.session.execute(
-            select(ProductSource).where(ProductSource.project_id == p.id).order_by(ProductSource.created_at.desc())
+            select(ProductSource)
+            .where(ProductSource.project_id == p.id)
+            .order_by(ProductSource.created_at.desc(), ProductSource.id.desc())
+            .offset(offset)
+            .limit(limit)
         )
     ).scalars()
     out = []
@@ -337,7 +351,7 @@ async def delete_source(source_id: uuid.UUID, ctx: OrgDep, settings: SettingsDep
 class ReviewIn(BaseModel):
     product_stage: Literal["idea", "early", "growth", "mature", "unknown"] = "unknown"
     target_cloud: Literal["aws", "azure", "gcp", "undecided"] = "undecided"
-    source_ids: list[uuid.UUID] | None = None
+    source_ids: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=1000)
 
 
 class ReviewOut(BaseModel):
@@ -365,10 +379,13 @@ class ReviewOut(BaseModel):
 async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> ReviewOut:
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.REPO_ANALYZE, workspace_id=p.workspace_id, project_id=p.id)
+    await ctx.session.execute(select(Project.id).where(Project.id == p.id).with_for_update())
     stmt = select(ProductSource).where(ProductSource.project_id == p.id)
     if body.source_ids:
         stmt = stmt.where(ProductSource.id.in_(body.source_ids))
     chosen = list((await ctx.session.execute(stmt)).scalars())
+    if body.source_ids and len(chosen) != len(body.source_ids):
+        raise ProblemError(422, "invalid_sources", "Select distinct sources belonging to this project")
     failed = [s.name for s in chosen if _status(s) == "failed"]
     if failed and body.source_ids:
         raise ProblemError(422, "source_failed", f"Source import failed: {', '.join(failed)[:200]}")
@@ -385,7 +402,12 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
     await ctx.session.execute(
         update(Review)
         .where(*active, stale)
-        .values(status="failed", error="Interrupted (service restarted); start a new review")
+        .values(
+            stage=None,
+            finished_at=func.now(),
+            status="failed",
+            error="Interrupted (service restarted); start a new review",
+        )
     )
     running = (await ctx.session.execute(select(func.count()).select_from(Review).where(*active))).scalar_one()
     if running:
@@ -478,7 +500,9 @@ async def _with_counts(ctx: OrgDep, reviews: list[Review]) -> list[ReviewOut]:
 
 
 @router.get("/projects/{project_id}/reviews", response_model=Page[ReviewOut])
-async def list_reviews(project_id: uuid.UUID, ctx: OrgDep, cursor: str | None = None, limit: int = Query(20, le=100)):
+async def list_reviews(
+    project_id: uuid.UUID, ctx: OrgDep, cursor: str | None = None, limit: int = Query(20, ge=1, le=100)
+):
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.PROJECT_READ, workspace_id=p.workspace_id, project_id=p.id)
     items, nxt = await paginate(
@@ -488,7 +512,7 @@ async def list_reviews(project_id: uuid.UUID, ctx: OrgDep, cursor: str | None = 
 
 
 @router.get("/reviews", response_model=Page[ReviewOut])
-async def list_all_reviews(ctx: OrgDep, cursor: str | None = None, limit: int = Query(50, le=200)):
+async def list_all_reviews(ctx: OrgDep, cursor: str | None = None, limit: int = Query(50, ge=1, le=200)):
     ctx.require(P.PROJECT_READ)
     items, nxt = await paginate(ctx.session, select(Review), Review, cursor=cursor, limit=limit)
     return Page[ReviewOut](items=await _with_counts(ctx, list(items)), next_cursor=nxt)
@@ -527,7 +551,13 @@ SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 @router.get("/reviews/{review_id}/findings", response_model=list[FindingOut])
 async def list_findings(
-    review_id: uuid.UUID, ctx: OrgDep, area: str | None = None, severity: str | None = None, status: str | None = None
+    review_id: uuid.UUID,
+    ctx: OrgDep,
+    area: str | None = None,
+    severity: str | None = None,
+    status: str | None = None,
+    offset: Offset = 0,
+    limit: ListLimit = 200,
 ) -> list[FindingOut]:
     rv = await get_review(review_id, ctx)
     stmt = select(Finding).where(Finding.review_id == rv.id)
@@ -536,16 +566,23 @@ async def list_findings(
             raise ProblemError(422, "invalid_area", f"area must be one of {', '.join(AREAS)}")
         stmt = stmt.where(Finding.area == area)
     if severity:
+        if severity not in SEVERITIES:
+            raise ProblemError(422, "invalid_severity", "Unknown severity")
         stmt = stmt.where(Finding.severity == severity)
     if status:
+        if status not in {"open", "accepted", "dismissed", "fixed"}:
+            raise ProblemError(422, "invalid_status", "Unknown status")
         stmt = stmt.where(Finding.status == status)
-    rows = (await ctx.session.execute(stmt)).scalars().all()
-    return [
-        FindingOut.model_validate(f) for f in sorted(rows, key=lambda f: (SEV_RANK.get(f.severity, 9), f.area, f.title))
-    ]
+    stmt = (
+        stmt.order_by(case(SEV_RANK, value=Finding.severity, else_=9), Finding.area, Finding.title, Finding.id)
+        .offset(offset)
+        .limit(limit)
+    )
+    return [FindingOut.model_validate(f) for f in (await ctx.session.execute(stmt)).scalars()]
 
 
 class FindingPatch(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     status: Literal["open", "accepted", "dismissed", "fixed"]
     reason: str | None = Field(default=None, max_length=1000)
 

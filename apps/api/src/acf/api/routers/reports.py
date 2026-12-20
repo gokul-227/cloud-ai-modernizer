@@ -14,12 +14,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from acf.api.common import ListLimit, Offset
 from acf.api.deps import OrgDep, SessionDep, _bind
 from acf.domains.audit.service import Actor, record
 from acf.domains.platform.service import feature_enabled
 from acf.domains.review import report
 from acf.domains.review.models import Finding, Review
 from acf.domains.review.shares import MAX_DAYS, ReviewShare, new_token, token_hash
+from acf.domains.tenancy.models import Organization
 from acf.domains.workspace.models import Project
 from acf.errors import Forbidden, NotFound, ProblemError
 from acf.rbac import P
@@ -167,11 +169,15 @@ async def create_share(review_id: uuid.UUID, body: ShareIn, ctx: OrgDep) -> Shar
 
 
 @router.get("/reviews/{review_id}/shares", response_model=list[ShareOut])
-async def list_shares(review_id: uuid.UUID, ctx: OrgDep) -> list[ShareOut]:
+async def list_shares(review_id: uuid.UUID, ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200) -> list[ShareOut]:
     rv, _ = await _readable(ctx, review_id)
     rows = (
         await ctx.session.execute(
-            select(ReviewShare).where(ReviewShare.review_id == rv.id).order_by(ReviewShare.created_at.desc())
+            select(ReviewShare)
+            .where(ReviewShare.review_id == rv.id)
+            .order_by(ReviewShare.created_at.desc(), ReviewShare.id.desc())
+            .offset(offset)
+            .limit(limit)
         )
     ).scalars()
     return [_share_out(s) for s in rows]
@@ -218,6 +224,22 @@ async def view_shared(token: str, request: Request, session: SessionDep) -> HTML
         raise NotFound("Share link")  # unknown, expired and revoked links look the same
     share_id, org_id, review_id = row
     await _bind(session, org=org_id, user=None, principal=f"share:{share_id}")
+    # Recheck the grant after binding, including concurrent revocation and tenant deletion.
+    active = await session.scalar(
+        select(ReviewShare.id)
+        .join(Organization, Organization.id == ReviewShare.organization_id)
+        .where(
+            ReviewShare.id == share_id,
+            ReviewShare.organization_id == org_id,
+            ReviewShare.review_id == review_id,
+            ReviewShare.revoked_at.is_(None),
+            ReviewShare.expires_at > datetime.now(UTC),
+            Organization.deleted_at.is_(None),
+        )
+        .with_for_update()
+    )
+    if not active:
+        raise NotFound("Share link")
     rv, p = await _load(session, review_id)
     data = await _report(session, rv, p)
     await session.execute(

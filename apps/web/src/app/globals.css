@@ -41,11 +41,11 @@
   summary { align-content: center; }
   button, select, input:not([type=checkbox]), summary, a { min-height: 24px; }
   a { display: inline-block; }
-  input, select, textarea, img, svg, pre { max-width: 100%; }
+  input, select, textarea, img, svg, pre { max-width: 100%; min-width: 0; }
   pre { overflow: auto; }
   :where(div, section, article, form, li, main, fieldset) { min-width: 0; }
   html { scroll-padding-block: 4rem 5rem; }
-  dialog { @apply m-auto w-full max-w-md rounded-lg bg-panel p-4 text-inherit shadow-card; }
+  dialog { @apply m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-panel p-4 text-inherit shadow-card; }
   dialog::backdrop { background: rgb(0 0 0 / 40%); }
   @media (width < 640px) {
     dialog { margin-bottom: 0; max-width: none; border-radius: 12px 12px 0 0; padding-bottom: max(1rem,env(safe-area-inset-bottom)); }
@@ -87,7 +87,7 @@
 }
 @media (width >= 1536px) { .public-layout { grid-template-columns: 220px minmax(0,1fr) 240px; } }
 @utility action {
-  @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
+  @apply inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
 }
 /* Main column plus a context column. Panels keep their natural height so none ends in a blank area. */
 @utility page-grid {

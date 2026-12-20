@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import ForeignKey, func, select
+from sqlalchemy import ForeignKey, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -10,7 +10,6 @@ from acf.config import Settings
 from acf.db import Base
 from acf.domains.integrations.secrets_box import SecretsBoxError, open_token
 from acf.domains.review.gateway import Provider
-from acf.domains.review.models import Review
 
 
 class AIProvider(Base):
@@ -35,7 +34,14 @@ async def entries(session: AsyncSession, org: uuid.UUID) -> list[AIProvider]:
     )
 
 
-async def scoped_settings(session: AsyncSession, org: uuid.UUID, settings: Settings) -> Settings:
+async def scoped_settings(
+    session: AsyncSession,
+    org: uuid.UUID,
+    settings: Settings,
+    *,
+    review_id: uuid.UUID | None = None,
+    followup: bool = False,
+) -> Settings:
     scoped = settings.model_copy()
     available = []
     for row in await entries(session, org):
@@ -44,17 +50,60 @@ async def scoped_settings(session: AsyncSession, org: uuid.UUID, settings: Setti
         except SecretsBoxError:
             continue
     scoped._org_providers = tuple(available)
-    if not available and scoped.platform_ai_fallback:
-        used = await session.scalar(
-            select(func.count())
-            .select_from(Review)
-            .where(
-                Review.organization_id == org,
-                Review.status == "completed",
-                Review.coverage["ai"]["used"].as_boolean().is_(True),
+    scoped._platform_used = False
+    if scoped.platform_ai_fallback:
+        if review_id:
+            await session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"), {"key": f"trial:{org}"}
             )
+        params = {"org": org, "rid": review_id}
+        # A follow-up may finish a review that already consumed its slot.
+        consumed = review_id and await session.scalar(
+            text("SELECT 1 FROM review_trial WHERE organization_id=:org AND review_id=:rid AND expires_at IS NULL"),
+            params,
         )
-        if (used or 0) >= scoped.trial_ai_reviews:
+        if consumed:
+            return scoped
+        used = await session.scalar(
+            text("""
+            SELECT count(*) FROM (
+              SELECT review_id FROM review_trial WHERE organization_id=:org
+                AND (expires_at IS NULL OR expires_at>now())
+              UNION
+              SELECT id FROM reviews WHERE organization_id=:org AND status='completed'
+                AND coverage->'ai'->>'used'='true' AND coverage->'ai'->>'platform' IS NULL
+            ) AS assisted"""),
+            {"org": org},
+        )
+        if followup or (used or 0) >= scoped.trial_ai_reviews:
             scoped.platform_ai_fallback = False
-            scoped._trial_exhausted = True
+            scoped._trial_exhausted = not available
+        elif review_id:
+            await session.execute(
+                text("""INSERT INTO review_trial(organization_id,review_id,expires_at)
+                VALUES(:org,:rid,now()+interval '30 minutes')
+                ON CONFLICT (organization_id,review_id) DO UPDATE SET expires_at=excluded.expires_at
+                WHERE review_trial.expires_at IS NOT NULL"""),
+                params,
+            )
     return scoped
+
+
+async def finish_trial(session: AsyncSession, org: uuid.UUID, rid: uuid.UUID, used: bool) -> None:
+    """Commit a successful trial slot in the same transaction as its report, or release it."""
+    params = {"org": org, "rid": rid}
+    if used:
+        claimed = await session.scalar(
+            text("""UPDATE review_trial SET expires_at=NULL
+            WHERE organization_id=:org AND review_id=:rid AND (expires_at IS NULL OR expires_at>now())
+            RETURNING review_id"""),
+            params,
+        )
+        if not claimed:
+            raise RuntimeError("AI review reservation expired")
+    else:
+        await session.execute(
+            text("""DELETE FROM review_trial WHERE organization_id=:org AND review_id=:rid
+            AND expires_at IS NOT NULL"""),
+            params,
+        )

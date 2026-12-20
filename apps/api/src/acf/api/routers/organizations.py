@@ -137,6 +137,7 @@ async def me(session: SessionDep, identity: IdentityDep, settings: SettingsDep) 
 
 
 class OrgCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=2, max_length=200)
     slug: Slug | None = None
 
@@ -187,7 +188,8 @@ async def get_current(ctx: OrgDep) -> OrgOut:
 
 
 class OrgUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=200)
+    model_config = ConfigDict(str_strip_whitespace=True)
+    name: str = Field(min_length=2, max_length=200)
 
 
 @router.patch("/organizations/current", response_model=OrgOut)

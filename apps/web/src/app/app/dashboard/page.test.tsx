@@ -36,6 +36,7 @@ it.each([true, false])("keeps the invite prompt and checklist consistent for man
   await screen.findByText("Your first steps");
   await screen.findByText(/Static checks are available/);
   if (manager) await screen.findByText("Bring your team into the workspace");
+  expect(screen.queryByRole("link", { name: /Add (an|your) AI key/ })).toBeNull();
   const invites = screen.queryAllByRole("link", { name: "Invite a teammate" });
   expect(invites).toHaveLength(manager ? 2 : 0);
   for (const link of invites) expect(link.getAttribute("href")).toMatch(/members\/?#invite/);

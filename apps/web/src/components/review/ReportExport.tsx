@@ -20,7 +20,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
   const qc = useQueryClient();
   const [days, setDays] = useState<number>(7);
   const [created, setCreated] = useState<ReviewShareCreated | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
   const download = useMutation({ mutationFn: (f: ExportFormat) => downloadExport(reviewId, f) });
   const shares = useQuery({
     queryKey: ["review-shares", reviewId],
@@ -30,7 +30,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
     mutationFn: () => api<ReviewShareCreated>(`/api/v1/reviews/${reviewId}/share`, { body: { expires_in_days: days } }),
     onSuccess: (s) => {
       setCreated(s);
-      setCopied(false);
+      setCopyStatus("");
       qc.invalidateQueries({ queryKey: ["review-shares", reviewId] });
     },
   });
@@ -58,6 +58,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
             </Button>
           ))}
         </div>
+        {download.isSuccess && <p role="status">Download requested.</p>}
         <ErrorNotice error={download.error} />
         {canShare && <div className="flex flex-wrap items-center gap-2">
           <span className="text-slate-500">Read-only link, expires in</span>
@@ -72,15 +73,19 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
             <input readOnly aria-label="Share link" className="min-w-0 flex-1 bg-transparent font-mono text-xs" value={link} onFocus={(e) => e.target.select()} />
             <Button
               variant="secondary"
-              onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true))}
+              onClick={async () => {
+                try { await navigator.clipboard.writeText(link); setCopyStatus("Copied"); }
+                catch { setCopyStatus("Select the link to copy it manually."); }
+              }}
             >
-              {copied ? "Copied" : "Copy"}
+              Copy
             </Button>
+            {copyStatus && <span role="status">{copyStatus}</span>}
             <span className="w-full text-xs text-slate-500">Anyone with this link can view the report until it expires or is revoked. It is shown only once.</span>
           </div>
         )}
         {shares.isLoading && <Loading label="Loading links" />}
-        <ErrorNotice error={shares.error} />
+        <ErrorNotice error={shares.error} onRetry={() => shares.refetch()} />
         {shares.data?.length === 0 && <p>No shared links yet</p>}
         {shares.data && shares.data.length > 0 && (
           <ul className="space-y-1" aria-label="Share links">
@@ -103,6 +108,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
             })}
           </ul>
         )}
+        {revoke.isSuccess && <p role="status">Share link revoked.</p>}
         <ErrorNotice error={revoke.error} />
       </div>
     </Card>

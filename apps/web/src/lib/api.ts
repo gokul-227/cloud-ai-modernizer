@@ -89,11 +89,27 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
     headers,
     body: opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body),
   });
+  if (expectedOrg !== undefined && session.org() !== expectedOrg) {
+    throw new Error("Your organization changed. Reload before continuing.");
+  }
   if (res.status === 204) return undefined as T;
   if (opts.blob && res.ok) return (await res.blob()) as T;
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => {
+    if (res.ok) throw new ApiError(502, "invalid_response", "The service returned an unreadable response. Try again.");
+    return {};
+  });
   if (!res.ok) {
     throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
+  }
+  // Legacy array routes now return bounded slices. Keep complete lists for search, counts and pickers.
+  if (!opts.method && opts.body === undefined && Array.isArray(data) && data.length === 200 &&
+      /^\/api\/v1\/(members|api-keys|roles|integrations|projects\/[^/]+\/(sources|environments)|reviews\/[^/]+\/(findings|shares))$/.test(path)) {
+    let more = true;
+    while (more) {
+      const rows = await api<unknown[]>(path + "?offset=" + data.length, { ...opts, expectedOrg });
+      data.push(...rows);
+      more = rows.length === 200;
+    }
   }
   return data as T;
 }

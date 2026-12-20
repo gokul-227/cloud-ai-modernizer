@@ -43,6 +43,7 @@ TOOLS: list[dict[str, Any]] = [
                 "review_id": {"type": "string"},
                 "area": {"type": "string"},
                 "severity": {"type": "string"},
+                "offset": {"type": "integer", "minimum": 0},
                 "status": {"type": "string"},
             },
             "required": ["review_id"],
@@ -95,8 +96,16 @@ async def _call(name: str, a: dict[str, Any], ctx: OrgDep) -> Any:
     if name == "get_review":
         return await reviews.get_review(uuid.UUID(a["review_id"]), ctx)
     if name == "list_findings":
+        offset = a.get("offset", 0)
+        if type(offset) is not int or not 0 <= offset <= 2147483647:
+            raise ValueError("Invalid offset")
         return await reviews.list_findings(
-            uuid.UUID(a["review_id"]), ctx, area=a.get("area"), severity=a.get("severity"), status=a.get("status")
+            uuid.UUID(a["review_id"]),
+            ctx,
+            area=a.get("area"),
+            severity=a.get("severity"),
+            status=a.get("status"),
+            offset=offset,
         )
     if name == "start_review":
         body = reviews.ReviewIn(
@@ -142,6 +151,8 @@ async def mcp(request: Request, ctx: OrgDep, settings: SettingsDep) -> Response:
     if method == "tools/list":
         return JSONResponse(_rpc(id_, {"tools": TOOLS}))
     if method == "tools/call":
+        if not isinstance(params, dict) or not isinstance(params.get("arguments", {}), dict):
+            return JSONResponse(_rpc(id_, error={"code": -32602, "message": "Expected named arguments"}))
         name, args = params.get("name"), params.get("arguments") or {}
         try:
             out = _dump(await _call(name, args, ctx))
@@ -158,9 +169,9 @@ async def mcp(request: Request, ctx: OrgDep, settings: SettingsDep) -> Response:
             return JSONResponse(
                 _rpc(id_, error={"code": -32602, "message": f"Unknown tool or missing argument: {name}"})
             )
-        except (ValueError, TypeError) as exc:
+        except (ValueError, TypeError, AttributeError):
             return JSONResponse(
-                _rpc(id_, {"content": [{"type": "text", "text": f"Invalid arguments: {exc}"}], "isError": True})
+                _rpc(id_, {"content": [{"type": "text", "text": "Invalid arguments"}], "isError": True})
             )
         except ProblemError as exc:
             return JSONResponse(

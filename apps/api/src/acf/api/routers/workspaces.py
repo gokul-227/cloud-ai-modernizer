@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from acf.api.common import Page, idempotent, paginate
+from acf.api.common import ListLimit, Offset, Page, idempotent, paginate
 from acf.api.deps import OrgDep
 from acf.api.routers.access import _check_grant
 from acf.domains.audit.models import AuditEvent
@@ -32,15 +32,24 @@ DEFAULT_ENVIRONMENTS = [
 
 # ------------------------------------------------------------------ workspaces
 class WorkspaceIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=2, max_length=200)
     slug: Slug
     description: str | None = Field(default=None, max_length=2000)
 
 
 class WorkspacePatch(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
     archived: bool | None = None
+
+    @field_validator("name", "archived")
+    @classmethod
+    def reject_null(cls, value):
+        if value is None:
+            raise ValueError("Omit unchanged fields")
+        return value
 
 
 class WorkspaceOut(BaseModel):
@@ -95,9 +104,9 @@ async def create_workspace(body: WorkspaceIn, request: Request, ctx: OrgDep):
 async def list_workspaces(
     ctx: OrgDep,
     cursor: str | None = None,
-    limit: int = Query(50, le=200),
+    limit: int = Query(50, ge=1, le=200),
     include_archived: bool = False,
-    q: str | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
 ):
     ctx.require(P.WORKSPACE_READ)
     stmt = select(Workspace)
@@ -177,7 +186,9 @@ async def _assign(
     _check_grant(ctx, body.role_key)
     member = (
         await ctx.session.execute(
-            select(Membership).where(Membership.organization_id == ctx.org_id, Membership.user_id == body.user_id)
+            select(Membership)
+            .where(Membership.organization_id == ctx.org_id, Membership.user_id == body.user_id)
+            .with_for_update()
         )
     ).scalar_one_or_none()
     if member is None:
@@ -217,9 +228,11 @@ async def assign_workspace_role(workspace_id: uuid.UUID, body: AssignmentIn, ctx
 
 
 @router.get("/role-assignments", response_model=list[AssignmentOut], tags=["access"])
-async def list_assignments(ctx: OrgDep, scope_id: uuid.UUID | None = None) -> list[AssignmentOut]:
+async def list_assignments(
+    ctx: OrgDep, scope_id: uuid.UUID | None = None, offset: Offset = 0, limit: ListLimit = 200
+) -> list[AssignmentOut]:
     ctx.require(P.MEMBERS_READ)
-    stmt = select(RoleAssignment)
+    stmt = select(RoleAssignment).order_by(RoleAssignment.id).offset(offset).limit(limit)
     if scope_id:
         stmt = stmt.where(RoleAssignment.scope_id == scope_id)
     return [AssignmentOut.model_validate(r) for r in (await ctx.session.execute(stmt)).scalars()]
@@ -252,6 +265,7 @@ PUBLIC_PROJECT_SETTINGS = ("github", "slack", "cloud")
 
 
 class ProjectIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     workspace_id: uuid.UUID
     name: str = Field(min_length=2, max_length=200)
     slug: Slug
@@ -260,9 +274,17 @@ class ProjectIn(BaseModel):
 
 
 class ProjectPatch(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str | None = Field(default=None, min_length=2, max_length=200)
     description: str | None = Field(default=None, max_length=2000)
     archived: bool | None = None
+
+    @field_validator("name", "archived")
+    @classmethod
+    def reject_null(cls, value):
+        if value is None:
+            raise ValueError("Omit unchanged fields")
+        return value
 
 
 class ProjectOut(BaseModel):
@@ -338,9 +360,9 @@ async def list_projects(
     ctx: OrgDep,
     workspace_id: uuid.UUID | None = None,
     cursor: str | None = None,
-    limit: int = Query(50, le=200),
+    limit: int = Query(50, ge=1, le=200),
     include_archived: bool = False,
-    q: str | None = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
 ):
     ctx.require(P.PROJECT_READ)
     stmt = select(Project)
@@ -349,7 +371,7 @@ async def list_projects(
     if not include_archived:
         stmt = stmt.where(Project.archived_at.is_(None))
     if q:
-        stmt = stmt.where(Project.name.ilike(f"%{q}%"))
+        stmt = stmt.where(Project.name.icontains(q, autoescape=True))
     items, nxt = await paginate(ctx.session, stmt, Project, cursor=cursor, limit=limit)
     return Page[ProjectOut](items=[ProjectOut.model_validate(p) for p in items], next_cursor=nxt)
 
@@ -410,6 +432,7 @@ async def assign_project_role(project_id: uuid.UUID, body: AssignmentIn, ctx: Or
 
 # ------------------------------------------------------------------ environments
 class EnvironmentIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     key: str = Field(pattern=r"^[a-z][a-z0-9-]{1,31}$")
     name: str = Field(min_length=2, max_length=100)
     tier: Literal["non_production", "production"]
@@ -426,12 +449,18 @@ class EnvironmentOut(BaseModel):
 
 
 @router.get("/projects/{project_id}/environments", response_model=list[EnvironmentOut], tags=["projects"])
-async def list_environments(project_id: uuid.UUID, ctx: OrgDep) -> list[EnvironmentOut]:
+async def list_environments(
+    project_id: uuid.UUID, ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200
+) -> list[EnvironmentOut]:
     ctx.require(P.PROJECT_READ)
     await _project(ctx, project_id)
     rows = (
         await ctx.session.execute(
-            select(Environment).where(Environment.project_id == project_id).order_by(Environment.created_at)
+            select(Environment)
+            .where(Environment.project_id == project_id)
+            .order_by(Environment.created_at, Environment.id)
+            .offset(offset)
+            .limit(limit)
         )
     ).scalars()
     return [EnvironmentOut.model_validate(e) for e in rows]

@@ -7,13 +7,17 @@ import { Button, Card } from "./ui";
 import { API_URL } from "@/lib/api";
 
 export function CopyBlock({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState("");
   return (
     <>
       <pre tabIndex={0} aria-label={label} className="overflow-x-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100 dark:bg-slate-950">{text}</pre>
-      <Button variant="secondary" className="mt-3" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-        <Copy className="size-4" aria-hidden /> {copied ? "Copied" : `Copy ${label}`}
+      <Button variant="secondary" className="mt-3" onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setStatus("Copied"); }
+        catch { setStatus("Select the text above to copy it manually."); }
+      }}>
+        <Copy className="size-4" aria-hidden /> Copy {label}
       </Button>
+      {status && <span className="ml-2" role="status">{status}</span>}
     </>
   );
 }

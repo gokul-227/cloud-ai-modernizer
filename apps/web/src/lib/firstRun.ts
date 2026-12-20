@@ -30,7 +30,9 @@ export const CLOUDS = [
   { value: "gcp", label: "Google Cloud" },
 ] as const;
 
-export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
+export const MAX_ARCHIVE_BYTES = 50_000_000;
+
+export const invalidSlug = (slug: string) => !!slug && (slug.length < 3 || slug.length > 63 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug));
 
 export const slugify = (s: string) =>
   s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 63).replace(/-$/, "").padEnd(3, "0");
@@ -54,26 +56,25 @@ export const emptySource = (): SourceDraft => ({
 });
 
 export function isPublicGitUrl(url: string): boolean {
-  try {
-    const u = new URL(url.trim());
-    return u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash && u.hostname.includes(".") && u.pathname.split("/").filter(Boolean).length >= 2;
-  } catch {
-    return false;
-  }
+  const value = url.trim();
+  const match = /^https:\/\/(?:github\.com|gitlab\.com|bitbucket\.org)\/[\w.-]+\/[\w.-]+(?:\/(?:-\/)?(?:tree|src)\/([\w./-]+))?\/?$/.exec(value);
+  return value.length <= 500 && !!match && !match[1]?.includes("..");
 }
 
 /** Returns a human-readable problem with the draft, or null when it can be submitted. */
 export function sourceError(d: SourceDraft): string | null {
   switch (d.kind) {
     case "requirements":
+      if (d.requirements.trim().length > 200_000) return "Keep requirements within 200,000 characters.";
       return d.requirements.trim().length < 20 ? "Describe the product in at least 20 characters." : null;
     case "git":
-      return isPublicGitUrl(d.url) ? null : "Enter a public HTTPS repository URL without credentials, query or fragment, such as https://github.com/owner/repo.";
+      return isPublicGitUrl(d.url) ? null : "Enter a public GitHub, GitLab or Bitbucket HTTPS URL such as https://github.com/owner/repo.";
     case "github":
       return d.githubIntegration && d.githubRepo ? null : "Choose a repository.";
     case "archive":
       if (!d.file) return "Choose a .zip file.";
       if (!d.file.name.toLowerCase().endsWith(".zip")) return "The file must be a .zip archive.";
+      if (!d.file.size) return "Choose a non-empty .zip file.";
       return d.file.size > MAX_ARCHIVE_BYTES ? "The archive is larger than 50 MB." : null;
   }
 }

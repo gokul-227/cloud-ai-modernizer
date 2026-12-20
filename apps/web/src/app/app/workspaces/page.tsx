@@ -13,7 +13,7 @@ import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
-const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 63);
+import { slugify, invalidSlug } from "@/lib/firstRun";
 
 export default function Workspaces() {
   const qc = useQueryClient();
@@ -37,6 +37,7 @@ export default function Workspaces() {
     onSuccess: () => {
       setName("");
       setSlug("");
+      setSubmitted(false);
       setIdem(newIdempotencyKey());
       qc.invalidateQueries({ queryKey: ["workspaces"] });
     },
@@ -66,17 +67,17 @@ export default function Workspaces() {
             onSubmit={(e) => {
               e.preventDefault();
               setSubmitted(true);
-              if (name.trim().length < 2 || (slug.trim() && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))) return;
+              if (name.trim().length < 2 || (invalidSlug(slug))) return;
               create.mutate();
             }}
           >
             <Field label="Name">
-              <Input required minLength={2} aria-invalid={submitted && name.trim().length < 2} value={name} onChange={(e) => setName(e.target.value)} />
-              {submitted && name.trim().length < 2 && <span className="text-sm text-red-700" role="alert">Enter a name with at least 2 characters.</span>}
+              <Input required minLength={2} maxLength={200} aria-invalid={submitted && name.trim().length < 2} value={name} onChange={(e) => setName(e.target.value)} />
+              {submitted && name.trim().length < 2 && <span className="text-sm text-red-700 dark:text-red-300" role="alert">Enter a name with at least 2 characters.</span>}
             </Field>
             <Field label="Slug" hint="Lowercase letters, numbers and dashes.">
-              <Input aria-invalid={submitted && Boolean(slug.trim()) && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)} value={slug} placeholder={slugify(name)} onChange={(e) => setSlug(e.target.value)} />
-              {submitted && slug.trim() && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && <span className="text-sm text-red-700" role="alert">Use lowercase letters, numbers and single dashes.</span>}
+              <Input aria-invalid={submitted && invalidSlug(slug)} value={slug} placeholder={slugify(name)} onChange={(e) => setSlug(e.target.value)} />
+              {submitted && invalidSlug(slug) && <span className="text-sm text-red-700 dark:text-red-300" role="alert">Use 3–63 lowercase letters, numbers and single dashes.</span>}
             </Field>
             <Button type="submit" disabled={create.isPending} loading={create.isPending}>
               Create workspace

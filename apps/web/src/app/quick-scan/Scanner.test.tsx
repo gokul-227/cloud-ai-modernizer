@@ -132,3 +132,8 @@ it("keeps ambiguous npm ranges and unrelated Maven groups out of old-major count
   expect(scan("<dependency><groupId>org.springframework</groupId>" + artifact + "</dependency>", "pom.xml")).toHaveLength(1);
   expect(scan("<dependency><exclusions><exclusion>" + artifact + "</exclusion></exclusions></dependency>", "pom.xml")).toEqual([]);
 });
+
+it("recognizes pip extras without counting invalid version prefixes", () => {
+  expect(scan("Django[argon2]==2.1 ; python_version < '3.10'", "requirements.txt")).toHaveLength(1);
+  expect(scan("Django==2oops", "requirements.txt")).toHaveLength(0);
+});

@@ -29,7 +29,7 @@ export function exportPath(reviewId: string, format: ExportFormat): string {
 
 /** Absolute link to a shared report; `path` comes from the API (`/api/v1/shared/<token>`). */
 export function shareUrl(path: string, base: string = API_URL): string {
-  return `${base.replace(/\/+$/, "")}${path}`;
+  return new URL(path, base || window.location.origin).href;
 }
 
 /** Filename from a Content-Disposition header, falling back to a safe default. */
@@ -46,9 +46,10 @@ export function shareState(s: ReviewShare, now: Date = new Date()): "active" | "
 /** Download an export with the user's credentials (a plain link cannot send the bearer token). */
 export async function downloadExport(reviewId: string, format: ExportFormat): Promise<void> {
   const headers: Record<string, string> = {};
-  const token = await freshToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
   const org = session.org();
+  const token = await freshToken();
+  if (org !== session.org()) throw new Error("Your organization changed. Reload before downloading.");
+  if (token) headers.Authorization = `Bearer ${token}`;
   if (org) headers["X-Organization-Id"] = org;
   const res = await fetch(`${API_URL}${exportPath(reviewId, format)}`, { headers });
   if (!res.ok) {
@@ -56,6 +57,7 @@ export async function downloadExport(reviewId: string, format: ExportFormat): Pr
     throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
   }
   const blob = await res.blob();
+  if (org !== session.org()) throw new Error("Your organization changed. Reload before downloading.");
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

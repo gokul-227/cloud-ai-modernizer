@@ -30,7 +30,7 @@ class ProviderInput(BaseModel):
 
 def authorize(ctx: OrgDep) -> None:
     ctx.require(P.ORG_UPDATE)
-    if ctx.role_key not in {"org_owner", "org_admin"}:
+    if ctx.identity.kind != "user" or ctx.role_key not in {"org_owner", "org_admin"}:
         raise Forbidden("org_admin")
 
 
@@ -83,16 +83,17 @@ async def listing(ctx: OrgDep, settings: SettingsDep) -> dict[str, object]:
 
 async def apply(row: AIProvider, body: ProviderInput, settings: SettingsDep) -> None:
     base = body.base_url.rstrip("/")
+    key = body.api_key.get_secret_value().strip() if body.api_key else ""
+    if body.api_key is not None:
+        if not 5 <= len(key) <= 4096 or not key.isascii() or not key.isprintable() or key in base or key in body.model:
+            raise ProblemError(422, "invalid_key", "Check the key. Keep it out of the URL and model name.")
     try:
         await target(base, settings.allow_private_ai_urls)
     except (ValueError, OSError, httpx.InvalidURL) as exc:
         raise ProblemError(
             422, "unsafe_url", "Enter a reachable public HTTPS base URL without credentials or a query."
         ) from exc
-    key = body.api_key.get_secret_value().strip() if body.api_key else ""
     if key:
-        if not 5 <= len(key) <= 4096 or not key.isascii() or not key.isprintable() or key in base or key in body.model:
-            raise ProblemError(422, "invalid_key", "Check the key. Keep it out of the URL and model name.")
         try:
             row.sealed_key = seal(settings, {"api_key": key})
         except SecretsBoxError as exc:

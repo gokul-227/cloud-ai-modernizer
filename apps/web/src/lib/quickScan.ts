@@ -113,7 +113,7 @@ function dependencies(code: string, name: string, warn?: (message: string) => vo
     if (malformed) invalid();
   }
   if (!name || /requirements.*\.txt$/i.test(name)) {
-    for (const [, key, version] of code.matchAll(/^[ \t]*([\w.-]+)[ \t]*(?:==|~=)[ \t]*([\d.]+)/gm)) {
+    for (const [, key, version] of code.matchAll(/^[ \t]*([\w.-]+)(?:\[[\w., -]+\])?[ \t]*(?:==|~=)[ \t]*(\d+(?:\.\d+)*)(?=[ \t;,#\r\n]|$)/gm)) {
       check("pip", key.toLowerCase(), version);
     }
   }

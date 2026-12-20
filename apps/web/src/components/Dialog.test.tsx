@@ -38,3 +38,14 @@ it("closes on Escape and returns focus to the trigger", () => {
   expect(dialog.hasAttribute("open")).toBe(false);
   expect(close).toHaveBeenCalledOnce();
 });
+
+it("skips hidden and inert controls at the focus boundary", () => {
+  render(<Dialog title="Test" trigger={open=><button onClick={open}>Open</button>}>
+    {()=> <><button>Visible</button><input type="hidden"/><div hidden><button>Hidden</button></div></>}
+  </Dialog>);
+  fireEvent.click(screen.getByText("Open"));
+  const button=screen.getByText("Visible");
+  button.focus();
+  fireEvent.keyDown(button,{key:"Tab"});
+  expect(document.activeElement).toBe(screen.getByLabelText("Close"));
+});

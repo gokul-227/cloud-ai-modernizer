@@ -36,7 +36,8 @@ class Settings(BaseSettings):
     # Shared passcode for the public demo deployment (auth_mode=demo only).
     demo_passcode: SecretStr | None = None
     access_token_ttl_seconds: int = 3600
-    trial_ai_reviews: int = Field(default=3, ge=0)
+    trial_ai_reviews: int = Field(default=3, ge=0, le=3)
+    _platform_used: bool = PrivateAttr(default=False)
     _trial_exhausted: bool = PrivateAttr(default=False)
     workos_api_key: SecretStr | None = None
     workos_client_id: str | None = None
