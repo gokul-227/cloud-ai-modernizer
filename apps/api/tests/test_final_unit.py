@@ -255,6 +255,7 @@ async def test_search_escapes_wildcards(monkeypatch):
     ctx = context()
     page = AsyncMock(return_value=([], None))
     monkeypatch.setattr(workspaces, "paginate", page)
+    monkeypatch.setattr(workspaces, "count", AsyncMock(return_value=0))
     await workspaces.list_projects(ctx, q="100%_")
     sql = str(page.await_args.args[1].compile(compile_kwargs={"literal_binds": True}))
     assert "ESCAPE" in sql and "100/%/_" in sql
