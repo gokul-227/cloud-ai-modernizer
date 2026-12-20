@@ -1,4 +1,4 @@
-import { API_URL, ApiError, freshToken, session } from "./api";
+import { API_URL, absoluteApiUrl, ApiError, freshToken, session } from "./api";
 
 export const EXPORT_FORMATS = [
   { key: "md", label: "Markdown" },
@@ -28,9 +28,7 @@ export function exportPath(reviewId: string, format: ExportFormat): string {
 }
 
 /** Absolute link to a shared report; `path` comes from the API (`/api/v1/shared/<token>`). */
-export function shareUrl(path: string, base: string = API_URL): string {
-  return new URL(path, base || window.location.origin).href;
-}
+export const shareUrl = absoluteApiUrl;
 
 /** Filename from a Content-Disposition header, falling back to a safe default. */
 export function filenameFrom(disposition: string | null, reviewId: string, format: ExportFormat): string {

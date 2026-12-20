@@ -11,6 +11,7 @@ import { Activity, Fingerprint, Users } from "lucide-react";
 import { NoAccess } from "@/components/NoAccess";
 import { StatTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
+import { ListFooter } from "@/components/ListFooter";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 const distinct = (values: string[]) => [...new Set(values)].sort();
@@ -85,7 +86,7 @@ export default function Audit() {
   const nameOf = useMemberNames();
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const actors = new Set(items.map((event) => event.actor_id)).size;
-  const figure = (value: number) => list.error ? "–" : list.data ? `${value}${list.hasNextPage ? "+" : ""}` : "…";
+  const figure = (value: number) => list.error && !list.data ? "–" : list.data ? `${value}${list.hasNextPage ? "+" : ""}` : "…";
   const clear = () => { setAction(""); setActor(""); setResource(""); };
 
   if (!allowed) return (
@@ -137,7 +138,7 @@ export default function Audit() {
       >
         {list.isLoading ? (
           <Loading />
-        ) : list.error ? (
+        ) : list.error && !list.data ? (
           <ErrorNotice error={list.error} onRetry={() => list.refetch()} />
         ) : items.length === 0 ? (
           <IllustratedEmpty title="No events to show" tone="blue" scene="audit"><p>{filters.size ? "Clear the filters to see all organization events." : "Changes to members, projects and integrations will be recorded here."}</p>{filters.size ? <Button variant="secondary" className="mt-3" onClick={clear}>Clear filters</Button> : <Button variant="secondary" className="mt-3" onClick={() => list.refetch()}>Refresh events</Button>}</IllustratedEmpty>
@@ -158,11 +159,7 @@ export default function Audit() {
                 </tr>
               ))}
             </Table>
-            {list.hasNextPage && (
-              <Button variant="secondary" className="mt-4" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
-                Load more
-              </Button>
-            )}
+            <ListFooter shown={items.length} hasMore={list.hasNextPage} loading={list.isFetchingNextPage} error={list.isFetchNextPageError ? list.error : null} onMore={() => list.fetchNextPage()} />
           </>
         )}
         {nameOf.error && <p className="mt-3 text-xs text-slate-500">Actor names are unavailable. <button className="font-semibold underline" onClick={() => nameOf.refetch()}>Retry</button></p>}

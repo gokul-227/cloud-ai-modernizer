@@ -7,7 +7,7 @@ import Link from "next/link";
 import { CopyBlock } from "@/components/McpSetup";
 import { RecentChanges } from "@/components/RecentChanges";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, Table, Td, fmtDate, sentence } from "@/components/ui";
-import { api, API_URL, type ApiKey, type Role } from "@/lib/api";
+import { absoluteApiUrl, api, type ApiKey, type Role } from "@/lib/api";
 import { Ban, Clock3, EyeOff, KeyRound } from "lucide-react";
 import { NoAccess } from "@/components/NoAccess";
 import { PermissionList } from "@/components/PermissionList";
@@ -63,7 +63,7 @@ export default function ApiKeys() {
         title="API keys"
         description="Keys authenticate automation against the REST API. Each key belongs to this organization and acts with the role you choose."
         actions={
-          <a className="text-sm text-link hover:underline" href={`${API_URL}/api/docs`} target="_blank" rel="noreferrer">
+          <a className="text-sm text-link hover:underline" href={absoluteApiUrl("/api/docs")} target="_blank" rel="noreferrer">
             API reference
           </a>
         }
@@ -156,7 +156,7 @@ export default function ApiKeys() {
         </Card>
           <Card title="Use a key">
             <p className="mb-3 text-slate-600 dark:text-slate-400">Send it as a bearer token with every request. Keep it out of your code.</p>
-            <CopyBlock label="example" text={`curl \\\n  -H "Authorization: Bearer $API_KEY" \\\n  ${API_URL}/api/v1/projects`} />
+            <CopyBlock label="example" text={`curl \\\n  -H "Authorization: Bearer $API_KEY" \\\n  ${absoluteApiUrl("/api/v1/projects")}`} />
             <p className="mt-3">To use a key in Claude, Cursor or VS Code, see <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link>.</p>
           </Card>
         </div>

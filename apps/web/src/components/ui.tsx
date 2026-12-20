@@ -196,7 +196,8 @@ export function ScrollArea({ className = "overflow-x-auto", label = "Scrollable 
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref} className={className} {...(overflows && { tabIndex: 0, role: "region", "aria-label": label })}>{children}</div>;
+  // Positioned, so that screen-reader-only text inside is clipped here and cannot widen the page.
+  return <div ref={ref} className={clsx("relative", className)} {...(overflows && { tabIndex: 0, role: "region", "aria-label": label })}>{children}</div>;
 }
 
 export function Table({ head, children, responsive }: { responsive?: boolean; head: string[]; children: ReactNode }) {

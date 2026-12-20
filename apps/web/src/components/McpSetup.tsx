@@ -4,7 +4,7 @@ import { Copy } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "./ui";
-import { API_URL } from "@/lib/api";
+import { absoluteApiUrl } from "@/lib/api";
 
 export function CopyBlock({ text, label }: { text: string; label: string }) {
   const [status, setStatus] = useState("");
@@ -24,7 +24,7 @@ export function CopyBlock({ text, label }: { text: string; label: string }) {
 
 export function McpSetup() {
   const snippet = JSON.stringify(
-    { mcpServers: { "cloud-ai-modernizer": { type: "http", url: `${API_URL}/mcp`, headers: { Authorization: "Bearer <your API key>" } } } },
+    { mcpServers: { "cloud-ai-modernizer": { type: "http", url: absoluteApiUrl("/mcp"), headers: { Authorization: "Bearer <your API key>" } } } },
     null,
     2,
   );

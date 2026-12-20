@@ -1,6 +1,9 @@
 import type { Pipelines } from "./pipelines";
 // Typed client for the control-plane API. Errors follow RFC 9457 problem+json.
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+/** A full address people can copy into other tools. The live build calls the API on its own origin, so API_URL is empty there. */
+export const absoluteApiUrl = (path: string, base: string = API_URL) =>
+  new URL(path, base || (typeof window === "undefined" ? "http://localhost" : window.location.origin)).href;
 const TOKEN_KEY = "acf.token";
 const ORG_KEY = "acf.org";
 

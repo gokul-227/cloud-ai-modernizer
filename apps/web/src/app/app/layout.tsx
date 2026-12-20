@@ -167,10 +167,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           {tabs.map(path => {
             const Icon = icons[path];
             const label = pages.find(item => item.href === path)?.label;
-            return <Link key={path} href={path} title={label} aria-label={label} aria-current={pathname.startsWith(path) ? "page" : undefined}
+            return <Link key={path} href={path} title={label} aria-current={pathname.startsWith(path) ? "page" : undefined}
               className={clsx("flex h-14 min-w-0 flex-1 flex-col items-center justify-center border-b-[3px]", pathname.startsWith(path) ? "border-brand-600 text-link" : "border-transparent text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800")}>
               <span className={clsx("grid size-7 place-items-center rounded-full bg-gradient-to-br text-white", tiles[path])}><Icon size={16} /></span>
-              <span aria-hidden className="max-w-full truncate text-[11px] font-semibold leading-4">{shortLabels[path] ?? label}</span>
+              <span className="max-w-full truncate text-[11px] font-semibold leading-4">{shortLabels[path] ?? label}</span>
             </Link>;
           })}
           <Dialog title="Menu" trigger={open => <button className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center lg:hidden" aria-label="Open menu" onClick={open}><Menu size={24} /><span aria-hidden className="text-[11px] leading-4">Menu</span></button>}>
