@@ -18,7 +18,7 @@ from acf.auth import generate_api_key, hash_secret
 from acf.domains.audit.service import Actor, record
 from acf.domains.identity.models import ApiKey, User
 from acf.domains.integrations import slack_links
-from acf.domains.tenancy.models import Invitation, Membership, Organization, Role
+from acf.domains.tenancy.models import Invitation, Membership, Organization, Role, RoleAssignment
 from acf.errors import Conflict, Forbidden, NotFound, ProblemError
 from acf.rbac import ALL, BUILTIN_ROLES, P, can_grant, role_permissions
 
@@ -32,6 +32,28 @@ def _check_grant(ctx: OrgDep, role_key: str) -> None:
         raise ProblemError(422, "unknown_role", f"Unknown role: {role_key}")
     if not can_grant(ctx.permissions, target):
         raise Forbidden("roles:grant_higher_privilege")
+
+
+# ------------------------------------------------------------------ the caller's own access
+class EffectiveAccess(BaseModel):
+    """What the caller may do, so a client can hide actions the API would refuse. Never an authorization
+    input: every endpoint still checks for itself."""
+
+    organization: list[str]
+    scopes: dict[uuid.UUID, list[str]]  # workspace or project id -> permissions added by a scoped role
+
+
+@router.get("/access/effective", response_model=EffectiveAccess)
+async def effective_access(ctx: OrgDep) -> EffectiveAccess:
+    scopes: dict[uuid.UUID, list[str]] = {}
+    if ctx.identity.kind == "user":  # scoped roles never apply to API keys, see OrgContext.require_scoped
+        rows = await ctx.session.execute(
+            select(RoleAssignment.scope_id, RoleAssignment.role_key).where(
+                RoleAssignment.organization_id == ctx.org_id, RoleAssignment.user_id == ctx.identity.user_id
+            )
+        )
+        scopes = {scope: sorted(role_permissions(role, ctx._custom_roles)) for scope, role in rows}
+    return EffectiveAccess(organization=sorted(ctx.permissions), scopes=scopes)
 
 
 # ------------------------------------------------------------------ roles

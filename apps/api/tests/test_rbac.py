@@ -186,3 +186,44 @@ async def test_invitation_cannot_grant_membership_after_organization_deletion(cl
     )
     assert accepted.status_code == 404
     assert (await client.get("/api/v1/me", headers=teammate.h())).json()["memberships"] == []
+
+
+async def test_effective_access_reports_org_and_scoped_permissions(client, make_user):
+    owner, dev, outsider = await make_user(), await make_user(), await make_user()
+    await owner.create_org()
+    await outsider.create_org()
+    await _invite(client, owner, dev, "read_only")
+    ws = (await client.post("/api/v1/workspaces", json={"name": "Team", "slug": "team"}, headers=owner.h())).json()
+    before = (await client.get("/api/v1/access/effective", headers=dev.h())).json()
+    assert "project:read" in before["organization"] and "project:create" not in before["organization"]
+    assert before["scopes"] == {}
+
+    members = (await client.get("/api/v1/members", headers=owner.h())).json()
+    dev_id = next(m["user_id"] for m in members if m["email"] == dev.email)
+    r = await client.post(
+        f"/api/v1/workspaces/{ws['id']}/role-assignments",
+        json={"user_id": dev_id, "role_key": "cloud_architect"},
+        headers=owner.h(),
+    )
+    assert r.status_code == 201, r.text
+    after = (await client.get("/api/v1/access/effective", headers=dev.h())).json()
+    assert after["organization"] == before["organization"]
+    assert list(after["scopes"]) == [ws["id"]] and "project:create" in after["scopes"][ws["id"]]
+    # The answer agrees with what the API enforces.
+    body = {"workspace_id": ws["id"], "name": "Svc", "slug": "svc"}
+    assert (await client.post("/api/v1/projects", json=body, headers=dev.h())).status_code == 201
+
+    # Only the caller's own assignments are listed, and other organizations stay closed.
+    assert (await client.get("/api/v1/access/effective", headers=owner.h())).json()["scopes"] == {}
+    assert (await client.get("/api/v1/access/effective", headers=outsider.h(org=owner.org))).status_code == 404
+    assert (await client.get("/api/v1/access/effective")).status_code == 401
+
+
+async def test_effective_access_for_an_api_key_is_its_role(client, make_user):
+    owner = await make_user()
+    await owner.create_org()
+    key = await client.post("/api/v1/api-keys", json={"name": "ci", "role_key": "read_only"}, headers=owner.h())
+    r = await client.get("/api/v1/access/effective", headers={"Authorization": f"Bearer {key.json()['key']}"})
+    assert r.status_code == 200, r.text
+    assert "org:read" in r.json()["organization"] and "apikeys:manage" not in r.json()["organization"]
+    assert r.json()["scopes"] == {}
