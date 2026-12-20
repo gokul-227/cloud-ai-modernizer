@@ -10,6 +10,8 @@ import { Suspense, useMemo, useState } from "react";
 import { StatTiles } from "@/components/StatTiles";
 import { cloudLabel, stageLabel } from "@/components/review/ReviewRow";
 import { useAccess } from "@/lib/access";
+import { ListFooter } from "@/components/ListFooter";
+import { useSteps } from "@/lib/lists";
 import { Architecture } from "@/components/review/Architecture";
 import { CloudOptions } from "@/components/review/CloudOptions";
 import { DataPipelines } from "@/components/review/DataPipelines";
@@ -250,6 +252,7 @@ function Report() {
     () => (findings.data ?? []).filter((f) => (area === "all" || f.area === area) && (status === "all" || f.status === status)),
     [findings.data, area, status],
   );
+  const groups = useSteps(useMemo(() => groupFindings(shown), [shown]), `${area} ${status}`);
 
   if (review.isLoading) return <Loading />;
   if (review.error || !review.data) return <ErrorNotice error={review.error ?? new Error("Review not found")} onRetry={() => review.refetch()} />;
@@ -464,7 +467,7 @@ function Report() {
             }
           >
             {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
-              <ul className="space-y-2">{groupFindings(shown).map(({ finding: f, children }) => (
+              <ul className="space-y-2">{groups.items?.map(({ finding: f, children }) => (
                 <FindingCard
                   key={f.id}
                   f={f}
@@ -476,6 +479,7 @@ function Report() {
                 />
               ))}</ul>
             )}
+            <ListFooter {...groups.footer} />
             <ErrorNotice error={integrations.error ?? tickets.error} onRetry={integrations.error ? () => integrations.refetch() : () => tickets.refetch()} />
           </Card></div>
         </div>

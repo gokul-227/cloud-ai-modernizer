@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, fmtDate, sentence } from "@/components/ui";
-import { api, uploadArchive, type Integration, type Page, type Review, type Source } from "@/lib/api";
+import { api, uploadArchive, type Integration, type Review, type Source } from "@/lib/api";
+import { ListFooter, PagesFooter } from "@/components/ListFooter";
+import { isActive, useProjectReviews, useSteps } from "@/lib/lists";
 
 const KIND_ICON = { requirements: FileText, archive: Upload, git: GitBranch, github: GitBranch };
 
@@ -22,16 +24,13 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
     queryFn: () => api<Source[]>(`/api/v1/projects/${projectId}/sources`),
     refetchInterval: (q) => (q.state.data?.some((s) => s.status === "pending") ? 2000 : false),
   });
-  const reviews = useQuery({
-    queryKey: ["reviews", projectId],
-    queryFn: () => api<Page<Review>>(`/api/v1/projects/${projectId}/reviews`),
-    refetchInterval: (q) => (q.state.data?.items.some((r) => r.status === "queued" || r.status === "running") ? 2000 : false),
-  });
+  const sourceRows = useSteps(sources.data);
+  const reviews = useProjectReviews(projectId);
   const { data: capabilities } = useQuery({
     queryKey: ["review-capabilities"],
     queryFn: () => api<{ trial_exhausted?: boolean; has_org_provider: boolean; platform_fallback: boolean; ai_providers: string[] }>("/api/v1/review-capabilities"),
   });
-  const lastAI = reviews.data?.items.find((r) => r.status === "completed" && r.coverage?.ai)?.coverage.ai;
+  const lastAI = reviews.items?.find((r) => r.status === "completed" && r.coverage?.ai)?.coverage.ai;
   const failed = lastAI?.used === false && lastAI.reason !== "no sources" && !lastAI.review_retry?.pending;
   const refresh = () => qc.invalidateQueries({ queryKey: ["sources", projectId] });
 
@@ -82,9 +81,9 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
   const [opts, setOpts] = useState({ product_stage: "early", target_cloud: "undecided" });
   const start = useMutation({
     mutationFn: () => api<Review>(`/api/v1/projects/${projectId}/reviews`, { body: opts }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["reviews", projectId] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["reviews"] }),
   });
-  const busy = reviews.data?.items.some((r) => r.status === "queued" || r.status === "running");
+  const busy = reviews.items?.some(isActive);
 
   return (
     <div className="grid items-start gap-3 xl:grid-cols-3">
@@ -178,8 +177,9 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
         {sources.isLoading ? <Loading /> : sources.error ? null : !sources.data?.length ? (
           <p className="text-sm text-slate-500">No sources yet.</p>
         ) : (
+          <>
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-            {sources.data.map((s) => {
+            {sourceRows.items?.map((s) => {
               const Icon = KIND_ICON[s.kind];
               return (
                 <li key={s.id} className="flex items-center gap-3 py-2 text-sm">
@@ -203,6 +203,8 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
               );
             })}
           </ul>
+          <ListFooter {...sourceRows.footer} />
+          </>
         )}
         <ErrorNotice error={sources.error ?? remove.error} />
       </Card>
@@ -233,11 +235,12 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
           </form>
         </Card>}
         <Card title="Reviews">
-          {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} /> : !reviews.data?.items.length ? (
+          {reviews.isLoading ? <Loading /> : reviews.error && !reviews.items ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !reviews.items?.length ? (
             <Empty title="No reviews yet" />
           ) : (
+            <>
             <ul className="space-y-2 text-sm">
-              {reviews.data.items.map((r) => (
+              {reviews.items.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                   <Link className="text-link hover:underline" href={`/app/reviews/detail/?id=${r.id}`}>
                     {fmtDate(r.created_at)}
@@ -249,6 +252,8 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
                 </li>
               ))}
             </ul>
+            <PagesFooter list={reviews} />
+            </>
           )}
         </Card>
       </div>

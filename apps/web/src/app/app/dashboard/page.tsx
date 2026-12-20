@@ -7,9 +7,9 @@ import { Activity, AlertTriangle, Check, ChevronRight, FileCode2, FileSearch, Fo
 import Link from "next/link";
 import { ReviewRow } from "@/components/review/ReviewRow";
 import { Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
-import { api, type AuditEvent, type Integration, type Member, type Page, type Project, type Review, type Workspace } from "@/lib/api";
+import { api, type AuditEvent, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
 import { auditKeys, auditTarget } from "@/lib/organization";
-import { highRisk, latestByProject } from "@/lib/reviewDetails";
+import { isActive, pageTotal, useRecentProjects, useReviewSummary, useWorkspaces } from "@/lib/lists";
 import { firstRunChecklist, trialMessage } from "@/lib/firstRun";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 import { useState } from "react";
@@ -44,7 +44,7 @@ const ACTIVITY: [RegExp, LucideIcon, string][] = [
   [/project|environment|workspace|organi/, Folder, "from-amber-500 to-orange-500"],
 ];
 
-const count = (p?: Page<unknown>) => (p ? `${p.items.length}${p.next_cursor ? "+" : ""}` : "…");
+const count = (p?: Page<unknown>) => (p ? String(pageTotal(p)) : "…");
 
 export default function Dashboard() {
   const { me, canInvite } = useInviteAccess();
@@ -55,15 +55,16 @@ export default function Dashboard() {
   // The API limits AI providers to these two roles, whatever permissions a custom role has.
   const canSetProvider = !membership || ["org_owner", "org_admin"].includes(membership.role_key);
   const nameOf = useMemberNames();
-  const ws = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200") });
-  const projects = useQuery({ queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200") });
+  const ws = useWorkspaces();
+  const projects = useRecentProjects();
   const members = useQuery({ queryKey: ["members"], queryFn: () => api<Member[]>("/api/v1/members") });
   const integrations = useQuery({ queryKey: ["integrations"], queryFn: () => api<Integration[]>("/api/v1/integrations"), retry: false });
   const reviews = useQuery({
-    queryKey: ["reviews", "all"],
-    queryFn: () => api<Page<Review>>("/api/v1/reviews"),
-    refetchInterval: (q) => (q.state.data?.items.some((r) => r.status === "queued" || r.status === "running") ? 5000 : false),
+    queryKey: ["reviews", "latest", "dashboard"],
+    queryFn: () => api<Page<Review>>("/api/v1/reviews?latest=true&limit=5"),
+    refetchInterval: (q) => (q.state.data?.items?.some(isActive) ? 5000 : false),
   });
+  const summary = useReviewSummary();
   const audit = useQuery({
     queryKey: auditKeys.recent,
     queryFn: () => api<{ items: AuditEvent[] }>("/api/v1/audit-events?limit=8"),
@@ -78,13 +79,12 @@ export default function Dashboard() {
 
   // Review and source events record the project id, not a name.
   const activityTarget = (e: AuditEvent) => auditTarget(e) ?? projects.data?.items.find((p) => p.id === e.resource_id || p.id === e.details?.project_id)?.name;
-  const projectName = (id: string) => projects.data?.items.find((p) => p.id === id)?.name ?? "Project";
-  const latest = latestByProject(reviews.data?.items ?? []);
-  const risky = latest.reduce((sum, r) => sum + highRisk(r), 0);
+  const latest = reviews.data?.items ?? [];
+  const figure = (value: (s: ReviewSummary) => number) => (summary.data ? String(value(summary.data)) : summary.error ? "–" : "…");
   const connected = integrations.data?.filter((i) => i.status === "active") ?? [];
   const setup = firstRunChecklist({
     projects: projects.data?.items.length ?? 0,
-    reviews: reviews.data?.items.filter(review => review.status === "completed").length ?? 0,
+    reviews: summary.data?.completed ?? 0,
     members: members.data?.length ?? 0,
     hasProvider: capabilities.data?.has_org_provider ?? false,
   }).filter(item => ({ teammate: canInvite, provider: canSetProvider, code: canReview, review: canReview })[item.id] ?? true);
@@ -106,8 +106,8 @@ export default function Dashboard() {
         <div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat icon={Folder} tile="from-amber-500 to-orange-500" label="Projects" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
-            <Stat icon={FileSearch} tile="from-violet-500 to-indigo-500" label="Reviews" value={reviews.error ? "–" : count(reviews.data)} href="/app/reviews/" />
-            <Stat icon={AlertTriangle} tile="from-rose-500 to-red-500" label="High risks in latest reviews" value={reviews.error ? "–" : reviews.data ? String(risky) : "…"} href="/app/reviews/" />
+            <Stat icon={FileSearch} tile="from-violet-500 to-indigo-500" label="Reviews" value={figure((s) => s.total)} href="/app/reviews/" />
+            <Stat icon={AlertTriangle} tile="from-rose-500 to-red-500" label="High risks in latest reviews" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
             <Stat icon={Users} tile="from-emerald-500 to-teal-500" label="Members" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
           </div>
           <Card title="Latest reviews" actions={<Link className="font-semibold text-link" href="/app/reviews/">View all</Link>}>
@@ -116,7 +116,7 @@ export default function Dashboard() {
                 <IllustratedEmpty title="Review your first product" tone="purple" scene="reviews"><p>{canReview ? "Create a project, add requirements or code, and get a report on risks, architecture, cloud and cost." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link href="/app/get-started/" className="action soft mt-3">Get started</Link>}</IllustratedEmpty>
               </div>
             ) : (
-              <ul className="-mx-2">{latest.slice(0, 5).map((r) => <ReviewRow key={r.id} review={r} name={projectName(r.project_id)} />)}</ul>
+              <ul className="-mx-2">{latest.map((r) => <ReviewRow key={r.id} review={r} name={r.project_name ?? "Project"} />)}</ul>
             )}
           </Card>
           {canAudit && <Card title="Recent activity" actions={<Link className="font-semibold text-link" href="/app/audit/">Audit log</Link>}>
@@ -159,12 +159,12 @@ export default function Dashboard() {
             ) : (
               <ul className="space-y-2">
                 {ws.data.items.slice(0, 6).map((w) => {
-                  const total = projects.data?.items.filter((p) => p.workspace_id === w.id).length;
+                  const total = w.project_count;
                   return (
                     <li key={w.id} className="flex items-center gap-3">
                       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 font-bold text-white" aria-hidden>{w.name.slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1 truncate font-semibold">{w.name}</span>
-                      {total != null && !projects.data?.next_cursor && <span className="shrink-0 text-xs text-slate-500">{total} {total === 1 ? "project" : "projects"}</span>}
+                      {total != null && <span className="shrink-0 text-xs text-slate-500">{total} {total === 1 ? "project" : "projects"}</span>}
                     </li>
                   );
                 })}

@@ -1,40 +1,32 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { Activity, FileSearch, Gauge, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ReviewRow } from "@/components/review/ReviewRow";
 import { Button, Card, ErrorNotice, Input, Loading, PageHeader } from "@/components/ui";
-import { AREAS, AREA_LABEL, api, type Page, type Project, type Review } from "@/lib/api";
+import { PagesFooter } from "@/components/ListFooter";
+import { AREAS, AREA_LABEL, type Review, type ReviewSummary } from "@/lib/api";
+import { isActive, useDebounced, usePages, useReviewSummary } from "@/lib/lists";
 import { StatTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
-import { SEVERITY_ORDER, highRisk, latestByProject } from "@/lib/reviewDetails";
+import { SEVERITY_ORDER } from "@/lib/reviewDetails";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
-const FILTERS = [
-  ["all", "All"], ["active", "In progress"], ["completed", "Completed"], ["failed", "Failed"],
-] as const;
-const active = (r: Review) => r.status === "queued" || r.status === "running";
+const FILTERS: [string, string, keyof ReviewSummary][] = [
+  ["", "All", "total"], ["active", "In progress", "in_progress"], ["completed", "Completed", "completed"], ["failed", "Failed", "failed"],
+];
 
 export default function Reviews() {
-  const reviews = useQuery({
-    queryKey: ["reviews", "all"],
-    queryFn: () => api<Page<Review>>("/api/v1/reviews"),
-    refetchInterval: (q) => (q.state.data?.items.some(active) ? 5000 : false),
-  });
-  const projects = useQuery({ queryKey: ["projects", "all"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200") });
-  const [filter, setFilter] = useState<(typeof FILTERS)[number][0]>("all");
-  const [term, setTerm] = useState("");
-  const name = (id: string) => projects.data?.items.find((p) => p.id === id)?.name ?? "Project";
-  const items = reviews.data?.items ?? [];
-  const inFilter = (r: Review, key: string) => key === "all" || (key === "active" ? active(r) : r.status === key);
-  const shown = items.filter((r) => inFilter(r, filter) && name(r.project_id).toLowerCase().includes(term.trim().toLowerCase()));
-  const latest = latestByProject(items).filter((r) => r.status === "completed");
-  const scored = latest.filter((r) => r.overall_score != null);
-  const figure = (value: string | number) => (reviews.data ? value : reviews.error ? "–" : "…");
+  const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const term = useDebounced(search.trim());
+  const query = new URLSearchParams({ limit: "50", ...(filter && { status: filter }), ...(term && { q: term }) });
+  const reviews = usePages<Review>(["reviews", "list", query.toString()], `/api/v1/reviews?${query}`, { poll: isActive });
+  const summary = useReviewSummary();
+  const figure = (value: (s: ReviewSummary) => string | number) => (summary.data ? value(summary.data) : summary.error ? "–" : "…");
   const canReview = useAccess().canAnywhere("repository:analyze");
-  const totals = SEVERITY_ORDER.map((severity) => ({ severity, count: latest.reduce((sum, r) => sum + (r.finding_counts?.[severity] ?? 0), 0) }));
+  const totals = SEVERITY_ORDER.map((severity) => ({ severity, count: summary.data?.findings?.[severity] ?? 0 }));
   const peak = Math.max(1, ...totals.map((t) => t.count));
 
   return (
@@ -46,41 +38,42 @@ export default function Reviews() {
         <CloudIllustration tone="orange" scene="reviews" />
       </section>
       <StatTiles items={[
-        { icon: FileSearch, tone: "purple", label: "Reviews", value: figure(`${items.length}${reviews.data?.next_cursor ? "+" : ""}`) },
-        { icon: Gauge, tone: "green", label: "Average latest score", value: figure(scored.length ? Math.round(scored.reduce((sum, r) => sum + r.overall_score!, 0) / scored.length) : "–") },
-        { icon: TriangleAlert, tone: "red", label: "High risks in latest reviews", value: figure(latest.reduce((sum, r) => sum + highRisk(r), 0)) },
-        { icon: Activity, tone: "blue", label: "In progress", value: figure(items.filter(active).length) },
+        { icon: FileSearch, tone: "purple", label: "Reviews", value: figure((s) => s.total) },
+        { icon: Gauge, tone: "green", label: "Average latest score", value: figure((s) => (s.average_score == null ? "–" : Math.round(s.average_score))) },
+        { icon: TriangleAlert, tone: "red", label: "High risks in latest reviews", value: figure((s) => s.findings.critical + s.findings.high) },
+        { icon: Activity, tone: "blue", label: "In progress", value: figure((s) => s.in_progress) },
       ]} />
       <div className="page-grid">
         <div><section className="panel p-4" aria-label="Review list">
           <div className="mb-3 space-y-2">
-            <Input type="search" aria-label="Search by project name" placeholder="Search by project name" value={term} onChange={(e) => setTerm(e.target.value)} />
+            <Input type="search" aria-label="Search by project name" placeholder="Search by project name" value={search} onChange={(e) => setSearch(e.target.value)} />
             <div className="flex flex-wrap gap-1">
-              {FILTERS.map(([key, label]) => (
+              {FILTERS.map(([key, label, total]) => (
                 <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className="action bg-slate-100 aria-pressed:soft dark:bg-slate-800">
-                  {label}{reviews.data && <span className="text-xs font-normal">{items.filter((r) => inFilter(r, key)).length}</span>}
+                  {label}{summary.data && <span className="text-xs font-normal">{String(summary.data[total])}</span>}
                 </button>
               ))}
             </div>
           </div>
-          {reviews.isLoading ? <Loading label="Loading reviews" /> : reviews.error ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !items.length ? (
+          {reviews.isLoading ? <Loading label="Loading reviews" /> : reviews.error && !reviews.items ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !reviews.items?.length && !filter && !term ? (
             <IllustratedEmpty title="No reviews yet" tone="orange" scene="reviews"><p>{canReview ? "Tell us about your product or add its code. You get a score, findings with evidence, and cloud options." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link className="action soft mt-3" href="/app/get-started/">Start your first review</Link>}</IllustratedEmpty>
-          ) : !shown.length ? (
+          ) : !reviews.items?.length ? (
             <div className="py-8 text-center">
               <p className="mb-3 font-semibold">No reviews match</p>
-              <Button variant="secondary" onClick={() => { setFilter("all"); setTerm(""); }}>Clear filters</Button>
+              <Button variant="secondary" onClick={() => { setFilter(""); setSearch(""); }}>Clear filters</Button>
             </div>
           ) : (
-            <ul className="-mx-2">{shown.map((r) => <ReviewRow key={r.id} review={r} name={name(r.project_id)} />)}</ul>
+            <>
+              <ul className="-mx-2">{reviews.items.map((r) => <ReviewRow key={r.id} review={r} name={r.project_name ?? "Project"} />)}</ul>
+              <PagesFooter list={reviews} />
+            </>
           )}
-          {reviews.data?.next_cursor && <p className="mt-3 text-xs text-slate-500">Showing the newest {items.length} reviews. Open a project to see its older ones.</p>}
-          {projects.error && <div className="mt-3"><ErrorNotice error={projects.error} onRetry={() => projects.refetch()} /></div>}
         </section></div>
         <div>
           <Card title="Findings to act on">
-            {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !latest.length ? <div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><p className="font-medium">No completed reviews yet</p><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Finding totals appear after a review finishes.</p>{canReview && <Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/app/get-started/">Start a review</Link>}</div> : (
+            {summary.isLoading ? <Loading /> : summary.error && !summary.data ? <ErrorNotice error={summary.error} onRetry={() => summary.refetch()} /> : !summary.data?.projects_reviewed ? <div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><p className="font-medium">No completed reviews yet</p><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Finding totals appear after a review finishes.</p>{canReview && <Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/app/get-started/">Start a review</Link>}</div> : (
               <>
-                <p className="mb-3 text-xs text-slate-500">From the latest review of each project.</p>
+                <p className="mb-3 text-xs text-slate-500">From the latest completed review of each project.</p>
                 <ul className="space-y-2">
                   {totals.map(({ severity, count }) => (
                     <li key={severity} className="flex items-center gap-2">

@@ -125,3 +125,26 @@ it("retires the one-time link and pending count at expiry without a refresh", as
   expect(screen.queryByText("Revoke")).toBeNull();
   client.clear();
 });
+
+it("shows long member lists in steps and counts invitations that are not loaded", async () => {
+  const me = account("developer");
+  const people = Array.from({ length: 70 }, (_, n) => ({ user_id: `u${n}`, email: `person${n}@example.org`, display_name: `Person ${n}`, role_key: "developer", joined_at: "2026-01-01T00:00:00Z" }));
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json(me);
+    if (url.endsWith("/roles")) return Response.json(roles);
+    if (url.endsWith("/members")) return Response.json(people);
+    if (url.includes("status=pending")) return Response.json({ items: [], next_cursor: null, total: 61 });
+    if (url.includes("status=accepted")) return Response.json({ items: [], next_cursor: null, total: 17 });
+    if (url.includes("/invitations")) return Response.json({ items: [], next_cursor: "more", total: 90 });
+    return Response.json([]);
+  });
+  render(<Providers><Members /></Providers>);
+  expect(await screen.findByText("Showing 50 of 70")).toBeTruthy();
+  expect(screen.getByText("70 members")).toBeTruthy();
+  expect(await screen.findByText("61 pending")).toBeTruthy();
+  expect(await screen.findByText("Accepted invitations (17)")).toBeTruthy();
+  expect(screen.queryByText("Person 69")).toBeNull();
+  fireEvent.change(screen.getByLabelText("Search members"), { target: { value: "person69@" } });
+  expect(await screen.findByText("Person 69")).toBeTruthy();
+});

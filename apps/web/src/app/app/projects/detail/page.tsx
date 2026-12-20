@@ -10,7 +10,9 @@ import { MigrationPlan } from "@/components/MigrationPlan";
 import { ProjectCloud } from "@/components/cloud/ProjectCloud";
 import { ProductReview } from "@/components/review/ProductReview";
 import { GitHubLinkCard } from "@/components/GitHubLinkCard";
-import { api, type Environment, type Page, type Project, type Review, type Workspace } from "@/lib/api";
+import { api, type Environment, type Project } from "@/lib/api";
+import { ListFooter } from "@/components/ListFooter";
+import { useProjectReviews, useSteps, useWorkspaces } from "@/lib/lists";
 import { useAccess } from "@/lib/access";
 import { highRisk } from "@/lib/reviewDetails";
 import { StatTiles } from "@/components/StatTiles";
@@ -26,8 +28,9 @@ function Detail() {
     queryFn: () => api<Environment[]>(`/api/v1/projects/${id}/environments`),
     enabled: !!id,
   });
-  const reviews = useQuery({ queryKey: ["reviews", id], queryFn: () => api<Page<Review>>(`/api/v1/projects/${id}/reviews`), enabled: !!id });
-  const workspaces = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200") });
+  const envRows = useSteps(envs.data);
+  const reviews = useProjectReviews(id);
+  const workspaces = useWorkspaces();
   const access = useAccess();
   const [env, setEnv] = useState({ key: "", name: "", tier: "non_production" });
   const addEnv = useMutation({
@@ -43,14 +46,14 @@ function Detail() {
   });
   const archive = useMutation({
     mutationFn: () => api(`/api/v1/projects/${id}`, { method: "PATCH", body: { archived: !project.data?.archived_at } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["project", id] }),
+    onSuccess: () => ["project", "projects", "workspaces"].forEach((key) => qc.invalidateQueries({ queryKey: [key] })),
   });
 
   if (project.isLoading) return <Loading />;
   if (project.error || !project.data) return <ErrorNotice error={project.error ?? new Error("Project not found")} onRetry={() => project.refetch()} />;
   const p = project.data;
   const can = (permission: string) => access.can(permission, p.workspace_id, p.id);
-  const latest = reviews.data?.items.find((r) => r.status === "completed");
+  const latest = reviews.items?.find((r) => r.status === "completed");
   const workspace = workspaces.data?.items.find((w) => w.id === p.workspace_id)?.name;
   const figure = (value: string | number | undefined, query: { data?: unknown; error: unknown }) => (query.data ? value ?? "–" : query.error ? "–" : "…");
 
@@ -69,7 +72,7 @@ function Detail() {
       <StatTiles items={[
         { icon: Gauge, tone: "green", label: "Latest score", value: figure(latest?.overall_score == null ? "–" : `${Math.round(latest.overall_score)} / 100`, reviews) },
         { icon: TriangleAlert, tone: "red", label: "High risks", value: figure(latest ? highRisk(latest) : "–", reviews) },
-        { icon: FileSearch, tone: "purple", label: "Reviews", value: figure(`${reviews.data?.items.length}${reviews.data?.next_cursor ? "+" : ""}`, reviews) },
+        { icon: FileSearch, tone: "purple", label: "Reviews", value: figure(reviews.total, reviews) },
         { icon: Layers3, tone: "blue", label: "Environments", value: figure(envs.data?.length, envs) },
       ]} />
       <ErrorNotice error={archive.error} />
@@ -87,7 +90,7 @@ function Detail() {
             <Loading />
           ) : envs.error ? <ErrorNotice error={envs.error} onRetry={() => envs.refetch()} /> : !envs.data?.length ? <IllustratedEmpty title="No environments yet" tone="purple"><p>Add development, staging or production environments to describe where this project runs.</p></IllustratedEmpty> : (
             <Table responsive head={["Key", "Name", "Tier", "Created", ""]}>
-              {envs.data?.map((e) => (
+              {envRows.items?.map((e) => (
                 <tr key={e.id}>
                   <Td label="Key" className="font-mono text-xs">{e.key}</Td>
                   <Td label="Name">{e.name}</Td>
@@ -104,6 +107,7 @@ function Detail() {
               ))}
             </Table>
           )}
+          <ListFooter {...envRows.footer} />
           <ErrorNotice error={removeEnv.error} />
         </Card>
         {can("environment:manage") && <Card title="Add environment">

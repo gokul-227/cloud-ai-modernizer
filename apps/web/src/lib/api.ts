@@ -123,7 +123,8 @@ export type Me = {
   display_name: string;
   memberships: { organization: Org; role_key: string; role_name: string }[];
 };
-export type Page<T> = { items: T[]; next_cursor: string | null };
+/** `total` counts the matches on every page. */
+export type Page<T> = { items: T[]; next_cursor: string | null; total?: number | null };
 export type Workspace = {
   id: string;
   name: string;
@@ -131,8 +132,10 @@ export type Workspace = {
   description: string | null;
   created_at: string;
   archived_at: string | null;
+  /** Active projects, on workspace lists only. */
+  project_count?: number | null;
 };
-export type Project = Workspace & { workspace_id: string; settings?: Record<string, unknown> };
+export type Project = Omit<Workspace, "project_count"> & { workspace_id: string; settings?: Record<string, unknown> };
 export type Environment = { id: string; project_id: string; key: string; name: string; tier: string; created_at: string };
 export type Member = { user_id: string; email: string; display_name: string; role_key: string; joined_at: string };
 export type Role = { key: string; name: string; builtin: boolean; permissions: string[] };
@@ -254,6 +257,17 @@ export type Review = {
   started_at: string | null;
   finished_at: string | null;
   finding_counts: FindingCounts;
+  project_name?: string | null;
+};
+/** Figures over all reviews. Scores and findings come from each project's latest completed review. */
+export type ReviewSummary = {
+  total: number;
+  in_progress: number;
+  completed: number;
+  failed: number;
+  projects_reviewed: number;
+  average_score: number | null;
+  findings: Record<Finding["severity"], number>;
 };
 /** Severity counts exclude dependency roll-up children and unverified AI claims, which are counted apart. */
 export type FindingCounts = Partial<Record<"critical" | "high" | "medium" | "low" | "info", number>> & {

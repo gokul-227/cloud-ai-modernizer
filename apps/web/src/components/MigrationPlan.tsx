@@ -3,7 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Columns3, FileCode, List, Route } from "lucide-react";
 import { useState } from "react";
-import { api, type Page, type Review } from "@/lib/api";
+import { api } from "@/lib/api";
+import { useProjectReviews } from "@/lib/lists";
 import { providerName } from "@/lib/providers";
 import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td, sentence } from "./ui";
 
@@ -109,8 +110,8 @@ export function MigrationPlan({projectId}:{projectId:string}) {
   const [cloud,setCloud]=useState("");
   const [tab,setTab]=useState<string>("Waves");
   const result=useQuery({queryKey:[root,version],queryFn:()=>api<Result>(root+(version?"?version="+version:""))});
-  const reviews=useQuery({queryKey:["reviews",projectId],queryFn:()=>api<Page<Review>>("/api/v1/projects/"+projectId+"/reviews")});
-  const reviewed=reviews.data?.items?.some(r=>r.status==="completed");
+  const reviews=useProjectReviews(projectId);
+  const reviewed=reviews.items?.some(r=>r?.status==="completed");
   const data=result.data;
   const plan=data?.plan;
   const write=useMutation({

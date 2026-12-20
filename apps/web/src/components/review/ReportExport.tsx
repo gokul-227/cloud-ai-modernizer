@@ -14,6 +14,8 @@ import {
   type ReviewShare,
   type ReviewShareCreated,
 } from "@/lib/reportExport";
+import { ListFooter } from "@/components/ListFooter";
+import { useSteps } from "@/lib/lists";
 
 /** Export the review report (Markdown / HTML / JSON) and manage read-only share links. */
 export function ReportExport({ reviewId, canShare = true }: { reviewId: string; canShare?: boolean }) {
@@ -26,6 +28,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
     queryKey: ["review-shares", reviewId],
     queryFn: () => api<ReviewShare[]>(`/api/v1/reviews/${reviewId}/shares`),
   });
+  const links = useSteps(shares.data);
   const create = useMutation({
     mutationFn: () => api<ReviewShareCreated>(`/api/v1/reviews/${reviewId}/share`, { body: { expires_in_days: days } }),
     onSuccess: (s) => {
@@ -89,7 +92,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
         {shares.data?.length === 0 && <p>No shared links yet</p>}
         {shares.data && shares.data.length > 0 && (
           <ul className="space-y-1" aria-label="Share links">
-            {shares.data.map((s) => {
+            {links.items?.map((s) => {
               const state = shareState(s);
               return (
                 <li key={s.id} className="flex flex-wrap items-center gap-2 text-xs">
@@ -108,6 +111,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
             })}
           </ul>
         )}
+        <ListFooter {...links.footer} />
         {revoke.isSuccess && <p role="status">Share link revoked.</p>}
         <ErrorNotice error={revoke.error} />
       </div>

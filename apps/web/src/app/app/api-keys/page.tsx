@@ -13,6 +13,8 @@ import { NoAccess } from "@/components/NoAccess";
 import { PermissionList } from "@/components/PermissionList";
 import { StatTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
+import { ListFooter } from "@/components/ListFooter";
+import { useSteps } from "@/lib/lists";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 export default function ApiKeys() {
@@ -45,6 +47,7 @@ export default function ApiKeys() {
   const live = keys.data?.filter((k) => state(k) === "active") ?? [];
   const visible = keys.data?.filter(item =>
     [item.name,item.prefix,item.role_key,roleName(item.role_key)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
+  const rows = useSteps(visible, search);
   const figure = (value: number) => keys.error ? "–" : keys.data ? value : "…";
 
   if (!allowed) return (
@@ -127,7 +130,7 @@ export default function ApiKeys() {
           ) : keys.data?.length ? (
             !visible?.length ? <IllustratedEmpty title="No keys match this search" tone="purple" scene="keys"><p>Try a key name, prefix or role.</p><Button variant="secondary" className="mt-3" onClick={() => setSearch("")}>Clear search</Button></IllustratedEmpty> :
             <Table responsive head={["Name", "Prefix", "Role", "Last used", "Expires", "Status", ""]}>
-              {visible?.map((k) => (
+              {rows.items?.map((k) => (
                 <tr key={k.id}>
                   <Td label="Name" className="font-medium">{k.name}</Td>
                   <Td label="Prefix" className="font-mono text-xs">{k.prefix}…</Td>
@@ -148,6 +151,7 @@ export default function ApiKeys() {
           ) : (
             <IllustratedEmpty title="No API keys yet" tone="blue" scene="keys"><p>Create a scoped key above to let automation access this organization.</p></IllustratedEmpty>
           )}
+          <ListFooter {...rows.footer} />
           <ErrorNotice error={revoke.error} />
         </Card>
           <Card title="Use a key">

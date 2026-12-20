@@ -78,3 +78,20 @@ it("explains a suspended organization once, in place of the page", async () => {
   expect(screen.queryByText("Private workspace")).toBeNull();
   expect(screen.getByText("Contact support").getAttribute("href")).toContain("mailto:");
 });
+
+it("searches every project on the server", async () => {
+  session.setOrg("team");
+  session.setToken(crypto.randomUUID());
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.includes("/projects")) return Response.json({ items: [{ id: "p", name: "Ledger" }], next_cursor: "n", total: 9 });
+    if (url.includes("/access/effective")) return Response.json({ organization: [], workspaces: {}, projects: {} });
+    return Response.json({ display_name: "Tester", email: "tester@example.org", memberships: [{ organization: { id: "team", name: "Team" }, role_name: "Member" }] });
+  });
+  render(<QueryClientProvider client={new QueryClient()}><AppLayout>Private workspace</AppLayout></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Search pages and projects" }));
+  fireEvent.change(screen.getByLabelText("Page or project name"), { target: { value: "ledger" } });
+  expect((await screen.findByRole("link", { name: "Ledger" })).getAttribute("href")).toContain("id=p");
+  expect(screen.getByText(/1 of 9 matching projects/)).toBeTruthy();
+  expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/projects")).map(([url]) => String(url)).every(url => url.includes("q=ledger"))).toBe(true);
+});

@@ -9,6 +9,8 @@ import { Badge, Button, Card, ErrorNotice, Loading, PageHeader, Table, Td, fmtDa
 import { CloudConnect } from "@/components/cloud/CloudConnect";
 import { api, isTracker, needsReconnect, skippedSites, type Connector, type Integration, type Tracker } from "@/lib/api";
 import { useAccess } from "@/lib/access";
+import { ListFooter } from "@/components/ListFooter";
+import { useSteps } from "@/lib/lists";
 import { integrationStatus, providerName } from "@/lib/providers";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { CLOUD_PROVIDERS, type CloudProvider } from "@/lib/cloud";
@@ -62,6 +64,7 @@ export default function IntegrationsHub() {
   const canManage = useAccess().can("integration:manage");
   const catalogue = useQuery({ queryKey: ["catalogue"], queryFn: () => api<Connector[]>("/api/v1/integrations/catalogue") });
   const installed = useQuery({ queryKey: ["integrations"], queryFn: () => api<Integration[]>("/api/v1/integrations") });
+  const rows = useSteps(installed.data);
   const connectGithub = useMutation({
     mutationFn: () => api<{ url: string }>("/api/v1/integrations/github/install"),
     onSuccess: (d) => {
@@ -109,7 +112,7 @@ export default function IntegrationsHub() {
             <IllustratedEmpty title="No services connected yet" tone="blue" scene="integrations"><p>Connect a provider to link code, tickets or cloud accounts. You can also <Link className="font-semibold text-link hover:underline" href="/app/projects/">add uploads and public repositories to a project</Link> without connecting a service.</p></IllustratedEmpty>
           ) : (
             <Table responsive head={["Connector", "Account", "Status", "Connected", ""]}>
-              {installed.data.map((i) => (
+              {rows.items?.map((i) => (
                 <tr key={i.id}>
                   <Td label="Connector"><span className="flex items-center gap-2.5 font-semibold"><ConnectorIcon name={i.provider} small />{providerName(i.provider)}</span></Td>
                   <Td label="Account">{i.display_name}</Td>
@@ -135,6 +138,7 @@ export default function IntegrationsHub() {
               ))}
             </Table>
           )}
+          <ListFooter {...rows.footer} />
           <ErrorNotice error={disconnect.error} />
         </Card>
 

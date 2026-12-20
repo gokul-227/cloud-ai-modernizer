@@ -20,10 +20,11 @@ const plan = {version:1, revision:1, cloud:"aws", status:"draft", cost:"similar"
   {id:"db",name:"Inventory",kind:"database",target:"RDS",strategy:"replatform",wave:1,cycle:[],
     notes:"",risk:"Data loss",effort:"M",check:"Restore a backup",evidence:"compose.yaml:3"},
 ]};
+const noReviews = { items: [], next_cursor: null, total: 0 };
 const result = {versions:[1],plan,can_edit:false,can_approve:false};
 
 it("shows waves, a component table and starter files to viewers",async()=>{
-  vi.mocked(api).mockImplementation(async path=>path.endsWith("terraform")?
+  vi.mocked(api).mockImplementation(async path=>path.includes("/reviews")?noReviews:path.endsWith("terraform")?
     {"README.md":"Read me","network.tf":"Network example"}:result);
   openProject();
   expect(await screen.findByText("Wave 1")).toBeTruthy();
@@ -39,7 +40,7 @@ it("shows waves, a component table and starter files to viewers",async()=>{
 });
 
 it("sends the revision with changes",async()=>{
-  vi.mocked(api).mockImplementation(async (_,opts)=>opts?.method==="PATCH"?plan:{...result,can_edit:true});
+  vi.mocked(api).mockImplementation(async (path,opts)=>path.includes("/reviews")?noReviews:opts?.method==="PATCH"?plan:{...result,can_edit:true});
   openProject();
   fireEvent.click(await screen.findByText("Edit component"));
   fireEvent.change(screen.getByLabelText("Wave"),{target:{value:"2"}});
@@ -50,7 +51,7 @@ it("sends the revision with changes",async()=>{
 });
 
 it("requires a target before generating a first draft",async()=>{
-  vi.mocked(api).mockResolvedValue({...result,plan:null,versions:[],can_edit:true});
+  vi.mocked(api).mockImplementation(async path=>path.includes("/reviews")?noReviews:{...result,plan:null,versions:[],can_edit:true});
   openProject();
   expect(await screen.findByText("Run a review first")).toBeTruthy();
   const button=screen.getByText("Create plan") as HTMLButtonElement;

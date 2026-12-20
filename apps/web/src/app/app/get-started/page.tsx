@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { CloudIllustration } from "@/components/CloudIllustration";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
-import { api, session, uploadArchive, type Integration, type Page, type Project, type Review, type Source, type Workspace } from "@/lib/api";
+import { api, session, uploadArchive, type Integration, type Project, type Review, type Source, type Workspace } from "@/lib/api";
+import { allPages, useWorkspaces } from "@/lib/lists";
 import {
   CLOUDS,
   SOURCE_KINDS,
@@ -53,8 +54,8 @@ export default function GetStarted() {
   const router = useRouter();
   const qc = useQueryClient();
   const [expectedOrg] = useState(session.org);
-  const workspaces = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200", { expectedOrg }) });
-  const projects = useQuery({ queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200", { expectedOrg }) });
+  const workspaces = useWorkspaces(expectedOrg);
+  const projects = useQuery({ queryKey: ["projects", "choices"], queryFn: () => allPages<Project>("/api/v1/projects?limit=200", expectedOrg) });
   const access = useAccess();
   const githubs = useQuery({
     queryKey: ["integrations"],

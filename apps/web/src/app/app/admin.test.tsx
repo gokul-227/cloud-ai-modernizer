@@ -36,7 +36,7 @@ it("renders roles from the permission catalogue and empty membership lists", () 
 
 it("shows failed review and share queries without reporting an empty result", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
-  for (const queryKey of [["reviews", "all"], ["review-shares", "test"]]) {
+  for (const queryKey of [["reviews", "list", "limit=50", "pages"], ["reviews", "summary"], ["review-shares", "test"]]) {
     await client.prefetchQuery({ queryKey, retry: false, queryFn: async () => {
       throw new ApiError(403, "forbidden", "Access denied");
     } });

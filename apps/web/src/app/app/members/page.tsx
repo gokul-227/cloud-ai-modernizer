@@ -13,6 +13,8 @@ import { PermissionList } from "@/components/PermissionList";
 import { StatTiles } from "@/components/StatTiles";
 import { Avatar } from "@/components/Avatar";
 import { useAccess } from "@/lib/access";
+import { ListFooter } from "@/components/ListFooter";
+import { useSteps } from "@/lib/lists";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
 function subscribeOrganization(notify: () => void) {
@@ -38,6 +40,13 @@ function watchExpiry(deadline: number, notify: () => void) {
   };
 }
 
+function useInvitationTotal(status: "pending" | "accepted", expectedOrg: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ["invitations", "total", status, expectedOrg], enabled, retry: false,
+    queryFn: () => api<Page<Invitation>>(`/api/v1/invitations?limit=1&status=${status}`, { expectedOrg }).then(page => page.total ?? null),
+  }).data;
+}
+
 export default function Members() {
   const qc = useQueryClient();
   const { me, roles, canInvite, grantable } = useInviteAccess();
@@ -60,6 +69,10 @@ export default function Members() {
   const history = invites.data?.pages.flatMap(page => page.items) ?? [];
   const pending = history.filter(pendingInvitation);
   const accepted = history.filter(item => item.accepted_at);
+  // While older pages are not loaded, the number of invitations comes from the API.
+  const pendingTotal = useInvitationTotal("pending", organizationId, !changedOrg && invites.hasNextPage);
+  const acceptedTotal = useInvitationTotal("accepted", organizationId, !changedOrg && invites.hasNextPage);
+  const figure = (loaded: number, total?: number | null) => !invites.hasNextPage ? String(loaded) : total == null ? `${loaded}+` : String(total);
   const [copyStatus, setCopyStatus] = useState("");
   const [invite, setInvite] = useState({ email: "", role_key: "developer" });
   const [inviteSubmitted, setInviteSubmitted] = useState(false);
@@ -103,11 +116,13 @@ export default function Members() {
   );
   const [, updateExpiry] = useReducer((tick: number) => tick + 1, 0);
   useEffect(() => watchExpiry(nextExpiry, updateExpiry), [nextExpiry]);
-  const pendingCount = invites.data ? pending.length + (invites.hasNextPage ? "+ pending" : " pending") : invites.error ? "Invitations unavailable" : "Invitations loading";
+  const pendingCount = invites.data ? figure(pending.length, pendingTotal) + " pending" : invites.error ? "Invitations unavailable" : "Invitations loading";
 
   const [search, setSearch] = useState("");
   const visible = members.data?.filter(item =>
     [item.display_name,item.email,roleName(item.role_key)].some(value => value.toLowerCase().includes(search.trim().toLowerCase())));
+  const rows = useSteps(visible, search);
+  const roleRows = useSteps(roles.data);
 
   if (changedOrg) return (
     <section className="panel space-y-3 p-4">
@@ -122,7 +137,7 @@ export default function Members() {
       <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Access overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Organization access</p><h2 className="mt-1 text-xl font-bold">Manage people and permissions</h2><p className="mt-1 max-w-2xl text-sm text-violet-50">Invite teammates with the least access they need. Role changes and membership removals are scoped to this organization.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : "Members loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{pendingCount}</span></div></div><CloudIllustration tone="purple" scene="members"/></section>
       <StatTiles items={[
         { icon: UserRound, tone: "blue", label: "Organization members", value: members.data ? members.data.length : members.error ? "–" : "…" },
-        { icon: Mail, tone: "amber", label: "Pending invitations", value: invites.data ? `${pending.length}${invites.hasNextPage ? "+" : ""}` : invites.error ? "–" : "…" },
+        { icon: Mail, tone: "amber", label: "Pending invitations", value: invites.data ? figure(pending.length, pendingTotal) : invites.error ? "–" : "…" },
         { icon: ShieldCheck, tone: "purple", label: "Available roles", value: roles.data ? roles.data.length : roles.error ? "–" : "…" },
       ]} />
       <div className="space-y-3">
@@ -191,7 +206,7 @@ export default function Members() {
           ) : members.error ? <ErrorNotice error={members.error} onRetry={() => members.refetch()} /> : !members.data?.length ? <IllustratedEmpty title="No members listed" tone="purple"><p>Invite teammates to collaborate on projects and reviews.</p></IllustratedEmpty> : (
             !visible?.length ? <Empty title="No matches"><Button variant="secondary" onClick={() => setSearch("")}>Clear search</Button></Empty> :
             <Table responsive head={["Member", "Role", "Joined", ""]}>
-              {visible?.map((m) => (
+              {rows.items?.map((m) => (
                 <tr key={m.user_id}>
                   <Td label="Member">
                     <span className="flex items-center gap-3">
@@ -225,6 +240,7 @@ export default function Members() {
               ))}
             </Table>
           )}
+          <ListFooter {...rows.footer} />
           <ErrorNotice error={changeRole.error ?? remove.error} />
           {changeRole.isSuccess && <SuccessNotice>Member role updated.</SuccessNotice>}
           {remove.isSuccess && <SuccessNotice>Member removed from the organization.</SuccessNotice>}
@@ -250,13 +266,14 @@ export default function Members() {
           <ErrorNotice error={revoke.error} />
           {revoke.isSuccess && <SuccessNotice>Invitation revoked.</SuccessNotice>}
           {invites.data && <div className="mt-4 border-t border-slate-300 pt-3">
-            <h3 className="font-semibold">Accepted invitations ({accepted.length}{invites.hasNextPage && "+"})</h3>
+            <h3 className="font-semibold">Accepted invitations ({figure(accepted.length, acceptedTotal)})</h3>
             <ul className="space-y-2 text-sm">{accepted.map(item => (
               <li key={item.id} className="flex flex-wrap justify-between gap-2">
                 <span className="break-all">{item.email}</span>
                 <time dateTime={item.accepted_at!}>{fmtDate(item.accepted_at!)}</time>
               </li>
             ))}</ul>
+            {invites.hasNextPage && <p role="status" className="my-2 text-xs text-slate-500">Showing the newest {history.length}{invites.data.pages.at(-1)?.total != null && ` of ${invites.data.pages.at(-1)!.total}`} invitations, including expired and revoked ones.</p>}
             {invites.hasNextPage && <Button variant="secondary" loading={invites.isFetchingNextPage} onClick={() => invites.fetchNextPage()}>Load older invitations</Button>}
           </div>}
         </Card>
@@ -265,7 +282,7 @@ export default function Members() {
         <Card title="Roles">
           {roles.isLoading ? <Loading /> : roles.error ? <ErrorNotice error={roles.error} onRetry={() => roles.refetch()} /> : !roles.data?.length ? <Empty title="No roles" /> : (
             <ul className="grid items-start gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
-              {roles.data.map((r) => (
+              {roleRows.items?.map((r) => (
                 <li key={r.key} className="border-b border-slate-100 dark:border-slate-800">
                   <details className="py-2">
                     <summary className="font-semibold">
@@ -281,6 +298,7 @@ export default function Members() {
               ))}
             </ul>
           )}
+          <ListFooter {...roleRows.footer} />
         </Card>
         {canCreateRoles && <RoleForm />}
       </div>
