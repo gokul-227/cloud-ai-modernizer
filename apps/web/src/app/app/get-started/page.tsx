@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch, Network, ShieldCheck, Upload } from "lucide-react";
+import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch, Lock, Network, ShieldCheck, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -26,6 +26,9 @@ import {
   type Step,
 } from "@/lib/firstRun";
 import { newIdempotencyKey } from "@/lib/hooks";
+import { useAccess } from "@/lib/access";
+import { NoAccess } from "@/components/NoAccess";
+import { InfoTiles } from "@/components/StatTiles";
 
 const STEP_HEADING: Record<Step, string> = {
   project: "What do you want to review?",
@@ -51,6 +54,8 @@ export default function GetStarted() {
   const qc = useQueryClient();
   const [expectedOrg] = useState(session.org);
   const workspaces = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200", { expectedOrg }) });
+  const projects = useQuery({ queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200", { expectedOrg }) });
+  const access = useAccess();
   const githubs = useQuery({
     queryKey: ["integrations"],
     queryFn: () => api<Integration[]>("/api/v1/integrations", { expectedOrg }),
@@ -60,7 +65,8 @@ export default function GetStarted() {
   const [step, setStep] = useState<Step>("project");
   const [wsChoice, setWorkspaceId] = useState<string | null>(null); // null = default to first workspace
   const [workspaceName, setWorkspaceName] = useState("");
-  const [projectName, setProjectName] = useState("");
+  const [newName, setProjectName] = useState("");
+  const [projectChoice, setProjectChoice] = useState<string | null>(null); // null = not chosen yet, "" = new project
   const [source, setSource] = useState<SourceDraft>(emptySource);
   const [file, setFile] = useState<File | null>(null);
   const [opts, setOpts] = useState<{ product_stage: string; target_cloud: string }>({ product_stage: "idea", target_cloud: "undecided" });
@@ -72,7 +78,17 @@ export default function GetStarted() {
   const created = useRef<{ workspace?: string; project?: string; source?: boolean }>({});
   const [done, setDone] = useState({ workspace: false, project: false, source: false });
 
-  const workspaceId = wsChoice ?? workspaces.data?.items[0]?.id ?? "";
+  // Only offer places where this person may both reach a project and review it.
+  const canCreateIn = (id?: string) => access.can("project:create", id) && access.can("repository:analyze", id);
+  const existing = (projects.data?.items ?? []).filter((p) => !p.archived_at && access.can("repository:analyze", p.workspace_id, p.id));
+  const usable = (workspaces.data?.items ?? []).filter((w) => canCreateIn(w.id) || existing.some((p) => p.workspace_id === w.id));
+  const canAddWorkspace = access.can("workspace:create") && canCreateIn();
+  const workspaceId = wsChoice ?? usable[0]?.id ?? "";
+  const choices = existing.filter((p) => p.workspace_id === workspaceId);
+  const canCreate = canCreateIn(workspaceId || undefined);
+  const projectId = workspaceId ? projectChoice ?? (canCreate ? "" : choices[0]?.id ?? "") : "";
+  const chosen = choices.find((p) => p.id === projectId);
+  const projectName = chosen?.name ?? (canCreate ? newName : "");
 
   const ghId = source.githubIntegration || githubs.data?.[0]?.id || "";
   const ghRepos = useQuery({
@@ -115,6 +131,7 @@ export default function GetStarted() {
         setWorkspaceId(workspace.id);
         setDone(d => ({ ...d, workspace: true }));
       }
+      if (!c.project && chosen) c.project = chosen.id;
       if (!c.project) {
         const p = await api<Project>("/api/v1/projects", {
           body: { workspace_id: c.workspace ?? workspaceId, name: projectName.trim(), slug: slugify(projectName), description: null },
@@ -147,10 +164,12 @@ export default function GetStarted() {
   }
 
   const header = (
-    <PageHeader title="Start a product review" description="Choose a project, share product context and review the results. Your code is read, never run."
+    <PageHeader title="Start a product review" description="Pick or name a project, share its code or requirements, and get a report. Your code is read, never run."
       actions={<Link href="/app/projects/" className="action bg-slate-100 dark:bg-slate-800">Go to projects</Link>} />
   );
-  if (workspaces.isLoading || workspaces.error)
+  if (!workspaces.error && !workspaces.isLoading && !projects.isLoading && !access.loading && !usable.length && !canAddWorkspace)
+    return <>{header}<NoAccess title="You cannot start reviews yet" permission="repository:analyze">You can still open the projects and reports your team has shared.</NoAccess></>;
+  if (workspaces.isLoading || projects.isLoading || access.loading || workspaces.error)
     return (
       <>
         {header}
@@ -162,15 +181,12 @@ export default function GetStarted() {
       </>
     );
   const problem = step === "source" ? sourceError(draft) : null;
-  const locked = done.project;
+  const locked = done.project || done.source;
 
   return (
     <>
       {header}
       <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-600 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Guided setup</p><h2 className="mt-1 text-lg font-bold">From context to useful findings</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Provide requirements, a public repository or a connected source. The review uses your input to create an evidence-based report.</p></div><CloudIllustration tone="purple" scene="guide"/></div>
-      <div className="mb-3 grid gap-3 sm:grid-cols-3" aria-label="Review workflow">
-        {[[FolderGit2, "Project context", "Choose a workspace and name the system.", "bg-blue-100 text-blue-700"], [FileText, "Evidence source", "Share requirements, a public repository or code archive.", "bg-purple-100 text-purple-800"], [Gauge, "Review options", "Set the product stage and preferred cloud.", "bg-green-100 text-green-800"]].map((item) => { const [Icon, title, copy, color] = item as [typeof FolderGit2, string, string, string]; return <div key={title} className="panel flex items-start gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{copy}</p></div></div>; })}
-      </div>
       <div className="page-grid">
       <div><div className="panel">
         <ol aria-label="Progress" className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800">
@@ -198,11 +214,11 @@ export default function GetStarted() {
               {done.workspace && <p>Workspace created · {workspaceName.trim()}</p>}
               {workspaces.data?.items.length && !done.workspace ? (
                 <Field label="Workspace">
-                  <Select disabled={locked} value={workspaceId} onChange={(e) => { setWorkspaceId(e.target.value); setWorkspaceName(""); }}>
-                    {workspaces.data.items.map((w) => (
+                  <Select disabled={locked} value={workspaceId} onChange={(e) => { setWorkspaceId(e.target.value); setWorkspaceName(""); setProjectChoice(null); }}>
+                    {usable.map((w) => (
                       <option key={w.id} value={w.id}>{w.name}</option>
                     ))}
-                    <option value="">New workspace…</option>
+                    {canAddWorkspace && <option value="">New workspace…</option>}
                   </Select>
                 </Field>
               ) : null}
@@ -211,9 +227,17 @@ export default function GetStarted() {
                   <Input required minLength={2} maxLength={200} disabled={locked} value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} placeholder="Product team" />
                 </Field>
               )}
-              <Field label="Project name" hint="The product or system you want reviewed.">
-                <Input required minLength={2} maxLength={200} disabled={locked} value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Customer portal" />
-              </Field>
+              {choices.length > 0 && (
+                <Field label="Project" hint={chosen ? "The review also uses the sources this project already has." : undefined}>
+                  <Select disabled={locked} value={projectId} onChange={(e) => setProjectChoice(e.target.value)}>
+                    {canCreate && <option value="">New project…</option>}
+                    {choices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </Select>
+                </Field>
+              )}
+              {!chosen && <Field label="Project name" hint="The product or system you want reviewed.">
+                <Input required minLength={2} maxLength={200} disabled={locked} value={newName} onChange={(e) => setProjectName(e.target.value)} placeholder="Customer portal" />
+              </Field>}
             </>
           )}
 
@@ -332,7 +356,7 @@ export default function GetStarted() {
                 </Select>
               </Field>
               <p className="text-sm text-slate-600 dark:text-slate-400">
-                Starting creates the project <strong>{projectName.trim()}</strong>, adds your source and queues the review. You will land on the
+                {chosen ? "Starting adds your source to" : "Starting creates the project"} <strong>{projectName.trim()}</strong>{chosen ? " and queues the review." : ", adds your source and queues the review."} You will land on the
                 review page while it runs.
               </p>
               <p className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">
@@ -356,7 +380,13 @@ export default function GetStarted() {
             </Button>
           </div>
         </form>
-      </div></div>
+      </div>
+      <InfoTiles items={[
+        { icon: Lock, tone: "blue", title: "Read, never run", text: "We read your code to find problems. Nothing in it is executed." },
+        { icon: FileText, tone: "purple", title: "Only what matters", text: "Build output, node_modules and .git are left out." },
+        { icon: Trash2, tone: "green", title: "Yours to remove", text: "Delete a source from its project at any time." },
+      ]} />
+      </div>
       <div>
         <Card title="What you get">
           <ul className="space-y-3">
@@ -368,14 +398,7 @@ export default function GetStarted() {
             ))}
           </ul>
         </Card>
-        <Card title="How we treat your code">
-          <ul className="list-disc space-y-2 pl-5 text-slate-600 dark:text-slate-300">
-            <li>We read it to find problems. We never run it.</li>
-            <li>Build output, node_modules and .git are left out.</li>
-            <li>You can remove a source from its project at any time.</li>
-          </ul>
-        </Card>
-        <Card title="Review inputs"><dl className="grid gap-2 text-sm"><div className="rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Project</dt><dd className="mt-1 truncate font-semibold">{projectName || "Not selected"}</dd></div><div className="rounded-lg bg-purple-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 font-semibold">{source.kind === "requirements" ? "Requirements" : SOURCE_KINDS.find((kind) => kind.kind === source.kind)?.label ?? source.kind}</dd></div><div className="rounded-lg bg-green-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Product stage</dt><dd className="mt-1 font-semibold">{STAGES.find((stage) => stage.value === opts.product_stage)?.label ?? opts.product_stage}</dd></div><div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Preferred cloud</dt><dd className="mt-1 font-semibold">{CLOUDS.find((cloud) => cloud.value === opts.target_cloud)?.label ?? "No preference"}</dd></div></dl></Card>
+        <Card title="Review inputs"><dl className="grid gap-2 text-sm"><div className="rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Project</dt><dd className="mt-1 truncate font-semibold">{projectName || "Not named yet"}</dd></div><div className="rounded-lg bg-purple-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 font-semibold">{source.kind === "requirements" ? "Requirements" : SOURCE_KINDS.find((kind) => kind.kind === source.kind)?.label ?? source.kind}</dd></div><div className="rounded-lg bg-green-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Product stage</dt><dd className="mt-1 font-semibold">{STAGES.find((stage) => stage.value === opts.product_stage)?.label ?? opts.product_stage}</dd></div><div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><dt className="text-xs text-slate-500">Preferred cloud</dt><dd className="mt-1 font-semibold">{CLOUDS.find((cloud) => cloud.value === opts.target_cloud)?.label ?? "No preference"}</dd></div></dl></Card>
       </div>
       </div>
     </>

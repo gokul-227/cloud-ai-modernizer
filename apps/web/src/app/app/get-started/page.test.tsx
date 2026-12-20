@@ -21,7 +21,8 @@ it("discloses processing, locks submitted input and retries only the failed revi
     const path = new URL(String(input)).pathname;
     if (path.endsWith("/integrations")) return Response.json([]);
     if (path.endsWith("/workspaces")) return Response.json({ items: [{ id: "ws", name: "Team" }] });
-    if (init?.method === "POST") submitted.push(path);
+    if (init?.method !== "POST") return Response.json({ items: [] });
+    submitted.push(path);
     if (path.endsWith("/reviews") && !failed) {
       failed = true;
       return Response.json({ title: "Review unavailable" }, { status: 503 });
@@ -81,7 +82,8 @@ it("stops before sending source material if another tab changes organization mid
     const path = new URL(String(input)).pathname;
     if (path.endsWith("/integrations")) return Response.json([]);
     if (path.endsWith("/workspaces")) return Response.json({ items: [{ id: "ws", name: "Team" }] });
-    if (init?.method === "POST") writes.push(path);
+    if (init?.method !== "POST") return Response.json({ items: [] });
+    writes.push(path);
     session.setOrg("other");
     return Response.json({ id: "project" });
   });
@@ -94,4 +96,42 @@ it("stops before sending source material if another tab changes organization mid
   expect(await screen.findByText(/organization changed/)).toBeTruthy();
   expect(writes).toEqual(["/api/v1/projects"]);
   expect(push).not.toHaveBeenCalled();
+});
+
+function signIn(access: { organization: string[]; scopes: Record<string, string[]> }) {
+  session.setOrg("team");
+  const writes: string[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const path = new URL(String(input)).pathname;
+    if (init?.method === "POST") {
+      writes.push(path);
+      return Response.json({ id: "review" });
+    }
+    if (path.endsWith("/access/effective")) return Response.json(access);
+    if (path.endsWith("/workspaces")) return Response.json({ items: [{ id: "ws", name: "Team" }, { id: "other", name: "Closed" }] });
+    if (path.endsWith("/projects")) return Response.json({ items: [{ id: "shop", name: "Shop", workspace_id: "ws", archived_at: null }] });
+    return Response.json([]);
+  });
+  render(<Providers><GetStarted /></Providers>);
+  return writes;
+}
+
+it("lets someone who cannot create projects review an existing one", async () => {
+  const writes = signIn({ organization: ["project:read", "repository:analyze"], scopes: {} });
+  expect((await screen.findByLabelText<HTMLSelectElement>("Workspace")).options).toHaveLength(1);
+  expect([...screen.getByLabelText<HTMLSelectElement>(/^Project/).options].map((o) => o.text)).toEqual(["Shop"]);
+  expect(screen.queryByLabelText(/Project name/)).toBeNull();
+  fireEvent.click(screen.getByText("Continue"));
+  fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: "Order reports for local stores." } });
+  fireEvent.click(screen.getByText("Continue"));
+  expect(screen.getByText(/Starting adds your source to/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Start review"));
+  await waitFor(() => expect(push).toHaveBeenCalled());
+  expect(writes).toEqual(["/api/v1/projects/shop/sources/requirements", "/api/v1/projects/shop/reviews"]);
+});
+
+it("explains why a read-only member cannot start a review", async () => {
+  signIn({ organization: ["project:read"], scopes: {} });
+  expect(await screen.findByText("You cannot start reviews yet")).toBeTruthy();
+  expect(screen.queryByText("Continue")).toBeNull();
 });
