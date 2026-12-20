@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, BookOpen, CircleHelp, House, Layers, Moon, Search, ShieldCheck, Sun, Tag } from "lucide-react";
+import { ArrowRight, BookOpen, CircleHelp, House, Layers, LogOut, Moon, Search, ShieldCheck, Sun, Tag } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { BRAND, Brand } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
+import { session } from "@/lib/api";
 import { GUIDES } from "@/lib/guides";
 import { LANDING_INTEGRATIONS } from "@/lib/landing";
 import { PRODUCT_CAPABILITIES } from "@/lib/productPages";
@@ -81,6 +82,22 @@ function SearchLinks({ close }: { close: () => void }) {
   );
 }
 
+function SignOut() {
+  return (
+    <button
+      type="button"
+      className="action bg-slate-100 hover:brightness-95 dark:bg-slate-800"
+      onClick={async () => {
+        await session.logout();
+        session.setOrg(null);
+        location.replace("/login/"); // A full load also clears the query cache.
+      }}
+    >
+      <LogOut size={18} aria-hidden /> Sign out
+    </button>
+  );
+}
+
 function isCurrent(pathname: string | null, href: string): boolean {
   if (!pathname) return false;
   if (href === "/") return pathname === "/";
@@ -91,8 +108,11 @@ export function PublicShell({
   children,
   landing = false,
   currentPath,
+  account = false,
 }: {
   children: ReactNode;
+  /** Set on account setup pages, where the visitor is already signed in. */
+  account?: boolean;
   landing?: boolean;
   currentPath?: string;
 }) {
@@ -169,18 +189,20 @@ export function PublicShell({
             <Moon className="dark:hidden" size={20} />
             <Sun className="hidden dark:block" size={20} />
           </button>
+          {account ? <SignOut /> : <>
           <div className="hidden items-center gap-2 lg:flex">
             <Link href="/login/" className="px-2 text-sm text-slate-600 hover:underline dark:text-slate-300">Sign in</Link>
             <Link href="/login/" className="rounded-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white">Start free</Link>
           </div>
           <Link href="/login/" aria-label="Start free" className="rounded-md bg-brand-600 px-2 py-2 text-xs font-semibold text-white lg:hidden">Start free</Link>
+          </>}
         </div>
       </header>
 
       <main id="main">{children}</main>
 
       <footer className="mt-8 border-t border-slate-200 bg-panel px-4 py-8 text-xs dark:border-slate-800">
-        <div className="mx-auto mb-7 max-w-7xl rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>
+        {!account && <div className="mx-auto mb-7 max-w-7xl rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
         <div className="mx-auto grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-bold text-slate-900 dark:text-slate-100">Product</p>
@@ -238,9 +260,9 @@ export function PublicShell({
                 <Link href="/privacy/" className="hover:underline">Privacy</Link>
               </li>
               <li><Link href="/legal/" className="hover:underline">Legal notice</Link></li>
-              <li>
+              {!account && <li>
                 <Link href="/login/" className="hover:underline">Workspace sign-in</Link>
-              </li>
+              </li>}
               <li>
                 <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">
                   {CONTACT_EMAIL}

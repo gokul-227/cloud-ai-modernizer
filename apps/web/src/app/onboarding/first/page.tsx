@@ -2,11 +2,18 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { PublicShell } from "@/components/public/PublicShell";
+import { Building2, LayoutDashboard, Sparkles } from "lucide-react";
+import { Setup, type Step } from "@/components/public/Setup";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
 import { api, session } from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { slugify } from "@/lib/firstRun";
+
+const STEPS: Step[] = [
+  [Building2, "Name your workspace", "A home for your first projects."],
+  [Sparkles, "Add your AI key", "Optional. You can do this later."],
+  [LayoutDashboard, "Get started", "Add your first project for review."],
+];
 
 export default function FirstWorkspace() {
   const [expectedOrg] = useState(session.org);
@@ -16,17 +23,15 @@ export default function FirstWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
 
-  return <PublicShell>
-    <section className="panel mx-auto my-6 w-[calc(100%-2rem)] max-w-md space-y-4 p-5">
-      <p className="text-sm text-slate-500">Step {created ? 2 : 1} of 2 · Workspace setup</p>
+  return (
+    <Setup title={created ? "Add your AI key" : "Name your workspace"} steps={STEPS} active={created ? 1 : 0}>
       {created ? <>
-        <h1 className="text-2xl font-bold">Add your AI key</h1>
         <p>Use your own provider for AI reviews. Your provider may charge for use.</p>
         <Link className="action w-full bg-brand-600 text-white" href="/app/settings/ai-provider/">Settings → AI provider</Link>
         <Link className="action soft w-full" href="/app/get-started/">Skip — try a review without a key</Link>
         <p className="text-sm">Next, create your first project. Static checks work without a key. Trial AI depends on availability.</p>
       </> : <>
-        <h1 className="text-2xl font-bold">Name your workspace</h1>
+        <p>A workspace groups projects by team, client or department. You can add more later.</p>
         <form className="space-y-4" onSubmit={async event => {
           event.preventDefault();
           setBusy(true);
@@ -44,6 +49,6 @@ export default function FirstWorkspace() {
           <Button type="submit" className="w-full" disabled={name.trim().length < 2} loading={busy}>Continue</Button>
         </form>
       </>}
-    </section>
-  </PublicShell>;
+    </Setup>
+  );
 }

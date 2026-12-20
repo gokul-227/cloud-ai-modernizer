@@ -7,12 +7,12 @@ import { Building2, ClipboardList, FileSearch, Folder, House, KeyRound, LogOut, 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { NAV, searchPages } from "@/components/nav";
 import { Dialog } from "@/components/Dialog";
 import { Mark, BRAND } from "@/components/Brand";
 import { Button, ErrorNotice, Input, Loading } from "@/components/ui";
-import { session } from "@/lib/api";
+import { api, session, type Page, type Project } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { useAuthMode, useCurrentMembership, useRequireSession } from "@/lib/hooks";
 
@@ -45,6 +45,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const { data: me, membership, isLoading, isFetching, error, refetch } = useCurrentMembership();
   const signedIn = useRequireSession(error);
   const access = useAccess();
+  const [searching, setSearching] = useState(false);
+  const projects = useQuery({
+    queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200"), enabled: searching && !!membership,
+  });
   const [changedOrg, setChangedOrg] = useState(false);
   useEffect(() => {
     function checkSelection(event: StorageEvent) {
@@ -91,6 +95,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   // Hidden only once the answer is known, so the menu does not jump for people who have access.
   const visible = (item: { href?: string }) => !!item.href && (access.loading || !needs[item.href] || access.can(needs[item.href]));
   const results = searchPages(query).filter(visible);
+  const term = query.trim().toLowerCase();
+  const foundProjects = term ? (projects.data?.items ?? []).filter(p => [p.name, p.slug].some(v => v?.toLowerCase().includes(term))).slice(0, 6) : [];
   const navigation = (close?: () => void) => (
     <>
       <label className="block px-2 font-semibold" htmlFor={close ? "dialog-org" : "rail-org"}>Organization</label>
@@ -134,13 +140,18 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-panel px-2 shadow-card sm:px-4">
         <div className="flex items-center gap-2">
           <Link href="/app/dashboard/" aria-label={BRAND}><Mark /></Link>
-          <Dialog title="Find a page" trigger={open => (
-            <button className="round-control" aria-label="Search pages" onClick={() => { setQuery(""); open(); }}><Search size={20} /></button>
+          <Dialog title="Search" trigger={open => (
+            <button className="round-control" aria-label="Search pages and projects" onClick={() => { setQuery(""); setSearching(true); open(); }}><Search size={20} /></button>
           )}>
             {close => <>
-              <Input type="search" aria-label="Page name" placeholder="Search pages" value={query} onChange={e => setQuery(e.target.value)} />
-              {results.length === 0 && <p className="mt-4">No matching pages</p>}
-              {results.map(item => <Link key={item.href} href={item.href!} onClick={close} className="block rounded-md p-3 hover:bg-slate-100 dark:hover:bg-slate-800">{item.label}</Link>)}
+              <Input type="search" aria-label="Page or project name" placeholder="Search pages and projects" value={query} onChange={e => setQuery(e.target.value)} />
+              <div className="mt-2 max-h-[55dvh] overflow-y-auto">
+                {results.length + foundProjects.length === 0 && (projects.isLoading && term ? <Loading label="Searching" /> : <p className="mt-4 text-center">No matching pages or projects</p>)}
+                {foundProjects.length > 0 && <h3 className="px-2 pt-2 text-xs font-semibold text-slate-500">Projects</h3>}
+                {foundProjects.map(p => <Link key={p.id} href={`/app/projects/detail/?id=${p.id}`} onClick={close} className="flex items-center gap-3 rounded-md p-2 hover:bg-slate-100 dark:hover:bg-slate-800"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-slate-700 dark:text-blue-200"><Folder size={18} aria-hidden /></span><span className="min-w-0"><span className="block truncate font-semibold">{p.name}</span>{p.description && <span className="block truncate text-xs text-slate-500">{p.description}</span>}</span></Link>)}
+                {results.length > 0 && <h3 className="px-2 pt-2 text-xs font-semibold text-slate-500">Pages</h3>}
+                {results.map(item => { const Icon = icons[item.href!] ?? Folder; return <Link key={item.href} href={item.href!} onClick={close} className="flex items-center gap-3 rounded-md p-2 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"><span className={clsx("grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white", tiles[item.href!] ?? "from-slate-500 to-slate-600")}><Icon size={18} aria-hidden /></span>{item.label}</Link>; })}
+              </div>
             </>}
           </Dialog>
           <span className="hidden text-lg font-bold xl:inline">{BRAND}</span>

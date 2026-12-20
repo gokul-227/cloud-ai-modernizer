@@ -1,10 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { ApiError } from "@/lib/api";
+import { permissionLabel } from "@/lib/permissions";
 
 export function Button({
   variant = "primary",
@@ -100,8 +102,23 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+/** `crumbs` are the pages above this one, outermost first. */
+export function PageHeader({ title, description, actions, crumbs }: { title: string; description?: string; actions?: ReactNode; crumbs?: [string, string][] }) {
   return (
+    <>
+    {crumbs && (
+      <nav aria-label="Breadcrumb" className="mb-1">
+        <ol className="flex flex-wrap items-center gap-1 text-xs">
+          {crumbs.map(([label, href]) => (
+            <li key={href} className="flex items-center gap-1">
+              <Link href={href} className="font-semibold text-link hover:underline">{label}</Link>
+              <ChevronRight size={14} className="text-slate-500" aria-hidden />
+            </li>
+          ))}
+          <li aria-current="page" className="text-slate-500">{title}</li>
+        </ol>
+      </nav>
+    )}
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
@@ -109,6 +126,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
       </div>
       {actions}
     </div>
+    </>
   );
 }
 
@@ -153,7 +171,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
   };
   const message =
     e?.status === 403 && !["suspended", "sharing_paused"].includes(e.code)
-      ? `Access denied. ${typeof e.body?.permission === "string" ? `You need the ${e.body.permission} permission.` : "Ask your organization owner for access."}`
+      ? `Access denied. ${typeof e.body?.permission === "string" ? `Your role does not include “${permissionLabel(e.body.permission)}”. Ask an owner or admin for access.` : "Ask your organization owner for access."}`
       : plainText(e?.detail) || plainText(e?.title) || (error instanceof Error ? plainText(error.message) : null) || "Something went wrong. Please try again.";
   return (
     <div role="alert" className="flex gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
