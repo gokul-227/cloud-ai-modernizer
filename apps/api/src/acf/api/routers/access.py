@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from acf.api.common import Page, paginate
@@ -17,7 +18,7 @@ from acf.auth import generate_api_key, hash_secret
 from acf.domains.audit.service import Actor, record
 from acf.domains.identity.models import ApiKey, User
 from acf.domains.integrations import slack_links
-from acf.domains.tenancy.models import Invitation, Membership, Role
+from acf.domains.tenancy.models import Invitation, Membership, Organization, Role
 from acf.errors import Conflict, Forbidden, NotFound, ProblemError
 from acf.rbac import ALL, BUILTIN_ROLES, P, can_grant, role_permissions
 
@@ -278,18 +279,37 @@ async def create_invitation(body: InvitationCreate, ctx: OrgDep) -> InvitationCr
 
 
 @router.get("/invitations", response_model=Page[InvitationOut])
-async def list_invitations(ctx: OrgDep, cursor: str | None = None, limit: int = Query(50, le=200)):
+async def list_invitations(
+    ctx: OrgDep, cursor: str | None = None, limit: int = Query(50, ge=1, le=200)
+) -> Page[InvitationOut]:
     ctx.require(P.MEMBERS_READ)
     items, nxt = await paginate(ctx.session, select(Invitation), Invitation, cursor=cursor, limit=limit)
     return Page[InvitationOut](items=[InvitationOut.model_validate(i) for i in items], next_cursor=nxt)
 
 
+async def _pending_invitation(session: SessionDep, invitation_id: uuid.UUID, org_id: uuid.UUID) -> Invitation:
+    # Both transitions must recheck the same tenant row after acquiring the lock.
+    # find_invitation is an earlier, unlocked lookup used only to establish tenant context.
+    inv = await session.scalar(
+        # Lock both rows so a concurrent soft delete cannot slip between this check and the grant.
+        select(Invitation)
+        .join(Organization, Organization.id == Invitation.organization_id)
+        .where(
+            Invitation.id == invitation_id,
+            Invitation.organization_id == org_id,
+            Organization.deleted_at.is_(None),
+        )
+        .with_for_update()
+    )
+    if inv is None or inv.revoked_at or inv.accepted_at or inv.expires_at <= datetime.now(UTC):
+        raise NotFound("Invitation")
+    return inv
+
+
 @router.delete("/invitations/{invitation_id}", status_code=204)
 async def revoke_invitation(invitation_id: uuid.UUID, ctx: OrgDep) -> None:
     ctx.require(P.MEMBERS_MANAGE)
-    inv = (await ctx.session.execute(select(Invitation).where(Invitation.id == invitation_id))).scalar_one_or_none()
-    if inv is None:
-        raise NotFound("Invitation")
+    inv = await _pending_invitation(ctx.session, invitation_id, ctx.org_id)
     inv.revoked_at = datetime.now(UTC)
     await record(
         ctx.session,
@@ -327,15 +347,21 @@ async def accept_invitation(body: AcceptIn, session: SessionDep, identity: Ident
         raise Forbidden("invitation:email_mismatch")
     org_id = row["organization_id"]
     await _bind(session, org=org_id, user=identity.user_id, principal=identity.principal)
-    exists = (
+    inv = await _pending_invitation(session, row["id"], org_id)
+    inv.accepted_at = datetime.now(UTC)
+    # Separate valid links for one address must never overwrite an existing role.
+    await session.execute(
+        insert(Membership)
+        .values(organization_id=org_id, user_id=identity.user_id, role_key=inv.role_key)
+        .on_conflict_do_nothing(index_elements=[Membership.organization_id, Membership.user_id])
+    )
+    role = (
         await session.execute(
-            select(Membership).where(Membership.organization_id == org_id, Membership.user_id == identity.user_id)
+            select(Membership.role_key).where(
+                Membership.organization_id == org_id, Membership.user_id == identity.user_id
+            )
         )
-    ).scalar_one_or_none()
-    if exists is None:
-        session.add(Membership(organization_id=org_id, user_id=identity.user_id, role_key=row["role_key"]))
-    inv = (await session.execute(select(Invitation).where(Invitation.id == row["id"]))).scalar_one()
-    inv.accepted_at = now
+    ).scalar_one()
     await record(
         session,
         org_id=org_id,
@@ -343,9 +369,9 @@ async def accept_invitation(body: AcceptIn, session: SessionDep, identity: Ident
         action="invitation.accepted",
         resource_type="invitation",
         resource_id=inv.id,
-        details={"role": row["role_key"]},
+        details={"role": role},
     )
-    return AcceptOut(organization_id=org_id, role_key=row["role_key"])
+    return AcceptOut(organization_id=org_id, role_key=role)
 
 
 # ------------------------------------------------------------------ API keys

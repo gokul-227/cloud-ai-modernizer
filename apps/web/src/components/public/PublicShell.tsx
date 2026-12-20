@@ -31,6 +31,7 @@ function SearchLinks({ close }: { close: () => void }) {
   const needle = query.trim().toLowerCase();
   const links = [
     ...primaryNav.map((item) => ({ href: item.href, label: item.label })),
+    { href: "/quick-scan/", label: "Legacy code quick scan" },
     { href: "/pricing/", label: "Pricing" },
     ...PRODUCT_CAPABILITIES.map((cap) => ({ href: cap.path, label: cap.label })),
     ...GUIDES.map((guide) => ({ href: guide.path, label: guide.headline })),
@@ -162,7 +163,7 @@ export function PublicShell({
             className="round-control"
             onClick={() => {
               const dark = document.documentElement.classList.toggle("dark");
-              localStorage.setItem("acf.theme", dark ? "dark" : "light");
+              try { localStorage.setItem("acf.theme", dark ? "dark" : "light"); } catch { /* Tab-only theme. */ }
             }}
           >
             <Moon className="dark:hidden" size={20} />
@@ -179,7 +180,7 @@ export function PublicShell({
       <main id="main">{children}</main>
 
       <footer className="mt-8 border-t border-slate-200 bg-panel px-4 py-8 text-xs dark:border-slate-800">
-        <div className="mx-auto mb-7 max-w-7xl rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white/85">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>
+        <div className="mx-auto mb-7 max-w-7xl rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>
         <div className="mx-auto grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-bold text-slate-900 dark:text-slate-100">Product</p>
@@ -187,6 +188,7 @@ export function PublicShell({
               <li>
                 <Link href="/product/" className="hover:underline">Overview</Link>
               </li>
+              <li><Link href="/quick-scan/" className="hover:underline">Legacy code quick scan</Link></li>
               {PRODUCT_CAPABILITIES.map((cap) => (
                 <li key={cap.path}>
                   <Link href={cap.path} className="hover:underline">{cap.label}</Link>

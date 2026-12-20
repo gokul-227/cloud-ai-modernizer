@@ -4,12 +4,12 @@ import { Badge } from "@/components/ui";
 // Illustrate the iac.docker-latest rule in the review analyser without simulating a run.
 export function ReportExample() {
   return (
-    <article aria-labelledby="example" className="panel p-4 sm:p-6">
+    <article aria-labelledby="example-title" className="panel p-4 sm:p-6">
       <header className="flex items-center gap-3">
         <span className="soft grid size-11 shrink-0 place-items-center rounded-full"><FileCode2 aria-hidden /></span>
         <div>
           <p className="text-xs font-semibold text-link">Example report</p>
-          <h2 id="example" className="text-xl font-bold">Product review · Orders app</h2>
+          <h2 id="example-title" className="text-xl font-bold">Product review · Orders app</h2>
         </div>
       </header>
       <h3 className="mt-5 text-[17px] font-semibold">Summary</h3>

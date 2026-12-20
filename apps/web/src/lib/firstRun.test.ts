@@ -5,6 +5,7 @@ describe("firstRun helpers", () => {
   it("slugifies with a minimum length", () => {
     expect(slugify("My Shop!")).toBe("my-shop");
     expect(slugify("A")).toBe("a00");
+    expect(slugify("x".repeat(62) + " other")).toBe("x".repeat(62));
     expect(slugify("x".repeat(80)).length).toBe(63);
   });
   it("validates public git urls", () => {
@@ -12,6 +13,9 @@ describe("firstRun helpers", () => {
     expect(isPublicGitUrl("http://github.com/o/r")).toBe(false);
     expect(isPublicGitUrl("https://github.com/o")).toBe(false);
     expect(isPublicGitUrl("nope")).toBe(false);
+    expect(isPublicGitUrl("https://user@example.org/a/b")).toBe(false);
+    expect(isPublicGitUrl("https://example.org/a/b?param=1")).toBe(false);
+    expect(isPublicGitUrl("https://example.org/a/b#fragment")).toBe(false);
   });
   it("reports source problems per kind", () => {
     const d = emptySource();
@@ -51,6 +55,8 @@ describe("firstRun helpers", () => {
     expect(firstRunChecklist({projects:1,reviews:1,members:2,hasProvider:true}).map(x=>x.done)).toEqual([true,true,true,true]);
   });
   it("describes trial access without claiming a count the API does not expose", () => {
+    expect(trialMessage({has_org_provider:false,trial_exhausted:false,platform_fallback:false})).toMatch(/Static checks/);
+    expect(trialMessage({has_org_provider:false,trial_exhausted:false,ai_providers:[]})).toMatch(/Static checks/);
     expect(trialMessage({has_org_provider:false,trial_exhausted:false})).toMatch(/trial is available/);
     expect(trialMessage({has_org_provider:false,trial_exhausted:true})).toMatch(/trial is used/);
     expect(trialMessage({has_org_provider:true,trial_exhausted:true})).toMatch(/configured provider/);

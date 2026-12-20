@@ -1,12 +1,13 @@
 "use client";
 
+import { InviteTeam, useInviteAccess } from "@/components/InviteTeam";
+
 import { useQuery } from "@tanstack/react-query";
 import { Activity, AlertTriangle, Check, ChevronRight, FileCode2, FileSearch, Folder, KeyRound, Plug, Plus, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ReviewRow } from "@/components/review/ReviewRow";
 import { Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
 import { api, type AuditEvent, type Integration, type Member, type Page, type Project, type Review, type Workspace } from "@/lib/api";
-import { useCurrentMembership, useMe } from "@/lib/hooks";
 import { auditKeys } from "@/lib/organization";
 import { highRisk, latestByProject } from "@/lib/reviewDetails";
 import { firstRunChecklist, trialMessage } from "@/lib/firstRun";
@@ -42,7 +43,8 @@ const ACTIVITY: [RegExp, LucideIcon, string][] = [
 const count = (p?: Page<unknown>) => (p ? `${p.items.length}${p.next_cursor ? "+" : ""}` : "…");
 
 export default function Dashboard() {
-  const { membership } = useCurrentMembership();
+  const { me, canInvite } = useInviteAccess();
+  const { membership } = me;
   const ws = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200") });
   const projects = useQuery({ queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200") });
   const members = useQuery({ queryKey: ["members"], queryFn: () => api<Member[]>("/api/v1/members") });
@@ -58,7 +60,7 @@ export default function Dashboard() {
     retry: false,
   });
   const capabilities = useQuery({ queryKey: ["review-capabilities"], queryFn: () => api<{trial_exhausted:boolean;has_org_provider:boolean;platform_fallback:boolean;ai_providers:string[] }>("/api/v1/review-capabilities"), retry:false });
-  const userId = useMe().data?.id;
+  const userId = me.data?.id;
   const [dismissedNow, setDismissed] = useState(false);
   // The id only exists after the client fetch, so the first render matches the static page.
   const dismissed = dismissedNow || !userId || localStorage.getItem(`first-run-dismissed:${userId}`) === "1";
@@ -67,19 +69,25 @@ export default function Dashboard() {
   const latest = latestByProject(reviews.data?.items ?? []);
   const risky = latest.reduce((sum, r) => sum + highRisk(r), 0);
   const connected = integrations.data?.filter((i) => i.status === "active") ?? [];
-  const setup = firstRunChecklist({ projects: projects.data?.items.length ?? 0, reviews: reviews.data?.items.length ?? 0, members: members.data?.length ?? 0, hasProvider: capabilities.data?.has_org_provider ?? false });
+  const setup = firstRunChecklist({
+    projects: projects.data?.items.length ?? 0,
+    reviews: reviews.data?.items.filter(review => review.status === "completed").length ?? 0,
+    members: members.data?.length ?? 0,
+    hasProvider: capabilities.data?.has_org_provider ?? false,
+  }).filter(item => item.id !== "teammate" || canInvite);
 
   return (
     <>
       <PageHeader title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
         actions={<Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700"><Plus size={18} aria-hidden />Start a review</Link>} />
-      <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 p-4 text-white shadow-card sm:grid-cols-[1fr_auto] sm:px-6">
+      <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-800 p-4 text-white shadow-card sm:grid-cols-[1fr_auto] sm:px-6">
         <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Organization overview</p>
         <div className="mt-1"><div><h2 className="text-xl font-bold">Your modernization workspace</h2><p className="mt-1 text-sm text-blue-50">Review applications, track risks and coordinate project access.</p></div><Link href="/app/projects/" className="action mt-3 bg-white text-blue-700 hover:bg-blue-50"><Folder size={17} aria-hidden/>Browse projects</Link></div>
         </div>
         <div className="hidden w-56 sm:block"><CloudIllustration scene="overview" tone="purple" /></div>
       </div>
+      <InviteTeam />
       {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-3"><p className="text-sm font-semibold">{trialMessage(capabilities.data)}</p><Link className="action soft" href="/app/settings/ai-provider/">Add an AI key</Link></div>}
       <div className="page-grid">
         <div>

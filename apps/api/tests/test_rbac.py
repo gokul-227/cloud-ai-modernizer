@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 
 async def _invite(client, owner, invitee, role: str) -> None:
     r = await client.post("/api/v1/invitations", json={"email": invitee.email, "role_key": role}, headers=owner.h())
@@ -125,3 +127,62 @@ async def test_api_keys(client, make_user):
     assert (await client.get("/api/v1/workspaces", headers=kh)).status_code == 401
     bogus = key[:-4] + "AAAA"
     assert (await client.get("/api/v1/workspaces", headers={"Authorization": f"Bearer {bogus}"})).status_code == 401
+
+
+async def test_invitation_history_tracks_acceptance_only_in_issuing_org(client, make_user):
+    owner, teammate, outsider = await make_user(), await make_user(), await make_user()
+    await owner.create_org()
+    await outsider.create_org()
+    await _invite(client, owner, teammate, "read_only")
+    history = await client.get("/api/v1/invitations", headers=owner.h())
+    assert history.status_code == 200
+    (item,) = history.json()["items"]
+    assert item["email"] == teammate.email and item["accepted_at"]
+    assert "accept_token" not in item and "token_hash" not in item
+    assert (await client.get("/api/v1/invitations", headers=outsider.h())).json()["items"] == []
+
+
+async def test_invitation_has_one_terminal_transition(client, make_user):
+    owner, teammate = await make_user(), await make_user()
+    await owner.create_org()
+    invitation = await client.post(
+        "/api/v1/invitations", json={"email": teammate.email, "role_key": "read_only"}, headers=owner.h()
+    )
+    item = invitation.json()
+    accept, revoke = await asyncio.gather(
+        client.post("/api/v1/invitations/accept", json={"token": item["accept_token"]}, headers=teammate.h()),
+        client.delete(f"/api/v1/invitations/{item['id']}", headers=owner.h()),
+    )
+    assert (accept.status_code, revoke.status_code) in {(200, 404), (404, 204)}
+    (saved,) = (await client.get("/api/v1/invitations", headers=owner.h())).json()["items"]
+    assert bool(saved["accepted_at"]) == (accept.status_code == 200)
+    assert bool(saved["revoked_at"]) == (revoke.status_code == 204)
+
+
+async def test_second_invitation_preserves_actual_membership_role(client, make_user):
+    owner, teammate = await make_user(), await make_user()
+    await owner.create_org()
+    await _invite(client, owner, teammate, "read_only")
+    invitation = await client.post(
+        "/api/v1/invitations", json={"email": teammate.email, "role_key": "developer"}, headers=owner.h()
+    )
+    response = await client.post(
+        "/api/v1/invitations/accept", json={"token": invitation.json()["accept_token"]}, headers=teammate.h()
+    )
+    assert response.status_code == 200
+    assert response.json()["role_key"] == "read_only"
+
+
+async def test_invitation_cannot_grant_membership_after_organization_deletion(client, make_user):
+    owner, teammate = await make_user(), await make_user()
+    await owner.create_org()
+    invitation = await client.post(
+        "/api/v1/invitations", json={"email": teammate.email, "role_key": "read_only"}, headers=owner.h()
+    )
+    assert invitation.status_code == 201
+    assert (await client.delete("/api/v1/organizations/current", headers=owner.h())).status_code == 204
+    accepted = await client.post(
+        "/api/v1/invitations/accept", json={"token": invitation.json()["accept_token"]}, headers=teammate.h()
+    )
+    assert accepted.status_code == 404
+    assert (await client.get("/api/v1/me", headers=teammate.h())).json()["memberships"] == []

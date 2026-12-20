@@ -1,3 +1,4 @@
+import { takeInvitation } from "@/lib/invitations";
 import { useEffect, useRef, useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
 import { api, session, type TokenPair } from "@/lib/api";
@@ -12,7 +13,7 @@ function finish(pair: TokenPair) {
   // Start with an empty query cache, even when switching accounts.
   // The staff portal has its own address: sign-in there goes to the portal.
   const admin = window.location.hostname.startsWith("admin.");
-  window.location.replace(admin ? "/staff/" : pair.new_org ? "/onboarding/first/" : "/select/");
+  window.location.replace(admin ? "/staff/" : takeInvitation() ?? (pair.new_org ? "/onboarding/first/" : "/select/"));
 }
 
 async function authorize(provider: string) {
@@ -79,7 +80,7 @@ export default function WorkOS() {
   }
 
   function enter(index: number, value: string) {
-    if (!digits || /\D/.test(value)) return;
+    if (!digits || value.length > 6 || /\D/.test(value)) return;
     const next = [...digits];
     const start = value.length === 6 ? 0 : index;
     next.splice(start, value.length || 1, ...(value ? value.split("") : [""]));

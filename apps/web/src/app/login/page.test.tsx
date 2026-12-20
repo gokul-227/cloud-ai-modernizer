@@ -64,6 +64,8 @@ it("offers email codes with six code boxes without local credentials", async () 
   fireEvent.click(screen.getByText("Send code"));
   const boxes = await screen.findAllByLabelText(/Digit /);
   expect(boxes).toHaveLength(6);
+  fireEvent.paste(boxes[0], { clipboardData: { getData: () => "1".repeat(7) } });
+  expect((boxes[0] as HTMLInputElement).value).toBe("");
   expect(screen.getByText(/Resend in/).hasAttribute("disabled")).toBe(true);
   vi.mocked(api).mockRejectedValueOnce(new Error("Please try again."));
   fireEvent.change(boxes[0], { target: { value: "123456" } });

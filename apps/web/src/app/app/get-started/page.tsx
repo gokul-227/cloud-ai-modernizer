@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { CloudIllustration } from "@/components/CloudIllustration";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
-import { api, uploadArchive, type Integration, type Page, type Project, type Review, type Source, type Workspace } from "@/lib/api";
+import { api, session, uploadArchive, type Integration, type Page, type Project, type Review, type Source, type Workspace } from "@/lib/api";
 import {
   CLOUDS,
   SOURCE_KINDS,
@@ -49,10 +49,11 @@ const OUTCOMES = [
 export default function GetStarted() {
   const router = useRouter();
   const qc = useQueryClient();
-  const workspaces = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200") });
+  const [expectedOrg] = useState(session.org);
+  const workspaces = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200", { expectedOrg }) });
   const githubs = useQuery({
     queryKey: ["integrations"],
-    queryFn: () => api<Integration[]>("/api/v1/integrations"),
+    queryFn: () => api<Integration[]>("/api/v1/integrations", { expectedOrg }),
     select: (d) => d.filter((i) => i.provider === "github" && i.status === "active"),
   });
 
@@ -69,14 +70,14 @@ export default function GetStarted() {
   const [keys] = useState(() => ({ ws: newIdempotencyKey(), project: newIdempotencyKey() }));
   // Resources already created, so a retry after a failure never duplicates them.
   const created = useRef<{ workspace?: string; project?: string; source?: boolean }>({});
-  const [done, setDone] = useState({ project: false, source: false });
+  const [done, setDone] = useState({ workspace: false, project: false, source: false });
 
   const workspaceId = wsChoice ?? workspaces.data?.items[0]?.id ?? "";
 
   const ghId = source.githubIntegration || githubs.data?.[0]?.id || "";
   const ghRepos = useQuery({
     queryKey: ["gh-repos", ghId],
-    queryFn: () => api<{ full_name: string; private: boolean }[]>(`/api/v1/integrations/${ghId}/repositories`),
+    queryFn: () => api<{ full_name: string; private: boolean }[]>(`/api/v1/integrations/${ghId}/repositories`, { expectedOrg }),
     enabled: source.kind === "github" && !!ghId,
   });
 
@@ -93,6 +94,7 @@ export default function GetStarted() {
 
   function next(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || !canAdvance(step, state)) return;
     if (step === "source" && !stageTouched) setOpts((o) => ({ ...o, product_stage: defaultStage(source.kind) }));
     if (step !== "options") return go(STEPS[idx + 1]);
     void finish();
@@ -103,14 +105,20 @@ export default function GetStarted() {
     setError(null);
     try {
       const c = created.current;
-      if (!c.workspace) {
-        c.workspace = workspaceId
-          ? workspaceId
-          : (await api<Workspace>("/api/v1/workspaces", { body: { name: workspaceName.trim(), slug: slugify(workspaceName) }, idempotencyKey: keys.ws })).id;
+      if (!workspaceId && !c.workspace) {
+        const workspace = await api<Workspace>("/api/v1/workspaces", {
+          body: { name: workspaceName.trim(), slug: slugify(workspaceName) },
+          expectedOrg,
+          idempotencyKey: keys.ws,
+        });
+        c.workspace = workspace.id;
+        setWorkspaceId(workspace.id);
+        setDone(d => ({ ...d, workspace: true }));
       }
       if (!c.project) {
         const p = await api<Project>("/api/v1/projects", {
-          body: { workspace_id: c.workspace, name: projectName.trim(), slug: slugify(projectName), description: null },
+          body: { workspace_id: c.workspace ?? workspaceId, name: projectName.trim(), slug: slugify(projectName), description: null },
+          expectedOrg,
           idempotencyKey: keys.project,
         });
         c.project = p.id;
@@ -118,15 +126,16 @@ export default function GetStarted() {
       }
       if (!c.source) {
         const req = sourceRequest(c.project, draft);
-        if (req) await api<Source>(req.path, { body: req.body });
+        if (req) await api<Source>(req.path, { expectedOrg, body: req.body });
         else {
           if (!file) throw new Error("Choose a .zip file.");
-          await uploadArchive(c.project, file);
+          await uploadArchive(c.project, file, expectedOrg);
         }
         c.source = true;
         setDone((d) => ({ ...d, source: true }));
       }
-      const review = await api<Review>(`/api/v1/projects/${c.project}/reviews`, { body: opts });
+      const review = await api<Review>(`/api/v1/projects/${c.project}/reviews`, { expectedOrg, body: opts });
+      qc.invalidateQueries({ queryKey: ["reviews"] });
       qc.invalidateQueries({ queryKey: ["projects"] });
       qc.invalidateQueries({ queryKey: ["workspaces"] });
       router.push(reviewHref(review.id));
@@ -186,9 +195,10 @@ export default function GetStarted() {
 
           {step === "project" && (
             <>
-              {workspaces.data?.items.length ? (
+              {done.workspace && <p>Workspace created · {workspaceName.trim()}</p>}
+              {workspaces.data?.items.length && !done.workspace ? (
                 <Field label="Workspace">
-                  <Select disabled={locked} value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}>
+                  <Select disabled={locked} value={workspaceId} onChange={(e) => { setWorkspaceId(e.target.value); setWorkspaceName(""); }}>
                     {workspaces.data.items.map((w) => (
                       <option key={w.id} value={w.id}>{w.name}</option>
                     ))}
@@ -198,18 +208,18 @@ export default function GetStarted() {
               ) : null}
               {!workspaceId && (
                 <Field label="New workspace name" hint="Workspaces group projects, for example by team or client.">
-                  <Input required minLength={2} disabled={locked} value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} placeholder="Product team" />
+                  <Input required minLength={2} maxLength={200} disabled={locked} value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} placeholder="Product team" />
                 </Field>
               )}
               <Field label="Project name" hint="The product or system you want reviewed.">
-                <Input required minLength={2} disabled={locked} value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Customer portal" />
+                <Input required minLength={2} maxLength={200} disabled={locked} value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Customer portal" />
               </Field>
             </>
           )}
 
           {step === "source" && (
             <>
-              <fieldset>
+              <fieldset disabled={done.source}>
                 <legend className="sr-only">What can you share?</legend>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   {SOURCE_KINDS.map((k) => (
@@ -238,6 +248,7 @@ export default function GetStarted() {
                 </div>
               </fieldset>
 
+              <fieldset disabled={done.source} className="space-y-2">
               {source.kind === "requirements" && (
                 <Field label="Requirements or product description" hint="Who it is for, what it does, expected scale, constraints. At least 20 characters.">
                   <textarea
@@ -296,6 +307,8 @@ export default function GetStarted() {
                   {file && <span className="block text-xs text-slate-500">Selected: {file.name}</span>}
                 </Field>
               )}
+              </fieldset>
+              {done.source && <p role="status">Source already added. Retrying will reuse it.</p>}
               {problem && <p className="text-xs text-slate-500" aria-live="polite">{problem}</p>}
             </>
           )}
@@ -321,6 +334,10 @@ export default function GetStarted() {
               <p className="text-sm text-slate-600 dark:text-slate-400">
                 Starting creates the project <strong>{projectName.trim()}</strong>, adds your source and queues the review. You will land on the
                 review page while it runs.
+              </p>
+              <p className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">
+                Your source will be stored in this organization. Review context may go to your configured AI provider or a platform provider if enabled. Remove secrets before starting.
+                {" "}<Link href="/privacy/" className="font-semibold text-link underline" target="_blank" rel="noopener noreferrer">Privacy notice (new tab)</Link>
               </p>
             </>
           )}

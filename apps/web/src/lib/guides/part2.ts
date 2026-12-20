@@ -3,6 +3,10 @@ import type { Guide } from "./types";
 export const GUIDES_PART_2: Guide[] = [
   {
     slug: "dotnet-framework-to-dotnet-checklist",
+    faq: [
+      { question: "Can a .NET Framework to .NET 8 project reuse its work?", answer: "Yes. Keep the SDK-style conversion and portability tests. If an intermediate build targets net8.0, retarget the application and its CI image to a supported release and repeat the hosting tests before deployment." },
+      { question: "Does the first release need Linux?", answer: "No. Keep Windows hosting while validating the runtime if the application depends on Windows authentication or native libraries. Separate the OS change from the runtime change." },
+    ],
     path: "/guides/dotnet-framework-to-dotnet-checklist/",
     title: ".NET Framework to .NET checklist",
     headline: ".NET Framework to Modern .NET Upgrade Checklist",
@@ -18,7 +22,7 @@ export const GUIDES_PART_2: Guide[] = [
       "windows to linux containers",
     ],
     intro: [
-      "Moving from .NET Framework 4.x to modern .NET (such as .NET 8 LTS or newer) unlocks cross-platform Linux containers, lower hosting overhead, faster builds and active runtime security support. Unlike a minor version bump, however, it spans major changes in project files, web hosting pipelines, configuration and Windows-only APIs.",
+      "Planning a move from .NET Framework to .NET 8? Microsoft support for .NET 8 ended on 10 November 2026. Treat it as a compatibility milestone and choose a supported release for production. Unlike a minor version bump, however, it spans major changes in project files, web hosting pipelines, configuration and Windows-only APIs.",
       "The safest path converts bottom-up — starting with shared class libraries, isolating Windows-only dependencies and migrating web entrypoints incrementally rather than rewriting everything at once.",
     ],
     sections: [
@@ -130,6 +134,9 @@ export const GUIDES_PART_2: Guide[] = [
   },
   {
     slug: "modernising-etl-data-pipelines",
+    faq: [
+      { question: "What should a replay compare?", answer: "Compare keys, rejects and downstream side effects alongside aggregate row counts. Repeat the same partition to catch duplicate writes." },
+    ],
     path: "/guides/modernising-etl-data-pipelines/",
     title: "Modernising ETL data pipelines",
     headline: "Modernising ETL and Batch Data Pipelines Safely",
@@ -239,6 +246,9 @@ export const GUIDES_PART_2: Guide[] = [
   },
   {
     slug: "dependency-and-vulnerability-triage",
+    faq: [
+      { question: "Is a dependency match enough to establish exposure?", answer: "Verify the resolved version, shipped artifact and reachable code path. Document uncertainty when any of these are missing." },
+    ],
     path: "/guides/dependency-and-vulnerability-triage/",
     title: "Dependency & vulnerability triage",
     headline: "Dependency and Vulnerability Triage Before Migration",
@@ -344,6 +354,9 @@ Tier 4 (Accept / isolate / track)  : Dev/test-only tooling not shipped into prod
   },
   {
     slug: "writing-a-migration-plan",
+    faq: [
+      { question: "When is a wave ready?", answer: "Require an owner, test evidence, a decision point and a recovery procedure that the on-call team has rehearsed." },
+    ],
     path: "/guides/writing-a-migration-plan/",
     title: "Writing a migration plan",
     headline: "Writing a Migration Plan Your Team Will Follow",
@@ -421,6 +434,11 @@ web-portal  3     replatform  S     Broken links / auth cookies   Verify routes,
       {
         id: "governance-and-history",
         heading: "6. Add lightweight versioning and human approvals",
+        checklist: [
+          "Record the source revision, target version and rollback image for each wave.",
+          "Assign a named owner to each dependency and decision point.",
+          "Rehearse the recovery steps and attach the evidence before approval.",
+        ],
         paragraphs: [
           "Plans evolve as discovery uncovers hidden dependencies. Keep drafts editable with conflict protection so teammates do not overwrite one another's wave adjustments. When a plan version is ready for execution, require an explicit human approval with a written reason and preserve previous versions for history.",
           "Finally, pair the plan with exportable artifacts your team already uses: Markdown inside your engineering repo, CSV for program tracking and baseline HCL files for infrastructure review.",

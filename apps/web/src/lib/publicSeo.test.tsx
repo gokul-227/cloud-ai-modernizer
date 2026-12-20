@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { ALL_FAQ_ITEMS } from "@/lib/faq";
-import { GUIDES, countGuideWords } from "@/lib/guides";
-import { BRAND_NAME, CONTACT_EMAIL, origin, publicPageEntries, type PublicPagePath } from "@/lib/publicPages";
+import { longFormGuides as GUIDES, countGuideWords, getGuide } from "@/lib/guides";
+import { cardFile, publicMetadata, BRAND_NAME, CONTACT_EMAIL, origin, publicPageEntries, type PublicPagePath } from "@/lib/publicPages";
 
 afterEach(cleanup);
 
@@ -17,6 +17,12 @@ type RouteModule = {
 };
 
 const NEW_ROUTES: { path: PublicPagePath; load: () => Promise<RouteModule>; isGuide?: boolean; isFaq?: boolean }[] = [
+  { path: "/guides/angularjs-to-angular-or-react/", load: () => import("@/app/guides/angularjs-to-angular-or-react/page"), isGuide: true },
+  { path: "/guides/java-8-to-21/", load: () => import("@/app/guides/java-8-to-21/page"), isGuide: true },
+  { path: "/guides/jquery-to-modern-javascript/", load: () => import("@/app/guides/jquery-to-modern-javascript/page"), isGuide: true },
+  { path: "/guides/on-premises-to-cloud/", load: () => import("@/app/guides/on-premises-to-cloud/page"), isGuide: true },
+  { path: "/guides/cobol-modernisation/", load: () => import("@/app/guides/cobol-modernisation/page"), isGuide: true },
+  { path: "/quick-scan/", load: () => import("@/app/quick-scan/page") },
   { path: "/product/", load: () => import("@/app/product/page") },
   { path: "/product/code-review/", load: () => import("@/app/product/code-review/page") },
   { path: "/product/migration-plans/", load: () => import("@/app/product/migration-plans/page") },
@@ -60,8 +66,21 @@ describe("public SEO sitemap and robots", () => {
     for (const entry of entries) {
       expect(entry.url.startsWith(origin)).toBe(true);
       expect(entry.url.endsWith("/")).toBe(true);
-      expect(entry.lastModified).toBe("2026-12-19");
+      const pathname = new URL(entry.url).pathname;
+      const updated = pathname.startsWith("/guides/") || ["/", "/login/", "/privacy/", "/quick-scan/"].includes(pathname);
+      expect(entry.lastModified).toBe(updated ? "2026-12-20" : "2026-12-19");
     }
+  });
+
+  it("points every public page at a distinct static PNG for both card formats", () => {
+    const images = publicPageEntries.map(({ path, title }) => {
+      const metadata = publicMetadata(path);
+      const url = origin + "/share-cards/" + cardFile(path);
+      expect(metadata.openGraph?.images).toEqual([{ url, width: 1200, height: 630, alt: title }]);
+      expect(metadata.twitter?.images).toEqual([url]);
+      return url;
+    });
+    expect(new Set(images).size).toBe(images.length);
   });
 
   it("keeps robots.txt pointing to the sitemap", () => {
@@ -128,7 +147,17 @@ describe("public pages metadata, JSON-LD, headings and links", () => {
     if (isGuide) {
       const article = schemas.find((item) => item["@type"] === "TechArticle" || item["@type"] === "Article");
       expect(article).toBeTruthy();
-      expect(article?.datePublished).toBe("2026-12-19");
+      const guide = getGuide(routePath.split("/")[2]);
+      expect(article?.datePublished).toBe(GUIDES.includes(guide) ? "2026-12-19" : "2026-12-20");
+      expect(guide.sections.some(section => section.checklist?.length)).toBe(true);
+      expect(guide.faq.length).toBeGreaterThan(0);
+      const faq = schemas.find(item => item["@type"] === "FAQPage");
+      expect(faq?.mainEntity).toHaveLength(guide.faq.length);
+      for (const { question, answer } of guide.faq) {
+        expect(container.textContent).toContain(question);
+        expect(container.textContent).toContain(answer);
+        expect(JSON.stringify(faq)).toContain(answer);
+      }
       expect((article?.publisher as { name?: string })?.name).toBe(BRAND_NAME);
       expect(article?.author).toBeUndefined();
     }
@@ -160,7 +189,7 @@ describe("public pages metadata, JSON-LD, headings and links", () => {
 });
 
 describe("guides depth and forbidden claims scan", () => {
-  it("contains 6-10 guides each with 800-1500 words", () => {
+  it("contains 6-10 long-form guides each with 800-1500 words", () => {
     expect(GUIDES.length).toBeGreaterThanOrEqual(6);
     expect(GUIDES.length).toBeLessThanOrEqual(10);
     for (const guide of GUIDES) {
@@ -179,6 +208,7 @@ describe("guides depth and forbidden claims scan", () => {
       "src/lib/publicPages.ts",
       "src/lib/productPages.ts",
       "src/lib/faq.ts",
+      "src/lib/guides/migrations.ts",
       "src/lib/guides/part1.ts",
       "src/lib/guides/part2.ts",
       "src/components/public/PublicShell.tsx",

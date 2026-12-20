@@ -3,6 +3,9 @@ import type { Guide } from "./types";
 export const GUIDES_PART_1: Guide[] = [
   {
     slug: "assessing-a-legacy-codebase",
+    faq: [
+      { question: "Which systems belong in the inventory?", answer: "Include jobs, shared databases and external dependencies even when a different team deploys them. Name an owner for each handoff." },
+    ],
     path: "/guides/assessing-a-legacy-codebase/",
     title: "Assessing a legacy codebase",
     headline: "Assessing a Legacy Codebase Before Migration",
@@ -124,6 +127,10 @@ Operational posture   Health checks, replicas, Helm limits/PDB   Medium (hardeni
   },
   {
     slug: "strangler-fig-migration",
+    faq: [
+      { question: "How do we move from a monolith to services?", answer: "Extract one capability with its own tests and a clear data owner. Route a small set of requests through it and retain a way back before moving another capability." },
+      { question: "Should every module become a service?", answer: "No. Keep modules together where they share a transaction or always change together. Extract a service only when independent operation solves a concrete problem." },
+    ],
     path: "/guides/strangler-fig-migration/",
     title: "Strangler-fig migration guide",
     headline: "Planning a Strangler-Fig Migration Without Rewrites",
@@ -145,7 +152,7 @@ Operational posture   Health checks, replicas, Helm limits/PDB   Medium (hardeni
     sections: [
       {
         id: "choose-the-right-seams",
-        heading: "1. Find seams that align with traffic and risk",
+        heading: "1. Moving from a monolith to services — find seams that align with traffic and risk",
         paragraphs: [
           "The best first slice is rarely the most complex core domain and rarely a trivial static page that proves nothing. Pick a bounded capability with clear inputs and outputs, moderate traffic, measurable business value and minimal shared database writes — for example, PDF generation, notification dispatch, webhook ingestion, a read-only search endpoint or user authentication callbacks.",
           "Map call graphs and code imports before choosing the seam. If a candidate module imports ten internal helpers, mutates global request state and participates in a circular dependency with billing, untangle those references first or select a cleaner outer edge.",
@@ -237,6 +244,10 @@ Stage 5 (Retire)     : Keep route fallback ready for agreed bake window, then re
   },
   {
     slug: "python-2-to-3-checklist",
+    faq: [
+      { question: "Should syntax conversion come first?", answer: "Capture expected outputs first. A converted script can run successfully while integer division or implicit encoding changes its results." },
+      { question: "How can we test a Python 2 file importer?", answer: "Replay anonymised byte fixtures that include invalid input and non-ASCII names. Compare accepted rows, rejected rows and output bytes on both runtimes." },
+    ],
     path: "/guides/python-2-to-3-checklist/",
     title: "Python 2 to 3 upgrade checklist",
     headline: "Python 2 to Python 3 Upgrade Checklist for Teams",
@@ -359,6 +370,9 @@ rg -n "^FROM python:" --glob "*Dockerfile*" .`,
   },
   {
     slug: "java-8-to-17-checklist",
+    faq: [
+      { question: "Can the build stay on Java 8?", answer: "An older compiler target can help test runtime compatibility. Plan a separate build upgrade so plugins and tests also run on the intended JDK." },
+    ],
     path: "/guides/java-8-to-17-checklist/",
     title: "Java 8 to 17 upgrade checklist",
     headline: "Java 8 to Java 17 Upgrade Checklist for Architects",

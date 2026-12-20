@@ -1,23 +1,41 @@
 "use client";
 
+import { rememberInvitation, validInvite } from "@/lib/invitations";
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Setup } from "@/components/public/Setup";
 import { MailOpen } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { Button, ErrorNotice, Loading } from "@/components/ui";
 import { api, ApiError, session } from "@/lib/api";
 
+function subscribeHash(update: () => void) {
+  window.addEventListener("hashchange", update);
+  return () => window.removeEventListener("hashchange", update);
+}
+
 function Accept() {
-  const token = useSearchParams().get("token") ?? "";
+  const legacyToken = useSearchParams().get("token");
+  const hash = useSyncExternalStore(subscribeHash, () => location.hash, () => "");
+  const raw = legacyToken ?? new URLSearchParams(hash.slice(1)).get("token") ?? "";
+  const token = validInvite(raw) ? raw : "";
   const router = useRouter();
   const qc = useQueryClient();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const signedOut = !session.token();
+  async function switchAccount() {
+    setBusy(true);
+    await session.logout();
+    session.setOrg(null);
+    qc.clear();
+    rememberInvitation(token);
+    router.replace("/login/");
+  }
+
   const accept = async () => {
     setBusy(true);
     setError(null);
@@ -49,8 +67,8 @@ function Accept() {
       )}
       {signedOut ? (
         <>
-          <p>Sign in with the invited email address first, then open the invitation link again.</p>
-          <a className="action w-full bg-brand-600 text-white hover:bg-brand-700" href="/login/">Sign in</a>
+          <p>Sign in with the invited email address to return here and confirm. If needed, reopen your invitation.</p>
+          <a className="action w-full bg-brand-600 text-white hover:bg-brand-700" href="/login/" onClick={() => rememberInvitation(token)}>Sign in</a>
         </>
       ) : (
         <>
@@ -63,6 +81,9 @@ function Accept() {
           <Button className="w-full" onClick={accept} loading={busy} disabled={!token}>
             {busy ? "Joining organization…" : "Accept invitation"}
           </Button>
+          {token && <Button variant="secondary" className="w-full" disabled={busy} onClick={switchAccount}>
+            Sign out and use the invited email
+          </Button>}
         </>
       )}
     </Setup>

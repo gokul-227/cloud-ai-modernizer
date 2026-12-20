@@ -63,7 +63,7 @@ export function GuideCover({ variant = 0 }: { variant?: number }) {
     <div aria-hidden="true" className="overflow-hidden rounded-xl" style={{ background: `linear-gradient(125deg,${a},${b})` }}>
       <svg viewBox="0 0 366 150" className="block h-36 w-full">
         <circle cx="338" cy="12" r="58" fill="#fff" opacity=".13" /><circle cx="22" cy="142" r="50" fill="#fff" opacity=".12" />
-        {motif(index, a, b)}
+        {variant === 9 ? <Upgrade from="8" to="21" color={a} /> : motif(variant >= 8 ? [0, 1, 0, 5, 7][variant - 8] ?? 0 : index, a, b)}
       </svg>
     </div>
   );

@@ -6,6 +6,8 @@ afterEach(cleanup);
 
 it("labels the report as an example and sends both review actions to sign-in", () => {
   render(<Landing />);
+  expect(document.querySelectorAll("#example")).toHaveLength(1);
+  expect(screen.getByRole("link", { name: /Quick scan without sign-in/ }).getAttribute("href")).toMatch(/^\/quick-scan\/?$/);
   const example = within(screen.getByRole("article"));
   expect(example.getByText("Example report")).toBeTruthy();
   expect(example.getByText("FROM python:latest")).toBeTruthy();

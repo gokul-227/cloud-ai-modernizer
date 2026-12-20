@@ -33,7 +33,7 @@ export const CLOUDS = [
 export const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
 
 export const slugify = (s: string) =>
-  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").padEnd(3, "0").slice(0, 63);
+  s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 63).replace(/-$/, "").padEnd(3, "0");
 
 export type SourceDraft = {
   kind: SourceKind;
@@ -56,7 +56,7 @@ export const emptySource = (): SourceDraft => ({
 export function isPublicGitUrl(url: string): boolean {
   try {
     const u = new URL(url.trim());
-    return u.protocol === "https:" && u.hostname.includes(".") && u.pathname.split("/").filter(Boolean).length >= 2;
+    return u.protocol === "https:" && !u.username && !u.password && !u.search && !u.hash && u.hostname.includes(".") && u.pathname.split("/").filter(Boolean).length >= 2;
   } catch {
     return false;
   }
@@ -68,7 +68,7 @@ export function sourceError(d: SourceDraft): string | null {
     case "requirements":
       return d.requirements.trim().length < 20 ? "Describe the product in at least 20 characters." : null;
     case "git":
-      return isPublicGitUrl(d.url) ? null : "Enter an https URL such as https://github.com/owner/repo.";
+      return isPublicGitUrl(d.url) ? null : "Enter a public HTTPS repository URL without credentials, query or fragment, such as https://github.com/owner/repo.";
     case "github":
       return d.githubIntegration && d.githubRepo ? null : "Choose a repository.";
     case "archive":
@@ -101,15 +101,16 @@ export const reviewHref = (id: string) => `/app/reviews/detail/?id=${encodeURICo
 export type FirstRunState = { projects: number; reviews: number; members: number; hasProvider: boolean };
 export function firstRunChecklist(s: FirstRunState) {
   return [
-    { id: "code", label: "Connect code", href: "/app/get-started/", done: s.projects > 0 },
+    { id: "code", label: "Create a project", href: "/app/get-started/", done: s.projects > 0 },
     { id: "review", label: "Run your first review", href: "/app/get-started/", done: s.reviews > 0 },
     { id: "provider", label: "Add your AI key", href: "/app/settings/ai-provider/", done: s.hasProvider },
-    { id: "teammate", label: "Invite a teammate", href: "/app/members/", done: s.members > 1 },
+    { id: "teammate", label: "Invite a teammate", href: "/app/members/#invite", done: s.members > 1 },
   ];
 }
-export function trialMessage(c: { has_org_provider: boolean; trial_exhausted: boolean }) {
+export function trialMessage(c: { has_org_provider: boolean; trial_exhausted: boolean; platform_fallback?: boolean; ai_providers?: string[] }) {
   if (c.has_org_provider) return "AI reviews use your organization’s configured provider.";
   if (c.trial_exhausted) return "Your free AI review trial is used. Add an AI key to enable AI analysis.";
+  if (c.platform_fallback === false || c.ai_providers?.length === 0) return "Static checks are available. Add your own AI key for AI analysis.";
   return "Your free AI review trial is available. Add your own key any time.";
 }
 

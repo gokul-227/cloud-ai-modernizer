@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CheckSquare } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { type Guide, getGuide } from "@/lib/guides";
-import { BRAND_NAME, articleJsonLd } from "@/lib/publicPages";
+import { BRAND_NAME, articleJsonLd, faqJsonLd } from "@/lib/publicPages";
 import { GuideCover } from "@/components/public/GuideCover";
 
 export function GuideView({ guide }: { guide: Guide }) {
@@ -17,11 +17,13 @@ export function GuideView({ guide }: { guide: Guide }) {
         { name: guide.title, path: guide.path },
       ]}
       extraJsonLd={[
+        faqJsonLd(guide.faq),
         articleJsonLd({
           path: guide.path,
           headline: guide.headline,
           description: guide.summary,
           datePublished: guide.datePublished,
+          dateModified: "2026-12-20",
           keywords: guide.keywords,
         }),
       ]}
@@ -46,6 +48,7 @@ export function GuideView({ guide }: { guide: Guide }) {
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             <StartFreeButton />
+            <Link href="/quick-scan/" className="action soft max-sm:w-full">Try the free quick scan</Link>
             <a
               href="#how-product-helps"
               className="action bg-slate-100 hover:brightness-95 max-sm:w-full dark:bg-slate-800"
@@ -135,6 +138,19 @@ export function GuideView({ guide }: { guide: Guide }) {
             </div>
           </section>
         </div>
+
+        <section className="panel space-y-3 p-5">
+          <h2 className="text-xl font-bold">Frequently asked questions</h2>
+          {guide.faq.map(({ question, answer }) => (
+            <details key={question}>
+              <summary className="cursor-pointer font-semibold">{question}</summary>
+              <p className="mt-2">{answer}</p>
+            </details>
+          ))}
+          {guide.slug === "dotnet-framework-to-dotnet-checklist" && (
+            <a className="block text-link underline" href="https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core">Check Microsoft’s .NET support dates</a>
+          )}
+        </section>
 
         <section aria-labelledby="related" className="grid gap-4 md:grid-cols-2">
           <div className="panel p-5">

@@ -1,5 +1,6 @@
 "use client";
 
+import { takeInvitation } from "@/lib/invitations";
 import { Building2, FileSearch, MailOpen } from "lucide-react";
 import WorkOS from "./WorkOS";
 import { PublicShell } from "@/components/public/PublicShell";
@@ -31,7 +32,7 @@ export default function Login() {
         org: false,
       });
       session.setToken(access_token);
-      router.replace("/select/");
+      router.replace(takeInvitation() ?? "/select/");
     } catch (err) {
       setError(err);
     } finally {
@@ -86,7 +87,7 @@ export default function Login() {
             <MailOpen className="size-5 shrink-0 text-link" aria-hidden />
             <p className="text-xs text-slate-500">
               <strong className="block text-sm text-slate-900 dark:text-slate-100">Have an invitation?</strong>
-              Sign in with the email address that received the invite, then open the invite link again.
+              Sign in with the email address that received the invite. If you aren’t returned to confirmation, open the invite link again.
             </p>
           </div>
         </section>

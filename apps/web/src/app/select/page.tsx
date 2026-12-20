@@ -8,18 +8,17 @@ import { useRouter } from "next/navigation";
 import { Building2, ChevronRight, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { Button, ErrorNotice, Loading } from "@/components/ui";
-import { session } from "@/lib/api";
-import { useMe } from "@/lib/hooks";
+import { useMe, useRequireSession } from "@/lib/hooks";
 
 export default function SelectOrganization() {
   const qc = useQueryClient();
   const router = useRouter();
-  const { data: me, isLoading, isFetching, error } = useMe();
+  const { data: me, isLoading, isFetching, error, refetch } = useMe();
+  const signedIn = useRequireSession(error);
 
   useEffect(() => {
-    if (!session.token()) router.replace("/login/");
-    else if (me && !isFetching && !me.is_staff && me.memberships.length === 0) router.replace("/onboarding/");
-  }, [me, isFetching, router]);
+    if (signedIn && !error && me && !isFetching && !me.is_staff && me.memberships.length === 0) router.replace("/onboarding/");
+  }, [signedIn, error, me, isFetching, router]);
 
   const choose = (id: string) => {
     chooseOrganization(qc, id);
@@ -28,8 +27,8 @@ export default function SelectOrganization() {
 
   return (
     <Setup title="Choose an organization">
-      <ErrorNotice error={error} />
-      {isLoading || !me ? (
+      <ErrorNotice error={error} onRetry={() => refetch()} />
+      {!signedIn || isLoading || !me ? (
         !error && <Loading label="Loading organizations" />
       ) : (
         <>

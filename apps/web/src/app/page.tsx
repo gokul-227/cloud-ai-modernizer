@@ -64,6 +64,7 @@ export default function Landing() {
             <p className="mt-3 font-medium">Free during launch — bring your own AI key</p>
             <div className="my-5 flex flex-wrap gap-2">
               <StartReview />
+              <Link href="/quick-scan/" className="action soft max-sm:w-full"><FileSearch size={18} /> Quick scan without sign-in</Link>
               <a href="#report" className="action bg-slate-100 hover:brightness-95 max-sm:w-full dark:bg-slate-800">See what you get</a>
             </div>
             <ul className="space-y-3">

@@ -1,35 +1,68 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { takeInvitation } from "@/lib/invitations";
 import { session } from "@/lib/api";
+import { Providers } from "../providers";
 import AcceptPage from "./page";
 
-const params = new URLSearchParams();
-vi.mock("next/navigation", () => ({ useRouter: () => ({}), useSearchParams: () => params }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(location.search),
+  useRouter: () => ({ replace }),
+}));
 
 afterEach(() => {
   cleanup();
+  history.replaceState(null, "", "/");
+  localStorage.clear();
+  sessionStorage.clear();
   vi.restoreAllMocks();
-  params.delete("token");
+  replace.mockReset();
 });
 
-function renderInvite() {
-  render(<QueryClientProvider client={new QueryClient()}><AcceptPage /></QueryClientProvider>);
-}
-
-it("explains an incomplete link and prevents submission", () => {
-  vi.spyOn(session, "token").mockReturnValue(crypto.randomUUID());
-  renderInvite();
-  expect(screen.getByRole("alert").textContent).toContain("incomplete");
-  expect(screen.getByRole("button", { name: "Accept invitation" }).hasAttribute("disabled")).toBe(true);
+it.each(["#", "?"])("requires confirmation and accepts %s links in the invited organization", async prefix => {
+  const token = crypto.randomUUID();
+  session.setToken(crypto.randomUUID());
+  session.setOrg("personal");
+  history.replaceState(null, "", "/accept/" + prefix + "token=" + token);
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ organization_id: "invited" }));
+  render(<Providers><AcceptPage /></Providers>);
+  expect(request).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("Accept invitation"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/dashboard/"));
+  expect(session.org()).toBe("invited");
+  expect(request.mock.calls[0][1]?.body).toBe(JSON.stringify({ token }));
+  expect(request.mock.calls[0][1]?.headers).not.toHaveProperty("X-Organization-Id");
 });
 
-it("keeps invitation details out of the sign-in link and page text", () => {
-  vi.spyOn(session, "token").mockReturnValue(null);
-  const value = crypto.randomUUID();
-  params.set("token", value);
-  renderInvite();
-  expect(screen.getAllByRole("link", { name: "Sign in" }).some((link) => link.getAttribute("href") === "/login/")).toBe(true);
-  expect(document.body.textContent).not.toContain(value);
-  expect(screen.getByText(/open the invitation link again/)).toBeTruthy();
+it("allows wrong-account recovery without accepting or losing the pending invitation", async () => {
+  const token = crypto.randomUUID();
+  session.setToken(crypto.randomUUID());
+  session.setOrg("personal");
+  history.replaceState(null, "", "/accept/#token=" + token);
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ title: "Wrong account" }, { status: 403 }));
+  render(<Providers><AcceptPage /></Providers>);
+  fireEvent.click(screen.getByText("Accept invitation"));
+  await screen.findByText(/make sure you signed in/);
+  fireEvent.click(screen.getByText("Sign out and use the invited email"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/login/"));
+  expect(session.org()).toBeNull();
+  expect(session.token()).toBeNull();
+  expect(takeInvitation()).toBe("/accept/#token=" + token);
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("uses the current fragment after opening a different link in the same tab", async () => {
+  session.setToken(crypto.randomUUID());
+  history.replaceState(null, "", "/accept/#token=" + crypto.randomUUID());
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({ organization_id: "new" }));
+  render(<Providers><AcceptPage /></Providers>);
+  const token = crypto.randomUUID();
+  act(() => {
+    history.replaceState(null, "", "/accept/#token=" + token);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
+  fireEvent.click(screen.getByText("Accept invitation"));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/dashboard/"));
+  expect(request.mock.calls[0][1]?.body).toBe(JSON.stringify({ token }));
 });

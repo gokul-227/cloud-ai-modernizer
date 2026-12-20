@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { cleanup, fireEvent, render as mount, screen, waitFor } from "@testing-library/react";
-import { api } from "@/lib/api";
+import { api, session } from "@/lib/api";
 import { afterEach, expect, it, vi } from "vitest";
 import AIProviders from "./page";
 
@@ -36,6 +36,7 @@ vi.mock("@/lib/api", async (orig) => ({ ...await orig<object>(), api: vi.fn() })
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -65,10 +66,31 @@ it("fills the preset, saves, tests and confirms before removal", async () => {
   fireEvent.change(screen.getByLabelText(/API key/), { target: { value: crypto.randomUUID() } });
   fireEvent.click(screen.getByText("Save"));
   fireEvent.click(await screen.findByText("Test connection"));
-  expect(await screen.findByText(/auth failed/)).toBeTruthy();
+  expect((await screen.findByText(/auth failed/)).getAttribute("role")).toBe("alert");
   fireEvent.click(screen.getByText("Delete"));
   expect(screen.getByRole("dialog").textContent).toContain("test-model");
-  expect(api).not.toHaveBeenCalledWith(path + "/first", { method: "DELETE" });
+  expect(api).not.toHaveBeenCalledWith(path + "/first", expect.objectContaining({ method: "DELETE" }));
   fireEvent.click(screen.getByRole("button", { name: "Delete provider" }));
   await waitFor(() => expect(screen.getByRole("heading", { name: "No AI provider saved yet" })).toBeTruthy());
+});
+
+it("clears the typed key on an endpoint change and binds the save to the original team", async () => {
+  session.setOrg("original");
+  vi.mocked(api).mockResolvedValue({ items: [], platform_fallback: false });
+  mount(<QueryClientProvider client={new QueryClient()}><AIProviders /></QueryClientProvider>);
+  const add = await screen.findByRole("button", { name: "Add provider" });
+  const dialog = document.querySelector("dialog")!;
+  dialog.showModal = () => { dialog.open = true; };
+  dialog.close = () => { dialog.open = false; };
+  fireEvent.click(add);
+  fireEvent.change(screen.getByLabelText(/API key/), { target: { value: crypto.randomUUID() } });
+  fireEvent.change(screen.getByLabelText(/Base URL/), { target: { value: "https://provider.example/v1" } });
+  expect((screen.getByLabelText(/API key/) as HTMLInputElement).value).toBe("");
+  fireEvent.change(screen.getByLabelText(/Model name/), { target: { value: "test-model" } });
+  fireEvent.change(screen.getByLabelText(/API key/), { target: { value: crypto.randomUUID() } });
+  session.setOrg("other");
+  fireEvent.click(screen.getByText("Save"));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/ai-providers", expect.objectContaining({
+    method: "POST", expectedOrg: "original",
+  })));
 });

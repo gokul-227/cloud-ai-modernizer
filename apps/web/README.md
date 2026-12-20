@@ -34,3 +34,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+### Growth checks
+
+Run the standard web checks and static build in this directory. If local port binding is unavailable for Turbopack, use `npm run build -- --webpack`. Both build paths compile Tailwind. Run `node scripts/audit-public.mjs` to check the exported sitemap, internal links, metadata, CSS and PNG cards. With Playwright and its Chromium binary installed, `node scripts/growth-e2e.mjs` checks both viewport sizes, theme layouts, scan privacy and invite sign-in against the local export. It intercepts all requests and uses test-only API responses.

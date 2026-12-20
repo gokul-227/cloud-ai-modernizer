@@ -70,19 +70,24 @@ export async function freshToken(): Promise<string | null> {
   return refreshing;
 }
 
-type Opts = { method?: string; body?: unknown; org?: boolean; idempotencyKey?: string; blob?: boolean };
+type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
+  const expectedOrg = opts.expectedOrg === undefined && opts.org !== false ? session.org() : opts.expectedOrg;
   const token = path.startsWith("/api/v1/auth/") ? null : await freshToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (opts.org !== false && session.org()) headers["X-Organization-Id"] = session.org()!;
-  if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  const org = session.org();
+  if (expectedOrg !== undefined && expectedOrg !== org) {
+    throw new Error("Your organization changed. Reload before continuing.");
+  }
+  if (opts.org !== false && org) headers["X-Organization-Id"] = org;
+  if (opts.body !== undefined && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
   const res = await fetch(`${API_URL}${path}`, {
     method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
     headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    body: opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body),
   });
   if (res.status === 204) return undefined as T;
   if (opts.blob && res.ok) return (await res.blob()) as T;
@@ -285,18 +290,11 @@ export type Finding = {
   status_reason: string | null;
 };
 
-/** Multipart upload (the JSON client cannot send files). */
-export async function uploadArchive(projectId: string, file: File): Promise<Source> {
+/** Let fetch supply the multipart boundary while sharing auth and tenant checks. */
+export async function uploadArchive(projectId: string, file: File, expectedOrg = session.org()): Promise<Source> {
   const form = new FormData();
   form.append("file", file);
-  const headers: Record<string, string> = { Accept: "application/json" };
-  const token = await freshToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (session.org()) headers["X-Organization-Id"] = session.org()!;
-  const res = await fetch(`${API_URL}/api/v1/projects/${projectId}/sources/archive`, { method: "POST", headers, body: form });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
-  return data as Source;
+  return api<Source>(`/api/v1/projects/${projectId}/sources/archive`, { body: form, expectedOrg });
 }
 
 // ---- Integrations

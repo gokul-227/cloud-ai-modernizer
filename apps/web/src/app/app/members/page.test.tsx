@@ -1,15 +1,31 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../../providers";
+import { session } from "@/lib/api";
+import { InviteTeam } from "@/components/InviteTeam";
 import Members from "./page";
 
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); localStorage.clear(); });
+
+const roles = [
+  { key: "developer", name: "Developer", permissions: ["members:read"], builtin: true },
+  { key: "custom_manager", name: "Manager", permissions: ["members:read", "members:manage"], builtin: false },
+  { key: "org_owner", name: "Owner", permissions: ["members:read", "members:manage", "org:delete"], builtin: true },
+];
+function account(role_key = "custom_manager") {
+  session.setOrg("team");
+  session.setToken(crypto.randomUUID());
+  return { memberships: [{ organization: { id: "team" }, role_key }] };
+}
 
 it("shows inline feedback and does not send an invalid invitation", async () => {
+  const me = account();
   const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
     const url = String(input);
     if (url.includes("/invitations")) return Response.json({ items: [], next_cursor: null });
-    if (url.includes("/roles")) return Response.json([{ key: "developer", name: "Developer", permissions: [], builtin: true }]);
+    if (url.endsWith("/me")) return Response.json(me);
+    if (url.includes("/roles")) return Response.json(roles);
     return Response.json([]);
   });
   render(<Providers><Members /></Providers>);
@@ -17,4 +33,95 @@ it("shows inline feedback and does not send an invalid invitation", async () => 
   fireEvent.submit(screen.getByRole("button", { name: "Create invitation" }).closest("form")!);
   expect((await screen.findByRole("alert")).textContent).toContain("Enter a valid email address.");
   expect(fetcher.mock.calls.some(([input, init]) => String(input).includes("/api/v1/invitations") && init?.method === "POST")).toBe(false);
+});
+
+it("offers managers a scoped copyable link and paginated acceptance history", async () => {
+  const me = account();
+  const token = crypto.randomUUID();
+  const writeText = vi.fn();
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  const entry = { id: "i", email: "person@example.org", role_key: "developer", expires_at: new Date(Date.now() + 600000).toISOString() };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json(me);
+    if (url.endsWith("/roles")) return Response.json(roles);
+    if (url.endsWith("/invitations?cursor=more")) return Response.json({ items: [{ ...entry, accepted_at: new Date().toISOString() }] });
+    if (url.endsWith("/invitations")) {
+      if (init?.method === "POST") return Response.json({ ...entry, accept_token: token });
+      return Response.json({ items: [{ ...entry, id: "expired", expires_at: "2000-01-01" }], next_cursor: "more" });
+    }
+    return Response.json([]);
+  });
+  render(<Providers><InviteTeam review /><Members /></Providers>);
+  expect((await screen.findByRole("link", { name: "Invite a teammate" })).getAttribute("href")).toMatch(/members\/?#invite/);
+  expect(screen.queryByRole("option", { name: "Owner" })).toBeNull();
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: entry.email } });
+  fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
+  fireEvent.click(await screen.findByText("Copy invitation link"));
+  await screen.findByText("Invitation link copied.");
+  expect(writeText).toHaveBeenCalledWith(location.origin + "/accept/#token=" + token);
+  expect(screen.queryByText("Revoke")).toBeNull();
+  fireEvent.click(screen.getByText("Load older invitations"));
+  await screen.findByText("Accepted invitations (1)");
+  expect(screen.queryByText("Copy invitation link")).toBeNull();
+});
+
+it("hides invitation actions from a member without manage access", async () => {
+  const me = account("developer");
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json(me);
+    if (url.endsWith("/roles")) return Response.json(roles);
+    if (url.endsWith("/invitations")) return Response.json({ items: [] });
+    return Response.json([]);
+  });
+  render(<Providers><InviteTeam /><Members /></Providers>);
+  await screen.findByText("Manager");
+  expect(screen.queryByText("Create invitation")).toBeNull();
+  expect(screen.queryByText("Invite a teammate")).toBeNull();
+});
+
+it("does not create an invitation for another tab’s selected organization", async () => {
+  const me = account();
+  const request = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json(me);
+    if (url.endsWith("/roles")) return Response.json(roles);
+    if (url.endsWith("/invitations")) return Response.json({ items: [] });
+    return Response.json([]);
+  });
+  render(<Providers><Members /></Providers>);
+  fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "person@example.org" } });
+  session.setOrg("other");
+  fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
+  await screen.findByText(/organization changed/);
+  expect(request.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
+});
+
+it("retires the one-time link and pending count at expiry without a refresh", async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["me"], account());
+  client.setQueryData(["roles"], roles);
+  client.setQueryData(["members"], []);
+  const entry = { id: "i", email: "person@example.org", role_key: "developer", expires_at: new Date(Date.now() + 5000).toISOString() };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json(account());
+    if (url.endsWith("/invitations")) return Response.json(init?.method === "POST"
+      ? { ...entry, accept_token: crypto.randomUUID() }
+      : { items: [entry], next_cursor: null });
+    return Response.json([]);
+  });
+  render(<QueryClientProvider client={client}><Members /></QueryClientProvider>);
+  fireEvent.change(screen.getByLabelText("Email"), { target: { value: entry.email } });
+  fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+  expect(screen.getByText("Copy invitation link")).toBeTruthy();
+  expect(screen.getByText("1 pending")).toBeTruthy();
+  await act(async () => { await vi.advanceTimersByTimeAsync(4900); });
+  expect(screen.queryByText("Copy invitation link")).toBeNull();
+  expect(screen.getByText("0 pending")).toBeTruthy();
+  expect(screen.queryByText("Revoke")).toBeNull();
+  client.clear();
 });

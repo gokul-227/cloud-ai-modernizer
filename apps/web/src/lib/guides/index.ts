@@ -1,10 +1,12 @@
+import { migrationGuides } from "./migrations";
 import { GUIDES_PART_1 } from "./part1";
 import { GUIDES_PART_2 } from "./part2";
 import type { Guide } from "./types";
 
 export type { Guide, GuideSection } from "./types";
 
-export const GUIDES: Guide[] = [...GUIDES_PART_1, ...GUIDES_PART_2];
+export const longFormGuides = [...GUIDES_PART_1, ...GUIDES_PART_2];
+export const GUIDES: Guide[] = [...longFormGuides, ...migrationGuides];
 
 export function getGuide(slug: string): Guide {
   const guide = GUIDES.find((item) => item.slug === slug);

@@ -1,0 +1,65 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { session } from "@/lib/api";
+import AppLayout from "./layout";
+import SelectOrganization from "../select/page";
+
+const router = { replace: vi.fn(), push: vi.fn() };
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/app/dashboard/" }));
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+function openPage(status: number, select = false) {
+  session.setOrg("team");
+  session.setToken(crypto.randomUUID());
+  let fails = true;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    if (String(input).endsWith("/config")) return Response.json({ mode: "workos" });
+    if (fails) {
+      fails = false;
+      return Response.json({ title: "Unable to load account" }, { status });
+    }
+    return Response.json({
+      display_name: "Tester", email: "tester@example.org",
+      memberships: [{ organization: { id: "team", name: "Team" }, role_name: "Member" }],
+    });
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}>
+    {select ? <SelectOrganization /> : <AppLayout>Private workspace</AppLayout>}
+  </QueryClientProvider>);
+}
+
+it.each([true, false])("preserves the session and retries a temporary account failure (selector %s)", async select => {
+  openPage(503, select);
+  const original = session.token();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await screen.findByText(select ? "Team" : "Private workspace");
+  expect(session.token()).toBe(original);
+  expect(session.org()).toBe("team");
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+it.each([true, false])("returns expired sessions to sign-in (selector %s)", async select => {
+  openPage(401, select);
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login/"));
+  expect(session.token()).toBeNull();
+  expect(session.org()).toBeNull();
+  expect(screen.queryByText("Private workspace")).toBeNull();
+});
+
+it("hides stale cached content after a cross-tab organization change", async () => {
+  openPage(503);
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await screen.findByText("Private workspace");
+  session.setOrg("other");
+  fireEvent(window, new StorageEvent("storage", { key: "acf.org", newValue: "other" }));
+  expect(screen.queryByText("Private workspace")).toBeNull();
+  expect(screen.getByText("Reload workspace")).toBeTruthy();
+});

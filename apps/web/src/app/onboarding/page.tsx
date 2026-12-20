@@ -1,5 +1,6 @@
 "use client";
 
+import { slugify } from "@/lib/firstRun";
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +16,7 @@ export default function Onboarding() {
   const qc = useQueryClient();
   useEffect(() => { if (!session.token()) router.replace("/login/"); }, [router]);
   const [orgName, setOrgName] = useState("");
+  const [createdOrg, setCreatedOrg] = useState<Org | null>(null);
   const [wsName, setWsName] = useState("Default");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -22,13 +24,19 @@ export default function Onboarding() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy || orgName.trim().length < 2 || wsName.trim().length < 2) return;
     setBusy(true);
     setError(null);
     try {
-      const org = await api<Org>("/api/v1/organizations", { body: { name: orgName }, org: false, idempotencyKey: keys.org });
-      chooseOrganization(qc, org.id);
-      const slug = wsName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").padEnd(3, "0").slice(0, 63);
-      await api<Workspace>("/api/v1/workspaces", { body: { name: wsName, slug }, idempotencyKey: keys.ws });
+      const org = createdOrg ?? await api<Org>("/api/v1/organizations", {
+        body: { name: orgName.trim() }, org: false, idempotencyKey: keys.org,
+      });
+      setCreatedOrg(org);
+      if (!createdOrg) chooseOrganization(qc, org.id);
+      await api<Workspace>("/api/v1/workspaces", {
+        expectedOrg: org.id,
+        body: { name: wsName.trim(), slug: slugify(wsName) }, idempotencyKey: keys.ws,
+      });
       router.replace("/app/get-started/");
     } catch (err) {
       setError(err);
@@ -42,14 +50,14 @@ export default function Onboarding() {
       <p>You’ll be the owner. You can invite your team after setup.</p>
       <form onSubmit={submit} aria-busy={busy} className="space-y-4">
         <Field label="Organization name" hint="Use a name your team will recognise.">
-          <Input required minLength={2} autoComplete="organization" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+          <Input required minLength={2} maxLength={200} disabled={busy || !!createdOrg} autoComplete="organization" value={orgName} onChange={(e) => setOrgName(e.target.value)} />
         </Field>
         <Field label="First workspace" hint="A workspace groups projects by team, client or department.">
-          <Input required minLength={2} value={wsName} onChange={(e) => setWsName(e.target.value)} />
+          <Input required minLength={2} maxLength={200} disabled={busy} value={wsName} onChange={(e) => setWsName(e.target.value)} />
         </Field>
         <ErrorNotice error={error} />
-        <Button type="submit" loading={busy} className="w-full">
-          {busy ? "Creating organization…" : "Create organization"}
+        <Button type="submit" disabled={orgName.trim().length < 2 || wsName.trim().length < 2} loading={busy} className="w-full">
+          {createdOrg ? "Finish workspace setup" : busy ? "Creating organization…" : "Create organization"}
         </Button>
       </form>
     </Setup>

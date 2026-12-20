@@ -22,7 +22,7 @@ export const publicPageEntries = [
     description:
       "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating. Free during launch with your own AI key.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "weekly",
     priority: 1.0,
   },
@@ -31,9 +31,17 @@ export const publicPageEntries = [
     title: "Sign in or sign up",
     description:
       "Sign in or create your Cloud AI Modernizer workspace to run static code reviews, map architecture and plan cloud migrations.",
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.6,
+  },
+  {
+    path: "/quick-scan/",
+    title: "Legacy code quick scan",
+    description: "Check legacy syntax, frameworks and old dependency versions in your browser. No uploads, sign-in or AI key. Share a code-free summary.",
+    lastModified: "2026-12-20",
+    changeFrequency: "monthly",
+    priority: 0.9,
   },
   {
     path: "/pricing/",
@@ -66,7 +74,7 @@ export const publicPageEntries = [
     title: "Privacy notice",
     description:
       "How Cloud AI Modernizer handles sign-in, stored project material, AI provider requests and contact details for data questions.",
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "yearly",
     priority: 0.3,
   },
@@ -166,7 +174,7 @@ export const publicPageEntries = [
     description:
       "Practical engineering guides on legacy codebase assessment, strangler-fig migrations, runtime upgrades, ETL pipelines and dependency triage.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "weekly",
     priority: 0.9,
   },
@@ -176,7 +184,7 @@ export const publicPageEntries = [
     description:
       "Step-by-step framework for auditing architecture, data stores, security flows, dependencies and deployment config before a cloud migration.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -186,7 +194,7 @@ export const publicPageEntries = [
     description:
       "How to carve out seams, route traffic safely, decouple shared data stores and sequence releases during an incremental strangler-fig migration.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -196,7 +204,7 @@ export const publicPageEntries = [
     description:
       "A practical checklist for migrating legacy Python 2 and end-of-life Python 3 services: runtime audits, typing, dependencies and rollout.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -206,7 +214,7 @@ export const publicPageEntries = [
     description:
       "Practical Java 8 to 17 migration checklist covering modules, removed APIs, GC defaults, Spring/Jakarta updates, Maven/Gradle and container tuning.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -216,7 +224,7 @@ export const publicPageEntries = [
     description:
       "Step-by-step checklist for moving .NET Framework apps to modern .NET: SDK-style projects, NuGet triage, ASP.NET Core shifts and Linux hosting.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -226,7 +234,7 @@ export const publicPageEntries = [
     description:
       "How to map lineage across Airflow, dbt, Spark, SQL and Kafka, validate idempotency, triage secrets and move batch jobs in controlled waves.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -236,7 +244,7 @@ export const publicPageEntries = [
     description:
       "How to separate exploitable risk from upgrade noise across lockfiles, OSV advisories, transitive packages and end-of-life runtimes.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -246,7 +254,52 @@ export const publicPageEntries = [
     description:
       "How to write a practical cloud migration plan with dependency waves, clear 7R-style strategies, rollback checks, sizing rules and approvals.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-20",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
+    path: "/guides/angularjs-to-angular-or-react/",
+    title: "Migrating AngularJS to Angular or React",
+    description: "Choose an AngularJS replacement by porting a single route. Test binding, routing, form state and cleanup before moving the rest of the UI.",
+    absoluteTitle: true,
+    lastModified: "2026-12-20",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
+    path: "/guides/java-8-to-21/",
+    title: "Java 8 to Java 21 migration checklist",
+    description: "Separate JDK, build and framework changes. Check encoding, removed APIs, reflective access and operational behaviour on the way to Java 21.",
+    absoluteTitle: true,
+    lastModified: "2026-12-20",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
+    path: "/guides/jquery-to-modern-javascript/",
+    title: "From jQuery to modern JavaScript",
+    description: "Replace selectors, delegated events and AJAX calls in small batches while preserving keyboard behaviour, form encoding and error messages.",
+    absoluteTitle: true,
+    lastModified: "2026-12-20",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
+    path: "/guides/on-premises-to-cloud/",
+    title: "On-premises to cloud migration basics",
+    description: "Plan a first cloud move around dependencies, network paths, recovery targets and a rollback drill. Compare rehosting with changing the platform.",
+    absoluteTitle: true,
+    lastModified: "2026-12-20",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
+    path: "/guides/cobol-modernisation/",
+    title: "COBOL modernisation for batch systems",
+    description: "Map copybooks, job steps and file contracts before choosing whether to retain, wrap or replace COBOL. Reconcile results and rehearse restarts.",
+    absoluteTitle: true,
+    lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -268,9 +321,14 @@ export function publicPageConfig(path: PublicPagePath): PublicPageConfig {
   return entry;
 }
 
+export function cardFile(path: PublicPagePath) {
+  return (path === "/" ? "home" : path.slice(1, -1).replaceAll("/", "-")) + ".png";
+}
+
 export function publicMetadata(path: PublicPagePath): Metadata {
   const entry = publicPageConfig(path);
   const url = origin + path;
+  const card = origin + "/share-cards/" + cardFile(path);
   return {
     title: entry.absoluteTitle ? { absolute: entry.title } : entry.title,
     description: entry.description,
@@ -281,9 +339,11 @@ export function publicMetadata(path: PublicPagePath): Metadata {
       description: entry.description,
       url,
       siteName: BRAND_NAME,
+      images: [{ url: card, width: 1200, height: 630, alt: entry.title }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
+      images: [card],
       title: entry.title,
       description: entry.description,
     },
@@ -322,6 +382,7 @@ export function articleJsonLd(params: {
     description: params.description,
     url,
     mainEntityOfPage: url,
+    image: origin + "/share-cards/" + cardFile(params.path),
     datePublished: params.datePublished,
     dateModified: params.dateModified ?? params.datePublished,
     publisher: {

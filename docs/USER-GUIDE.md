@@ -14,7 +14,7 @@ Your first verified sign-in creates an organization you own.
 
 The product is free during launch. Without a provider, the default trial covers three completed AI-assisted reviews per organization. After that, static checks still work and the report marks AI areas as unanalysed. Add a key and run a new review to use AI again.
 
-If someone invited you, sign in with the invited email address and reopen the invitation link to join their organization. For help, email contact@ai-software-modernizer.com.
+If someone invited you, sign in with the invited email address and confirm the invitation. If sign-in was interrupted, reopen the link. For help, email contact@ai-software-modernizer.com.
 
 ## 2. Organization, workspace, project
 - **Organization**: your company. Invite colleagues under *Members* and give them roles (owner, admin, member, read-only, or custom roles).
@@ -22,7 +22,7 @@ If someone invited you, sign in with the invited email address and reopen the in
 - **Project**: one product or service you want reviewed.
 Use the organization selector to switch teams. On a phone, open **Menu** in the bottom bar. Choose your initials to see your organizations or create another one. You can leave from **Settings** unless you are the last owner.
 
-Under **Members & roles**, you can invite people and manage access. To create a role, enter a name and a short key, then select the permissions. The server checks whether you can manage roles and grant each permission.
+Use **Invite a teammate** on the dashboard or a completed review. Under **Members & roles**, managers can choose a role and create a private link tied to one email address. Copy and send it directly to the intended person. No email is sent automatically. The link is shown once and expires in seven days. Check accepted invitations and dates below pending invitations. Load older invitations for earlier records. To create a role, enter a name and a short key, then select the permissions. The server checks whether you can manage roles and grant each permission.
 
 Open **Audit log** to filter events by action, actor ID or resource type. Choose **Verify integrity** to check the event chain.
 
@@ -82,3 +82,19 @@ Run a review with a code archive or Git snapshot. Open **Data pipelines** in the
 - Generate a new project plan to see suggested cloud services and the order for moving related jobs and data. A topic must be available before its clients. A job that builds a model comes before jobs that read it.
 
 The review reads code without running it. “No data pipelines found in this source” means the scan found no supported patterns. It can miss names built at run time, custom layouts and excluded files.
+
+## Legacy code quick scan
+
+Open [Quick scan](/quick-scan/) without an account. Paste plain text or select up to ten text files (500 KiB combined). Remove credentials first. Each rule counts once per input and each listed package once per manifest. Review suggested targets manually. If a file cannot be read, the remaining inputs still run. An unsupported extension gets credential checks only. A malformed package.json can still yield credential warnings and readable dependency entries. Look for **Partial scan** and correct the indicated inputs before comparing counts. **Copy summary** shares severity counts, the partial scan label when applicable and the public tool URL. File names, code and diagnostic details stay in the tab. Clear resets the inputs and results. Starting a full review opens sign-up separately and carries no code across.
+
+## Migration guides
+
+The [guide library](/guides/) includes runtime upgrades, AngularJS, jQuery, COBOL, cloud cutovers and incremental service extraction. Each guide pairs a checklist with answers to common migration questions. The .NET checklist distinguishes an intermediate .NET 8 build from a supported production target.
+
+### Invitation and setup recovery
+
+To switch accounts on an invitation, choose **Sign out and use the invited email**. The tab remembers the invitation for the next sign-in for up to 15 minutes. Confirm it yourself after signing in. The original link remains usable until acceptance, revocation, expiry or deletion of the organization. Members hides the copy control and updates pending counts at expiry. Accepting another invitation to an organization you already belong to preserves your existing role.
+
+If account details fail to load temporarily, choose **Retry**. An expired session takes you back to sign-in. If another tab changes the selected organization, reload and check the organization before entering any code or provider credentials. Changing the provider address clears a newly typed key.
+
+If creating a workspace or starting a review fails, retry in the same tab. Completed setup steps are retained. The source is locked after it has been added. Review the processing notice before starting.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError, session } from "./api";
+import { api, ApiError, session, uploadArchive } from "./api";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -59,4 +59,36 @@ it("rotates an expiring WorkOS pair once across simultaneous requests", async ()
   await session.logout();
   expect(fetcher.mock.calls[3][0]).toContain("/workos/logout");
   expect(localStorage.getItem("acf.refresh")).toBeNull();
+});
+
+it("does not submit an invitation to a different organization after a tab switch", async () => {
+  const request = respond(201, {});
+  session.setOrg("second");
+  await expect(api("/api/v1/invitations", { body: {}, expectedOrg: "first" })).rejects.toThrow(/organization changed/);
+  expect(request).not.toHaveBeenCalled();
+});
+
+it("guards archive uploads across a tenant switch and lets fetch set the multipart boundary", async () => {
+  const request = respond(200, { id: "archive" });
+  session.setOrg("original");
+  const file = new File(["local"], "source.zip");
+  const pending = uploadArchive("project", file, "original");
+  session.setOrg("other");
+  await expect(pending).rejects.toThrow(/organization changed/);
+  expect(request).not.toHaveBeenCalled();
+  session.setOrg("original");
+  await expect(uploadArchive("project", file, "original")).resolves.toEqual({ id: "archive" });
+  const [, init] = request.mock.calls[0];
+  expect(init?.headers).toMatchObject({ "X-Organization-Id": "original" });
+  expect(init?.headers).not.toHaveProperty("Content-Type");
+  expect((init?.body as FormData).get("file")).toBe(file);
+});
+
+it("binds ordinary requests to the team selected before awaiting authentication", async () => {
+  const request = respond(200, {});
+  session.setOrg("original");
+  const pending = api("/api/v1/members/person", { method: "DELETE" });
+  session.setOrg("other");
+  await expect(pending).rejects.toThrow(/organization changed/);
+  expect(request).not.toHaveBeenCalled();
 });

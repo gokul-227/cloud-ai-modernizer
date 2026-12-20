@@ -1,5 +1,7 @@
 "use client";
 
+import { InviteTeam } from "@/components/InviteTeam";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useSearchParams } from "next/navigation";
@@ -241,6 +243,7 @@ function Report() {
         description={`Started ${fmtDate(r.created_at)} · stage: ${r.product_stage} · cloud: ${r.target_cloud ?? "undecided"}`}
         actions={project.data && <Link className="text-sm text-link hover:underline" href={`/app/projects/detail/?id=${r.project_id}`}>Back to project</Link>}
       />
+      {done && <InviteTeam review />}
       <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Review overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Evidence-based assessment</p><h2 className="mt-1 text-xl font-bold">{project.data?.name ?? "Product review"}</h2><p className="mt-1 text-sm text-violet-50">Review the score, inspect findings and track the areas covered by this run.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs capitalize">{r.status}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{r.overall_score == null ? "Score unavailable" : `Score ${Math.round(r.overall_score)} / 100`}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} areas assessed` : "Coverage details below"}</span></div></div><CloudIllustration tone="purple" scene="reviews"/></section>
       <div className="mb-4 grid gap-3 sm:grid-cols-3">
         {[[FileSearch, "Review status", r.status, statusTone(r.status) === "green" ? "bg-green-100 text-green-800" : "bg-blue-100 text-blue-800"], [AlertTriangle, "Findings", findings.data ? String(findings.data.length) : findings.isLoading ? "Loading" : "Unavailable", "bg-orange-100 text-orange-900"], [CheckCircle2, "Score", r.overall_score == null ? "Not available" : `${Math.round(r.overall_score)} / 100`, "bg-purple-100 text-purple-800"]].map((item) => { const [Icon, label, value, color] = item as [typeof FileSearch, string, string, string]; return <div key={label} className="panel flex items-center gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold capitalize">{value}</p></div></div>; })}

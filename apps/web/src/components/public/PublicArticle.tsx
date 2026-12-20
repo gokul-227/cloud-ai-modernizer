@@ -69,8 +69,8 @@ export function PublicPageFrame({
                 return <Link key={href as string} href={href as string} className="flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"><span className={`color-tile grid size-9 place-items-center rounded-full bg-gradient-to-br ${tile as string} text-white`}><ItemIcon size={18}/></span>{label as string}</Link>;
               })}
             </nav>
-            <section className="public-rail-promo rounded-xl p-4 text-white"><FileSearch size={22}/><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-white/85">Review a repository without running its code.</p><StartFreeButton className="mt-3" onColour /></section>
-            <section className="panel p-4"><h2 className="font-bold">Popular guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section></div>
+            <section className="public-rail-promo rounded-xl p-4 text-white"><FileSearch size={22}/><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-white">Review a repository without running its code.</p><StartFreeButton className="mt-3" onColour /></section>
+            <section className="panel p-4"><h2 className="font-bold">Featured guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section></div>
           </aside>
           <div className="public-content space-y-5">{children}</div>
           <aside className="public-rail hidden 2xl:block" aria-label="Helpful links">

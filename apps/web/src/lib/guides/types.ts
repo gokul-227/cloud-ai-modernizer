@@ -10,6 +10,7 @@ export type GuideSection = {
 };
 
 export type Guide = {
+  faq: { question: string; answer: string }[];
   slug: string;
   path: PublicPagePath;
   title: string;

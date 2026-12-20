@@ -11,9 +11,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { NAV, searchPages } from "@/components/nav";
 import { Dialog } from "@/components/Dialog";
 import { Mark, BRAND } from "@/components/Brand";
-import { Input, Loading } from "@/components/ui";
+import { Button, ErrorNotice, Input, Loading } from "@/components/ui";
 import { session } from "@/lib/api";
-import { useAuthMode, useCurrentMembership } from "@/lib/hooks";
+import { useAuthMode, useCurrentMembership, useRequireSession } from "@/lib/hooks";
 
 const icons: Record<string, LucideIcon> = {
   "/app/dashboard/": House, "/app/projects/": Folder, "/app/reviews/": FileSearch,
@@ -40,23 +40,33 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const qc = useQueryClient();
   const authMode = useAuthMode();
-  const { data: me, membership, isLoading, isFetching, error } = useCurrentMembership();
+  const { data: me, membership, isLoading, isFetching, error, refetch } = useCurrentMembership();
+  const signedIn = useRequireSession(error);
+  const [changedOrg, setChangedOrg] = useState(false);
   useEffect(() => {
-    if (!session.token()) router.replace("/login/");
+    function checkSelection(event: StorageEvent) {
+      if (!session.token()) router.replace("/login/");
+      if (event.key === "acf.org" || event.key === null || !session.token()) setChangedOrg(true);
+    }
+    window.addEventListener("storage", checkSelection);
+    return () => window.removeEventListener("storage", checkSelection);
   }, [router]);
   useEffect(() => {
-    if (!me || isFetching) return; // never redirect on stale data
+    if (!signedIn || changedOrg || error || !me || isFetching) return;
     if (me.memberships.length === 0) router.replace("/onboarding/");
     else if (!membership) router.replace("/select/");
-  }, [me, membership, isFetching, router]);
+  }, [signedIn, changedOrg, error, me, membership, isFetching, router]);
 
-  useEffect(() => {
-    if (error) {
-      session.setToken(null);
-      router.replace("/login/");
-    }
-  }, [error, router]);
-  if (isLoading || !me || !membership) return <Loading label="Loading your workspace" />;
+  if (changedOrg) return (
+    <main className="panel mx-auto mt-8 max-w-lg space-y-3 p-5">
+      <p role="alert">Your organization changed in another tab. Reload to continue with the selected organization.</p>
+      <Button onClick={() => location.reload()}>Reload workspace</Button>
+    </main>
+  );
+  if (signedIn && error && (!membership || !me)) {
+    return <main className="mx-auto mt-8 max-w-lg p-4"><ErrorNotice error={error} onRetry={() => refetch()} /></main>;
+  }
+  if (!signedIn || isLoading || !me || !membership) return <Loading label="Loading your workspace" />;
 
   const toggleTheme = () => {
     const next = !document.documentElement.classList.contains("dark");
@@ -164,6 +174,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </aside>
         <main key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
           {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-amber-100 px-3 py-2 text-center text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">Demo environment. Data is shared and may be reset.</div>}
+          {error && <ErrorNotice error={error} onRetry={() => refetch()} />}
           {children}
         </main>
       </div>
