@@ -1,8 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAccess } from "@/lib/access";
 import { api, type Role } from "@/lib/api";
-import { Button, Card, Empty, ErrorNotice, Field, Input, Loading } from "./ui";
+import { groupPermissions, permissionLabel } from "@/lib/permissions";
+import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, SuccessNotice } from "./ui";
 
 export function roleRequest(form: FormData) {
   return {
@@ -14,6 +16,7 @@ export function roleRequest(form: FormData) {
 
 export function RoleForm() {
   const client = useQueryClient();
+  const access = useAccess();
   const permissions = useQuery({
     queryKey: ["permissions"],
     queryFn: () => api<string[]>("/api/v1/permissions"),
@@ -25,7 +28,7 @@ export function RoleForm() {
 
   return (
     <Card title="Create a role">
-      <p className="mb-3 text-slate-500">You need permission to manage roles. You can only grant permissions you have.</p>
+      <p className="mb-3 text-slate-500">Combine permissions into a role of your own, then give it to members. Permissions you do not hold yourself are not listed.</p>
       {permissions.isLoading ? <Loading /> : permissions.error ? <ErrorNotice error={permissions.error} /> :
         !permissions.data?.length ? <Empty title="No permissions available" /> : (
           <form className="space-y-4" onSubmit={event => {
@@ -39,17 +42,21 @@ export function RoleForm() {
                 <Input required name="key" pattern="[a-z0-9_]{2,50}" />
               </Field>
             </div>
-            <fieldset className="grid gap-x-3 sm:grid-cols-2 xl:grid-cols-4">
-              <legend className="mb-2 font-semibold">Permissions</legend>
-              {permissions.data.map(permission => (
-                <label key={permission} className="flex min-h-11 items-center gap-2 sm:min-h-9">
-                  <input type="checkbox" className="size-5 shrink-0" name="permission" value={permission} />
-                  {permission}
-                </label>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {groupPermissions(permissions.data.filter(permission => access.can(permission))).map(([group, keys]) => (
+                <fieldset key={group} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-950">
+                  <legend className="float-left mb-1 w-full font-semibold">{group}</legend>
+                  {keys.map(permission => (
+                    <label key={permission} title={permission} className="clear-left flex min-h-11 items-center gap-2 sm:min-h-8">
+                      <input type="checkbox" className="size-5 shrink-0" name="permission" value={permission} />
+                      {permissionLabel(permission)}
+                    </label>
+                  ))}
+                </fieldset>
               ))}
-            </fieldset>
+            </div>
             <ErrorNotice error={create.error} />
-            {create.isSuccess && <p role="status">Created {create.data.name}</p>}
+            {create.isSuccess && <SuccessNotice>Created {create.data.name}. You can now choose it for members and invitations.</SuccessNotice>}
             <Button type="submit" loading={create.isPending}>Create role</Button>
           </form>
         )}

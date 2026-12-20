@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Card, ErrorNotice, Loading, fmtDate, sentence } from "./ui";
+import { useAccess } from "@/lib/access";
 import { ApiError, api, type AuditEvent, type Member } from "@/lib/api";
 import { auditKeys, auditTarget } from "@/lib/organization";
 
@@ -16,11 +17,14 @@ export function useMemberNames() {
 /** The latest audit events for one kind of record. Hidden from people who may not read the audit log. */
 export function RecentChanges({ title, resource, none }: { title: string; resource: string; none: string }) {
   const nameOf = useMemberNames();
+  const readable = useAccess().can("audit:read");
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: auditKeys.resource(resource),
     queryFn: () => api<{ items: AuditEvent[] }>(`/api/v1/audit-events?limit=6&resource_type=${resource}`),
+    enabled: readable,
     retry: false,
   });
+  if (!readable) return null;
   if (error instanceof ApiError && error.status === 403) return null;
   return (
     <Card title={title}>

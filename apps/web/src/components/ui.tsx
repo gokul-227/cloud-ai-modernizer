@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
 import { ApiError } from "@/lib/api";
 
@@ -159,29 +160,43 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {message}
-        {e?.body?.request_id ? <span className="ml-1 font-mono text-xs opacity-70">ref {String(e.body.request_id).slice(0, 8)}</span> : null}
+        {e?.body?.request_id ? <span className="ml-1 font-mono text-xs">ref {String(e.body.request_id).slice(0, 8)}</span> : null}
         {onRetry && <button type="button" onClick={onRetry} className="ml-3 font-semibold underline underline-offset-2">Retry</button>}
       </span>
     </div>
   );
 }
 
+/** Content that may be wider than the page. It joins the tab order only while it overflows, so arrow keys can scroll it. */
+export function ScrollArea({ className = "overflow-x-auto", label = "Scrollable content", children }: { className?: string; label?: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setOverflows(element.scrollWidth > element.clientWidth + 1));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className={className} {...(overflows && { tabIndex: 0, role: "region", "aria-label": label })}>{children}</div>;
+}
+
 export function Table({ head, children, responsive }: { responsive?: boolean; head: string[]; children: ReactNode }) {
   return (
-    <div className={responsive ? "admin-table" : "overflow-x-auto"}>
+    <ScrollArea className={responsive ? "admin-table" : undefined}>
       <table className="w-full text-left text-sm [overflow-wrap:normal]">
         <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800">
           <tr>
             {head.map((h) => (
               <th key={h} scope="col" className="px-3 py-2 font-medium">
-                {h}
+                {h || <span className="sr-only">Actions</span>}
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{children}</tbody>
       </table>
-    </div>
+    </ScrollArea>
   );
 }
 
