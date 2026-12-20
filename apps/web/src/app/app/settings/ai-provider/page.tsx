@@ -6,6 +6,10 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
 import { api, session } from "@/lib/api";
+import { NoAccess } from "@/components/NoAccess";
+import { StatTiles } from "@/components/StatTiles";
+import { useCurrentMembership } from "@/lib/hooks";
+import { KeyRound, LifeBuoy, ListOrdered } from "lucide-react";
 import { CloudIllustration } from "@/components/CloudIllustration";
 
 const presets = {
@@ -134,33 +138,104 @@ function ProviderRow({ entry, index, count, expectedOrg }: { expectedOrg: string
           {close => <div className="space-y-4"><p>Delete <strong>{entry.model}</strong> and its saved key from this organization?</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" loading={change.isPending} onClick={() => { close(); change.mutate("delete"); }}>Delete provider</Button></div></div>}
         </Dialog>
       </div>
-      {test.data && <p role={test.data.result === "ok" ? "status" : "alert"} className={test.data.result === "ok" ? "mt-2 text-sm text-green-800 dark:text-green-200" : "mt-2 text-sm text-red-800 dark:text-red-200"}>Connection test: {test.data.result}</p>}
+      {test.data && <p role={test.data.result === "ok" ? "status" : "alert"} className={test.data.result === "ok" ? "mt-2 text-sm text-green-800 dark:text-green-200" : "mt-2 text-sm text-red-800 dark:text-red-200"}>{test.data.result === "ok" ? "Connection works." : `Connection test failed: ${test.data.result}`}</p>}
       <ErrorNotice error={test.error ?? change.error} />
     </Card>
   );
 }
 
+const CRUMBS: [string, string][] = [["Settings", "/app/settings/"]];
+const STEPS = [
+  ["Pick a provider", "Any service with an OpenAI-compatible address works, including one you host."],
+  ["Add the model name and key", "The key is encrypted before it is stored. Only its last four characters are shown."],
+  ["Test the connection", "We send one short message to check the address, key and model."],
+];
+
 export default function AIProviders() {
   const [expectedOrg] = useState(session.org);
-  const list = useQuery({ queryKey, queryFn: () => api<List>(path, { expectedOrg }), retry: false });
-  if (list.isLoading) return <Loading />;
-  if (!list.data) return <ErrorNotice error={list.error} onRetry={() => list.refetch()} />;
+  const { membership } = useCurrentMembership();
+  // The API limits this page to these two roles, whatever permissions a custom role has.
+  const blocked = !!membership && !["org_owner", "org_admin"].includes(membership.role_key);
+  const list = useQuery({ queryKey, queryFn: () => api<List>(path, { expectedOrg }), retry: false, enabled: !blocked });
+  const description = "Use your own AI key for reviews. Add up to three providers; they are tried in order.";
+  if (blocked) return (
+    <>
+      <PageHeader crumbs={CRUMBS} title="AI provider" description="The AI service that reads your code during a review." />
+      <NoAccess title="AI providers are managed by owners and admins" permission="org:update">Reviews still use the provider they have set up.</NoAccess>
+    </>
+  );
+  if (!list.data) return (
+    <>
+      <PageHeader crumbs={CRUMBS} title="AI provider" description={description} />
+      {list.isLoading ? <Loading /> : <ErrorNotice error={list.error} onRetry={() => list.refetch()} />}
+    </>
+  );
   const { items, platform_fallback } = list.data;
   return (
-    <div className="grid gap-4">
-      <Link href="/app/settings/" className="text-link">Back to settings</Link>
-      <PageHeader title="AI provider" description="Add up to three providers. We try them in order. Your provider may charge for tests and reviews." />
-      <div className="grid gap-3 sm:grid-cols-3">
-        {[["bg-purple-100 text-purple-800", "Provider priority", items.length ? `${items.length} of 3 configured` : "No provider configured"], ["bg-blue-100 text-blue-700", "Fallback", platform_fallback ? "Platform fallback enabled" : "Organization providers only"], ["bg-green-100 text-green-800", "Key handling", "Encrypted by the service"]].map(([color, label, value]) => <div key={label} className="panel flex items-center gap-3 p-3"><span className={`size-3 shrink-0 rounded-full ${color.split(" ")[0]}`} aria-hidden/><div><p className="text-xs text-slate-500">{label}</p><p className="text-sm font-semibold">{value}</p></div></div>)}
+    <>
+      <PageHeader crumbs={CRUMBS} title="AI provider" description={description}
+        actions={<Link href="/app/get-started/" className="action soft">Start a review</Link>} />
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-fuchsia-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="AI provider overview">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Bring your own key</p>
+          <h2 className="mt-1 text-xl font-bold">You choose where your code is sent</h2>
+          <p className="mt-1 max-w-2xl text-sm text-violet-50">{platform_fallback
+            ? "If your providers fail or none are set, a platform provider may also receive your code."
+            : "Your code is sent only to the provider you choose."} Pick one whose terms say it does not train on your data.</p>
+        </div>
+        <CloudIllustration tone="purple" scene="ai" />
+      </section>
+      <StatTiles items={[
+        { icon: ListOrdered, tone: "purple", label: "Providers set up", value: `${items.length} of 3` },
+        { icon: LifeBuoy, tone: "blue", label: "Platform fallback", value: platform_fallback ? "On" : "Off" },
+        { icon: KeyRound, tone: "green", label: "Key storage", value: "Encrypted" },
+      ]} />
+      <div className="page-grid">
+        <div>
+          {!items.length ? (
+            <Card title="Add your first provider">
+              <ol className="mb-4 grid gap-3 md:grid-cols-3">
+                {STEPS.map(([title, text], i) => (
+                  <li key={title} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
+                    <span className={`grid size-8 place-items-center rounded-full font-bold ${["bg-purple-100 text-purple-800", "bg-blue-100 text-blue-700", "bg-green-100 text-green-800"][i]}`} aria-hidden>{i + 1}</span>
+                    <p className="mt-2 font-semibold">{title}</p>
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{text}</p>
+                  </li>
+                ))}
+              </ol>
+              <Editor expectedOrg={expectedOrg} />
+            </Card>
+          ) : (
+            <section aria-label="Configured providers" className="space-y-3">
+              {items.map((entry, index) => <ProviderRow expectedOrg={expectedOrg} key={JSON.stringify(entry)} entry={entry} index={index} count={items.length} />)}
+              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-purple-500 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-slate-600 dark:text-slate-400">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></div>}
+            </section>
+          )}
+          <Card title="Providers you can use">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {Object.entries(presets).map(([kind, [label]], i) => (
+                <li key={kind} className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800">
+                  <span className={`size-2.5 shrink-0 rounded-full ${["bg-blue-500", "bg-purple-500", "bg-emerald-500"][i % 3]}`} aria-hidden />
+                  <span className="font-semibold">{label}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+        <div>
+          <Card title="Before you connect">
+            <ul className="list-disc space-y-2 pl-5 text-slate-600 dark:text-slate-300">
+              <li>Your provider bills you for tests and reviews.</li>
+              <li>Use a key made only for this app, so you can revoke it on its own.</li>
+              <li>Read the provider’s data terms first.</li>
+            </ul>
+          </Card>
+          <Card title="Without your own key">
+            <p className="text-slate-600 dark:text-slate-300">Checks for security, dependencies, architecture and cost still run. They do not need AI.</p>
+            <Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/product/bring-your-own-ai-key/">How your own key is used</Link>
+          </Card>
+        </div>
       </div>
-      <Link href="/app/get-started/" className="action soft justify-self-start">Start a review</Link>
-      <p>{platform_fallback
-        ? "If your providers fail or none are set, a platform provider may also receive your code. Pick providers whose terms say they do not train on your data."
-        : "Your code is sent only to the provider you choose. Pick one whose terms say it does not train on your data."}</p>
-      {!items.length && <div className="panel grid items-center gap-3 bg-gradient-to-r from-purple-50 to-blue-50 p-4 dark:from-slate-800 dark:to-slate-900 sm:grid-cols-[1fr_auto]"><div><CloudIllustration tone="purple" scene="ai"/><h2 className="text-center font-semibold">No AI provider saved yet</h2><p className="mt-1 text-center text-sm text-slate-600 dark:text-slate-300">Add a provider to control where review code and context are sent.</p><div className="mt-3 text-center"><Editor expectedOrg={expectedOrg} /></div></div><div className="rounded-lg bg-white/80 p-3 text-sm dark:bg-slate-800"><p className="font-semibold">Before you connect</p><p className="mt-1 text-slate-600 dark:text-slate-300">Choose a model name and review your provider’s data terms. Connection tests may incur provider charges.</p></div></div>}
-      {items.length > 0 && <section aria-label="Configured providers"><h2 className="mb-2 text-lg font-bold">Provider priority</h2><p className="mb-3 text-sm text-slate-600 dark:text-slate-400">Providers are tried in the order shown. Use the move controls to change priority.</p><div className="grid gap-3 xl:grid-cols-2">{items.map((entry, index) => <ProviderRow expectedOrg={expectedOrg} key={JSON.stringify(entry)} entry={entry} index={index} count={items.length} />)}</div></section>}
-      {items.length > 0 && <section className="grid gap-3 sm:grid-cols-3" aria-label="Provider configuration summary">{items.map((entry, index) => <div key={entry.id} className={`panel border-l-4 p-3 ${["border-blue-500", "border-purple-500", "border-teal-500"][index]}`}><p className="text-xs text-slate-500">Priority {index + 1}</p><p className="mt-1 font-semibold">{presets[entry.kind][0]}</p><p className="mt-1 truncate text-xs text-slate-600 dark:text-slate-400">{entry.model}</p><p className="mt-2 text-xs">{entry.key_set ? `Key set ····${entry.last_four}` : "No API key stored"}</p></div>)}</section>}
-      {items.length > 0 && items.length < 3 && <section className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-purple-500 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-slate-600 dark:text-slate-400">Add a fallback to continue if the first provider is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></section>}
-    </div>
+    </>
   );
 }

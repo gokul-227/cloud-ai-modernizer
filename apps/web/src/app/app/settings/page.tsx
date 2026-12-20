@@ -10,7 +10,10 @@ import { RecentChanges } from "@/components/RecentChanges";
 import { api, session, type Member, type Org, type Page, type Project, type Role, type Workspace } from "@/lib/api";
 import { useCurrentMembership } from "@/lib/hooks";
 import { leaveErrorMessage, leaveOrganization } from "@/lib/membership";
-import { Building2, Folder, Sparkles, Users } from "lucide-react";
+import { Building2, ChevronRight, ClipboardList, Folder, KeyRound, Layers, Sparkles, Users } from "lucide-react";
+import { Avatar } from "@/components/Avatar";
+import { IconTile, StatTiles, type Tone } from "@/components/StatTiles";
+import { useAccess } from "@/lib/access";
 import { CloudIllustration } from "@/components/CloudIllustration";
 
 export default function Settings() {
@@ -53,21 +56,38 @@ function SettingsForm({ org: current }: { org: Org }) {
   const roles = useQuery({ queryKey: ["roles"], queryFn: () => api<Role[]>("/api/v1/roles"), retry: false });
   const workspaces = useQuery({ queryKey: ["workspaces"], queryFn: () => api<Page<Workspace>>("/api/v1/workspaces?limit=200") });
   const projects = useQuery({ queryKey: ["projects"], queryFn: () => api<Page<Project>>("/api/v1/projects?limit=200") });
+  const access = useAccess();
+  const canEdit = access.can("org:update");
+  const shortcuts = [
+    { href: "/app/members/", icon: Users, tone: "purple" as Tone, title: "People and roles", text: access.can("members:manage") ? "Invite members and manage access" : "See who can access this organization" },
+    ["org_owner", "org_admin"].includes(membership?.role_key ?? "") && { href: "/app/settings/ai-provider/", icon: Sparkles, tone: "amber" as Tone, title: "AI provider", text: "Add your own AI key and set the order" },
+    { href: "/app/workspaces/", icon: Layers, tone: "green" as Tone, title: "Workspaces", text: "Group the organization’s projects" },
+    access.can("apikeys:manage") && { href: "/app/api-keys/", icon: KeyRound, tone: "blue" as Tone, title: "API keys", text: "Give automation its own access" },
+    access.can("audit:read") && { href: "/app/audit/", icon: ClipboardList, tone: "slate" as Tone, title: "Audit log", text: "See who changed what, and when" },
+  ].filter((item) => !!item);
   const count = (n: number | undefined, more?: string | null) => (n == null ? "–" : `${n}${more ? "+" : ""}`);
 
   return (
     <>
       <PageHeader title="Organization settings" description="Name, ownership and the people in charge of this organization." />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Organization administration"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Administration</p><h2 className="mt-1 text-xl font-bold">Organization profile and access</h2><p className="mt-1 max-w-2xl text-sm text-blue-100">Manage the organization name, review membership and open the audit trail for recent changes.</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/app/members/" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25">Manage members</Link><Link href="/app/audit/" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25">View audit history</Link></div></div><CloudIllustration tone="blue" scene="settings"/></section>
-      <div className="mb-3 grid gap-3 sm:grid-cols-3">
-        {[[Building2, "Organization", current.name, "bg-blue-100 text-blue-700"], [Users, "Members", count(members.data?.length), "bg-purple-100 text-purple-800"], [Folder, "Projects", count(projects.data?.items.length, projects.data?.next_cursor), "bg-green-100 text-green-800"]].map((item) => { const [Icon, label, value, color] = item as [typeof Building2, string, string, string]; return <div key={label} className="panel flex items-center gap-3 p-3"><span className={`grid size-10 shrink-0 place-items-center rounded-full ${color}`}><Icon size={20} aria-hidden/></span><div><p className="text-xs text-slate-500">{label}</p><p className="font-semibold">{value}</p></div></div>; })}
-      </div>
+      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Organization administration"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Administration</p><h2 className="mt-1 text-xl font-bold">Organization profile and access</h2><p className="mt-1 max-w-2xl text-sm text-blue-100">The organization’s name, its people and where to change how it works.</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/app/members/" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25">{access.can("members:manage") ? "Manage members" : "View members"}</Link>{access.can("audit:read") && <Link href="/app/audit/" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25">View audit history</Link>}</div></div><CloudIllustration tone="blue" scene="settings"/></section>
+      <StatTiles items={[
+        { icon: Users, tone: "purple", label: "Members", value: count(members.data?.length) },
+        { icon: Layers, tone: "green", label: "Workspaces", value: count(workspaces.data?.items.length, workspaces.data?.next_cursor) },
+        { icon: Folder, tone: "amber", label: "Projects", value: count(projects.data?.items.length, projects.data?.next_cursor) },
+        { icon: Building2, tone: "blue", label: "Your role", value: membership?.role_name ?? "–" },
+      ]} />
       <div className="page-grid">
         <div>
-        <section className="mb-3 grid gap-2 sm:grid-cols-2" aria-label="Organization shortcuts"><Link href="/app/members/" className="panel flex items-center gap-3 p-3 transition hover:shadow-card"><span className="grid size-10 place-items-center rounded-full bg-purple-100 text-purple-800"><Users size={20}/></span><span><span className="block text-sm font-semibold">People and roles</span><span className="block text-xs text-slate-500">Invite members and manage access</span></span></Link><Link href="/app/workspaces/" className="panel flex items-center gap-3 p-3 transition hover:shadow-card"><span className="grid size-10 place-items-center rounded-full bg-green-100 text-green-800"><Folder size={20}/></span><span><span className="block text-sm font-semibold">Workspace structure</span><span className="block text-xs text-slate-500">Group the organization’s projects</span></span></Link></section>
-        {["org_owner", "org_admin"].includes(membership?.role_key ?? "") && (
-          <Link className="panel mb-3 flex items-center gap-3 p-3 transition hover:shadow-card" href="/app/settings/ai-provider/"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800"><Sparkles size={20} aria-hidden /></span><span><span className="block text-sm font-semibold">AI provider</span><span className="block text-xs text-slate-500">Add your own AI key and choose the order providers are used</span></span></Link>
-        )}
+        <section className="grid gap-3 sm:grid-cols-2" aria-label="Organization shortcuts">
+          {shortcuts.map(({ href, icon, tone, title, text }) => (
+            <Link key={href} href={href} className="panel flex items-center gap-3 p-3 transition hover:-translate-y-0.5">
+              <IconTile icon={icon} tone={tone} />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-slate-500">{text}</span></span>
+              <ChevronRight size={18} className="shrink-0 text-slate-500" aria-hidden />
+            </Link>
+          ))}
+        </section>
         <Card title="General">
           <form
             className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
@@ -79,29 +99,31 @@ function SettingsForm({ org: current }: { org: Org }) {
             }}
           >
             <Field label="Name">
-              <Input required minLength={2} aria-invalid={submitted && name.trim().length < 2} value={name} onChange={(e) => setName(e.target.value)} />
+              <Input required minLength={2} disabled={!canEdit} aria-invalid={submitted && name.trim().length < 2} value={name} onChange={(e) => setName(e.target.value)} />
               {submitted && name.trim().length < 2 && <span className="text-sm text-red-700" role="alert">Enter an organization name with at least 2 characters.</span>}
             </Field>
-            <Field label="Slug">
+            <Field label="Short name (slug)">
               <Input value={current.slug} disabled />
             </Field>
-            <Button type="submit" disabled={save.isPending} loading={save.isPending}>
+            {canEdit && <Button type="submit" disabled={save.isPending || name.trim() === current.name} loading={save.isPending}>
               Save
-            </Button>
+            </Button>}
           </form>
-          {save.isSuccess && <div className="px-4 pb-4"><SuccessNotice>Organization settings saved.</SuccessNotice></div>}
+          {!access.loading && !canEdit && <p className="mt-3 text-xs text-slate-500">Only owners and admins can change the name.</p>}
+          {save.isSuccess && <div className="mt-3"><SuccessNotice>Organization settings saved.</SuccessNotice></div>}
           <ErrorNotice error={save.error} />
         </Card>
-        <Card title="People by role" className="xl:flex-1" actions={<Link className="font-semibold text-link" href="/app/members/">Manage members</Link>}>
+        <Card title="People by role" className="xl:flex-1" actions={<Link className="font-semibold text-link" href="/app/members/">{access.can("members:manage") ? "Manage members" : "View members"}</Link>}>
           {members.isLoading ? <Loading /> : members.error ? <ErrorNotice error={members.error} onRetry={() => members.refetch()} /> : (
             members.data?.length ? <ul className="divide-y divide-slate-100 dark:divide-slate-800">
               {[...new Set(members.data.map((m) => m.role_key))].map((key) => {
                 const people = members.data!.filter((m) => m.role_key === key);
                 return (
-                  <li key={key} className="flex flex-wrap items-baseline justify-between gap-x-4 py-2.5">
-                    <span><span className="font-semibold">{roles.data?.find((r) => r.key === key)?.name ?? sentence(key)}</span>{" "}
-                      <span className="text-slate-500">{people.slice(0, 5).map((m) => m.display_name).join(", ")}{people.length > 5 && ` and ${people.length - 5} more`}</span></span>
-                    <span className="text-slate-500">{people.length} {people.length === 1 ? "person" : "people"}</span>
+                  <li key={key} className="flex items-center gap-3 py-2">
+                    <span className="flex shrink-0 -space-x-3">{people.slice(0, 3).map((m) => <Avatar key={m.user_id} name={m.display_name || m.email} id={m.user_id} />)}</span>
+                    <span className="flex-1"><span className="block font-semibold">{roles.data?.find((r) => r.key === key)?.name ?? sentence(key)}</span>
+                      <span className="block text-xs text-slate-500">{people.slice(0, 5).map((m) => m.display_name).join(", ")}{people.length > 5 && ` and ${people.length - 5} more`}</span></span>
+                    <span className="shrink-0 text-xs text-slate-500">{people.length} {people.length === 1 ? "person" : "people"}</span>
                   </li>
                 );
               })}
@@ -133,14 +155,14 @@ function SettingsForm({ org: current }: { org: Org }) {
             </p>
           ) : null}
         </Card>
-        <Card title="Delete organization">
+        {access.can("org:delete") && <Card title="Delete organization">
           <p className="text-sm text-slate-600 dark:text-slate-400">
-            The organization becomes inaccessible immediately. Its data is purged by the retention process. Only owners can do this.
+            Everyone loses access immediately, and the data is later erased for good. Only owners can do this.
           </p>
           <div className="mt-3">
             <Dialog title={`Delete ${current.name}?`} trigger={open => <Button variant="danger" onClick={() => { setConfirm(""); open(); }}>Delete organization</Button>}>
               {close => <div className="space-y-4">
-                <p>This will make <strong>{current.name}</strong> inaccessible immediately, and its data will be purged by the retention process. Type <strong>{current.slug}</strong> to confirm.</p>
+                <p>This will make <strong>{current.name}</strong> inaccessible immediately, and its data will later be erased for good. Type <strong>{current.slug}</strong> to confirm.</p>
                 <Field label="Organization slug">
                   <Input autoFocus aria-label="Type the organization slug to confirm" placeholder={current.slug} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                 </Field>
@@ -149,7 +171,7 @@ function SettingsForm({ org: current }: { org: Org }) {
             </Dialog>
           </div>
           <ErrorNotice error={remove.error} />
-        </Card>
+        </Card>}
         </div>
         </div>
         <div>

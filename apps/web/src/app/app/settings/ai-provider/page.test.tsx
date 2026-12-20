@@ -71,7 +71,7 @@ it("fills the preset, saves, tests and confirms before removal", async () => {
   expect(screen.getByRole("dialog").textContent).toContain("test-model");
   expect(api).not.toHaveBeenCalledWith(path + "/first", expect.objectContaining({ method: "DELETE" }));
   fireEvent.click(screen.getByRole("button", { name: "Delete provider" }));
-  await waitFor(() => expect(screen.getByRole("heading", { name: "No AI provider saved yet" })).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole("heading", { name: "Add your first provider" })).toBeTruthy());
 });
 
 it("clears the typed key on an endpoint change and binds the save to the original team", async () => {

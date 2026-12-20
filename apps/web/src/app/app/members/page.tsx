@@ -11,6 +11,7 @@ import { invitationPath, pendingInvitation } from "@/lib/invitations";
 import { UserRound, Mail, ShieldCheck } from "lucide-react";
 import { PermissionList } from "@/components/PermissionList";
 import { StatTiles } from "@/components/StatTiles";
+import { Avatar } from "@/components/Avatar";
 import { useAccess } from "@/lib/access";
 import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
 
@@ -193,8 +194,10 @@ export default function Members() {
               {visible?.map((m) => (
                 <tr key={m.user_id}>
                   <Td label="Member">
-                    <span className="font-medium">{m.display_name}</span>
-                    <p className="text-xs text-slate-500">{m.email}</p>
+                    <span className="flex items-center gap-3">
+                      <Avatar name={m.display_name || m.email} id={m.user_id} />
+                      <span className="min-w-0"><span className="block font-semibold">{m.display_name || m.email}</span><span className="block text-xs text-slate-500">{m.email}</span></span>
+                    </span>
                   </Td>
                   <Td label="Role">
                     {!mayChange(m.role_key) ? <Badge>{roleName(m.role_key)}</Badge> : <Select

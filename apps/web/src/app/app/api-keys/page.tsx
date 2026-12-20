@@ -150,6 +150,11 @@ export default function ApiKeys() {
           )}
           <ErrorNotice error={revoke.error} />
         </Card>
+          <Card title="Use a key">
+            <p className="mb-3 text-slate-600 dark:text-slate-400">Send it as a bearer token with every request. Keep it out of your code.</p>
+            <CopyBlock label="example" text={`curl \\\n  -H "Authorization: Bearer $API_KEY" \\\n  ${API_URL}/api/v1/projects`} />
+            <p className="mt-3">To use a key in Claude, Cursor or VS Code, see <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link>.</p>
+          </Card>
         </div>
         <div>
           {role && (
@@ -158,11 +163,6 @@ export default function ApiKeys() {
               <p className="mt-3 text-xs text-slate-500">A key made with the role chosen in the form gets these permissions and no others.</p>
             </Card>
           )}
-          <Card title="Use a key">
-            <p className="mb-3 text-slate-600 dark:text-slate-400">Send it as a bearer token with every request. Keep it out of your code.</p>
-            <CopyBlock label="example" text={`curl \\\n  -H "Authorization: Bearer $API_KEY" \\\n  ${API_URL}/api/v1/projects`} />
-            <p className="mt-3">To use a key in Claude, Cursor or VS Code, see <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link>.</p>
-          </Card>
           <RecentChanges title="Recent key changes" resource="api_key" none="No key changes recorded." />
         </div>
       </div>
