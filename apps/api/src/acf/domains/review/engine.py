@@ -155,10 +155,22 @@ def _review_lock(org: uuid.UUID) -> asyncio.Lock:
     return _review_locks.setdefault(org, asyncio.Lock())
 
 
+_review_slots: asyncio.Semaphore | None = None
+
+
+def _slots(settings: Settings) -> asyncio.Semaphore:
+    """Process-wide cap on reviews analysed at once, so many organizations (or one person with many) cannot
+    exhaust the host's memory and CPU. Waiting reviews stay queued."""
+    global _review_slots
+    if _review_slots is None:
+        _review_slots = asyncio.Semaphore(settings.max_concurrent_reviews)
+    return _review_slots
+
+
 async def run_review(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
     settings = get_settings()
     try:
-        async with _review_lock(org_id):
+        async with _review_lock(org_id), _slots(settings):
             completed = await _run(settings, org_id, review_id)
     except Exception as exc:
         log.error("review %s failed (%s)", review_id, type(exc).__name__)

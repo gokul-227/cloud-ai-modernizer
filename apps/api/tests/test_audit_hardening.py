@@ -163,3 +163,25 @@ async def test_repository_answers_on_shared_ai_keys_are_capped_per_day(client, m
     assert statuses[:2] == ["AI summary", "AI summary"]
     assert statuses[2] == repository.PLATFORM_LIMIT_STATUS
     assert len(calls) == 2
+
+
+async def test_reviews_across_organizations_share_a_process_wide_limit(monkeypatch):
+    import asyncio
+    import uuid
+
+    from acf.domains.review import engine
+
+    running, peak = 0, 0
+
+    async def fake_run(settings, org_id, review_id):
+        nonlocal running, peak
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.05)
+        running -= 1
+        return False
+
+    monkeypatch.setattr(engine, "_run", fake_run)
+    monkeypatch.setattr(engine, "_review_slots", asyncio.Semaphore(2))
+    await asyncio.gather(*(engine.run_review(uuid.uuid4(), uuid.uuid4()) for _ in range(6)))
+    assert peak == 2

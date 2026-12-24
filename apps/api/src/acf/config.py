@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     data_dir: str = "var/data"
     max_upload_bytes: int = 50_000_000
     osv_enabled: bool = True
+    # Reviews analysed at the same time in this process, across all organizations (memory and CPU bound).
+    max_concurrent_reviews: int = Field(default=2, ge=1, le=16)
 
     # GitHub App (registered once by the platform owner; see docs/integrations/github-app.md)
     public_api_url: str = "http://127.0.0.1:8000"
