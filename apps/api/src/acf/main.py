@@ -14,6 +14,7 @@ from sqlalchemy import text
 
 from acf.api.routers import (
     access,
+    account,
     ai_providers,
     cloud,
     github,
@@ -119,6 +120,7 @@ def create_app() -> FastAPI:
         workos.router,
         plans.router,
         access.router,
+        account.router,
         workspaces.router,
         repository.router,
         ai_providers.router,
