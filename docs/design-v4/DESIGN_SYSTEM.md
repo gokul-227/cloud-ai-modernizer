@@ -47,6 +47,7 @@ Theme: `.dark` on `<html>`; in the app and staff console the initial value follo
 | Data | `Table`/`Td` (sticky header, phone card fallback), `ListFooter`/`PagesFooter` (load more, pagination), `Badge`, `SeverityBadge`, `StatTiles` (API numbers only) |
 | States | `Loading`, `Skeleton`, `Empty`/`EmptyState`, `IllustratedEmpty` (one quiet icon, no artwork), `ErrorNotice` (problem+json detail + retry), `SuccessNotice`, `NoAccess` |
 | People | `Avatar`, `RoleForm`, `PermissionList`, `InviteTeam` |
+| Articles | `components/public/PublicArticle.tsx` (`PublicPageFrame`: breadcrumbs, 240px sticky left rail ≥1100px with the product section list on `/product/*`, `OnThisPage` contents from the page's `section[id] > h2` headings, and the guides list on `/guides/*`), `GuideView` (in-content contents below 1100px) |
 | Engineering views | `review/*` (score, findings, architecture diagram via Mermaid, cloud options, cost, pipelines, export), `MigrationPlan`, `Repository`, `McpSetup`/`CopyBlock` |
 
 ## Rules
@@ -54,4 +55,5 @@ Theme: `.dark` on `<html>`; in the app and staff console the initial value follo
   colour is reserved for status and severity.
 - No nested cards: inside a `panel`, group with dividers or a bordered region, not another shadowed card.
 - Numbers shown are always from the API. A figure that is not recorded is shown as "Not recorded" / "not tracked yet", never 0.
+- One way to each place per view: a link shown in the rail is not repeated as a tile or top link in the same view.
 - Every list has loading, empty (with the next action), error (with retry) states.
