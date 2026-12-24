@@ -1,8 +1,19 @@
-STATUS: REOPENED 2026-12-24 19:40 by coordinator. Fix the web findings of portfolio-program/registers/codex-review-asm.md: CX-asm-001 (copy only: say truthfully that organizations keep audit history that may include your email from invitations and the IP addresses you used, kept for security), CX-asm-003, CX-asm-004 (link the account page from onboarding and the suspension notice; suspended users: say self-delete is unavailable and give contact@ai-software-modernizer.com), CX-asm-009, CX-asm-010 (privacy notice paragraph, same truthful wording as 001). The coordinator fixes the API side (001 data, 002, 005, 006) on main: merge origin/main before finishing. Tests for each. Mark this line complete again (STATUS then COMPLETE) only when done.
+STATUS: COMPLETE
 
 # v4 redesign — progress
 
 ## Resume here
+- 2026-12-24 second reopen done (pre-release review, web side): CX-asm-001 (delete copy says audit history may keep the
+  invitation email and IP addresses, kept for security), CX-asm-003 (one focusable search control with an aria-label at every
+  width), CX-asm-004 (onboarding and the suspended-organization notice link Your account; the account page opens without a
+  chosen organization in a plain frame and while the organization is suspended; a suspended user sees that self-service is
+  unavailable, contact@ai-software-modernizer.com and Sign out), CX-asm-009 (account button label falls back to the email;
+  danger zone uses new `danger-fg`/`danger-tint` tokens), CX-asm-010 (privacy notice paragraph on self-service export and
+  deletion and what is kept). Merged origin/main 70ee3b8 (API: WorkOS user deleted, invitations scrubbed, staff guard) and
+  updated the page copy to match (sign-in deleted at the provider, invitations get the placeholder, staff must close their
+  role first; 502 provider error and 409 staff refusal are shown as the server words them, with tests).
+  Evidence: `after/reopen2-*.png` (account 1440 dark, org suspended 1440, account without organization 390, user suspended 390,
+  onboarding 390), shot from the static build with an in-tab fetch fixture.
 - 2026-12-24 reopen done: merged origin/main (account API), built Settings → Account (`/app/settings/account/`: download my
   data, delete my account with typed DELETE, sign-out to `/`, 409 detail shown as-is, 422 explained), `/impressum/` imprint
   (operator name + contact@ai-software-modernizer.com only; `/legal/` shows the same page with canonical `/impressum/`) and
@@ -32,6 +43,8 @@ STATUS: REOPENED 2026-12-24 19:40 by coordinator. Fix the web findings of portfo
   a guide, dashboard, project detail and review detail; 1440 for every other route; dark mode for key app pages).
 
 ## Decisions taken
+- A person whose own account is suspended gets one notice in place of the whole app (the API refuses every request for them), with the contact address and Sign out; the brief's CX-asm-004 decision: no self-delete while suspended.
+- CX-asm-007 (Impressum label without postal address) and CX-asm-008 (MCP server name) are owner decisions, not changed here.
 - Account settings live at `/app/settings/account/` in the Organization rail and the account menu ("Your account"), since the
   shell has no separate personal section. The delete call sends no organization header.
 - `/impressum/` is the imprint address; the older `/legal/` keeps working with the same content and points search engines
@@ -50,7 +63,7 @@ STATUS: REOPENED 2026-12-24 19:40 by coordinator. Fix the web findings of portfo
 
 ## Final report
 - Routes done: 52 / 52 (49 + account settings, imprint, security.txt added 2026-12-24) (ROUTE_MATRIX.md rows; the guides row covers 13 guide pages, review detail covers 8 hash tabs).
-- Tests run on the final code: vitest 53 files / 273 tests passed (`--maxWorkers=2`); `tsc --noEmit` passed;
+- Tests run on the final code (second reopen): vitest 54 files / 285 tests passed (`--maxWorkers=2`); `tsc --noEmit` passed;
   eslint passed; `next build` (static export) passed.
 - Not run: axe accessibility scans, Playwright E2E, Firefox/WebKit — they need a browser the program rules do not
   allow this session to launch. API pytest suite not run in this run (no API code changed by this branch; the account API and its tests came from main and need Postgres).

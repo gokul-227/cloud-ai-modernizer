@@ -63,7 +63,7 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
 
           <Card title="Download my data">
             <p className="text-sm text-fg-muted">
-              A JSON file with your account details, your memberships and roles, the API keys and invitations you created and
+              A JSON file with your account details, your memberships and roles, linked Slack accounts, any platform staff role, the API keys and invitations you created and
               your recorded activity in each organization. Projects, reviews and reports belong to the organization; its owners can export them.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -81,9 +81,11 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
               <p>Deleting your account cannot be undone. When you delete it:</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-fg-muted">
                 <li>You leave every organization at once: {user.memberships.length ? user.memberships.map((m) => m.organization.name).join(", ") : "you are not in any organization"}.</li>
-                <li>Your name and email are replaced with an anonymous placeholder, and you can no longer sign in to this account.</li>
+                <li>Your name and email are replaced with an anonymous placeholder. Your sign-in at our sign-in provider is deleted, which ends your sessions on every device.</li>
+                <li>Invitations in your organizations that were addressed to your email get the placeholder address too.</li>
                 <li>Organizations keep their audit history. It refers to you by an anonymous ID, but may still contain your email address (from invitations) and the IP addresses you used. These records are kept for security.</li>
                 <li>If you are the only owner of an organization, make someone else an owner or delete that organization first.</li>
+                {user.is_staff && <li>You are platform staff: another staff owner must close your staff role in the staff console first.</li>}
               </ul>
               <div className="mt-4">
                 <Dialog title="Delete your account?" trigger={(open) => (

@@ -119,3 +119,33 @@ it("styles the danger zone with the v4 danger token", async () => {
   expect(heading.closest("section")!.className).toContain("border-danger");
   expect(heading.closest("section")!.className).not.toMatch(/red-\d/);
 });
+
+it("shows why the sign-in provider stopped the deletion and keeps the person signed in", async () => {
+  mockApi(() => Response.json({ code: "identity_provider_unavailable", title: "Sign-in provider unavailable",
+    detail: "Your account was not deleted because the sign-in provider did not respond. Try again in a few minutes." }, { status: 502 }));
+  render(<Providers><Account /></Providers>);
+  await screen.findByRole("heading", { name: "Your account" });
+  const dialog = openDelete();
+  fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), { target: { value: "DELETE" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+  expect((await within(dialog).findByRole("alert")).textContent).toContain("sign-in provider did not respond");
+  expect(localStorage.getItem("acf.token")).toBe("token");
+  expect(replace).not.toHaveBeenCalled();
+});
+
+it("tells platform staff to close their staff role first and shows the server's refusal", async () => {
+  const staffMe = { ...me, is_staff: true };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/api/v1/me") && init?.method === "DELETE") return Response.json({ code: "conflict", title: "Conflict",
+      detail: "You are platform staff. Ask another staff owner to close your staff role in the staff console, then delete your account." }, { status: 409 });
+    if (url.endsWith("/api/v1/me")) return Response.json(staffMe);
+    return Response.json({});
+  });
+  render(<Providers><Account /></Providers>);
+  expect(await screen.findByText(/You are platform staff: another staff owner/)).toBeTruthy();
+  const dialog = openDelete();
+  fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), { target: { value: "DELETE" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete my account" }));
+  expect((await within(dialog).findByRole("alert")).textContent).toContain("close your staff role in the staff console");
+});
