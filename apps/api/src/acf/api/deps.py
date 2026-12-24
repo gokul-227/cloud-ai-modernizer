@@ -14,13 +14,14 @@ from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import Depends, Header, Request
-from sqlalchemy import select, text
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.auth import Identity, authenticate_bearer
 from acf.config import Settings, get_settings
 from acf.db import sessionmaker
 from acf.domains.audit.service import Actor
+from acf.domains.identity.models import ApiKey
 from acf.domains.tenancy.models import Membership, Organization, Role, RoleAssignment
 from acf.errors import Forbidden, NotFound, ProblemError, Unauthorized
 from acf.logging import org_id_var
@@ -151,6 +152,28 @@ async def member_context(
     )
 
 
+async def _api_key_creator_role(session: AsyncSession, identity: Identity, org_id: uuid.UUID) -> str:
+    """The organization role of the person who created the key, and record that the key was used.
+
+    A key stops working when its creator leaves the organization, is removed, deletes their account or
+    is suspended, so offboarding a person also offboards the keys they hold."""
+    created_by = await session.scalar(select(ApiKey.created_by).where(ApiKey.id == identity.api_key_id))
+    await session.execute(  # at most one write a minute per key
+        update(ApiKey)
+        .where(
+            ApiKey.id == identity.api_key_id,
+            or_(ApiKey.last_used_at.is_(None), ApiKey.last_used_at < func.now() - text("interval '1 minute'")),
+        )
+        .values(last_used_at=func.now())
+    )
+    role = await session.scalar(
+        select(Membership.role_key).where(Membership.organization_id == org_id, Membership.user_id == created_by)
+    )
+    if role is None or await session.scalar(text("SELECT acf.suspended('users', :u)"), {"u": created_by}):
+        raise Unauthorized("API key disabled: the person who created it no longer has access to this organization")
+    return role
+
+
 async def get_org_context(
     request: Request,
     session: SessionDep,
@@ -181,13 +204,15 @@ async def get_org_context(
     if org is None or org.deleted_at is not None:
         raise NotFound("Organization")
     custom = await _custom_roles(session)
+    creator_role = await _api_key_creator_role(session, identity, org_id)
     org_id_var.set(str(org_id))
     return OrgContext(
         session=session,
         identity=identity,
         org_id=org_id,
         role_key=role_key,
-        permissions=role_permissions(role_key, custom),
+        # A key never does more than the person who created it may do today.
+        permissions=role_permissions(role_key, custom) & role_permissions(creator_role, custom),
         ip=request.client.host if request.client else None,
         _custom_roles=custom,
     )

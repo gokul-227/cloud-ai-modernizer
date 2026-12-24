@@ -48,7 +48,7 @@ Click *Run review*. It usually takes a few minutes. If the AI service is busy, t
 - **Finding status**: mark findings as accepted, dismissed or fixed to track progress.
 - **Pull-request comments**: turn on PR review for a project. On each pull request the bot comments only on new issues in the changed files and updates its comment on new commits.
 - **Slack**: add the Slack app, then run `link` in a direct message to the bot and confirm in the browser. After linking you can ask `projects`, `review <project>` and `status <project>`, and get a message in a channel when a review finishes. Commands run with your own permissions.
-- **MCP (AI assistants)**: create an API key under *API keys* and point your MCP-capable assistant at `/mcp`. It can list projects, reviews and findings, start a review and update finding status, with the same permissions as the key.
+- **MCP (AI assistants)**: create an API key under *API keys* and point your MCP-capable assistant at `/mcp`. It can list projects, reviews and findings, start a review and update finding status, with the same permissions as the key. A key never does more than the person who created it can do today: it stops working when that person leaves or is removed from the organization, and narrows if their role is lowered.
 
 ## Explore a project's code
 
