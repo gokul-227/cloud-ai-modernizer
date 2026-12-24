@@ -39,6 +39,18 @@ Verify that the API receives the client address from a trusted proxy. Email send
 ```
 Needs local SSH (key in `$ACF_VM_KEY`) access and a logged-in `infisical` CLI. Nothing secret is printed.
 
+Release safety (2026-12-24): the script refuses uncommitted changes, keeps the running images as
+`acf-api:previous` / `acf-caddy:previous`, takes an encrypted off-site backup before migrations
+(`acf-backup.service`), and rolls the images back automatically if `/health/ready` is not healthy within
+90 s. The live commit is in `~/acf/deployed.sha`.
+
+## Rollback
+```bash
+ACF_VM=opc@<vm> ACF_VM_KEY=<key> ./scripts/rollback-vm.sh   # previous images back, api + caddy restarted
+```
+Code only. If the bad release ran a migration the old code cannot use, restore the pre-deploy backup
+(docs/deploy/backups.md).
+
 ## Get the URL
 ```bash
 ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED "cat ~/acf/public.env; docker logs acf-cloudflared 2>&1 | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1"

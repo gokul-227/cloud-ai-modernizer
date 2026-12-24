@@ -11,6 +11,10 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SSH=(ssh -i "$KEY" -o ConnectTimeout=15 "$VM")
 COMPOSE="docker compose -p acf -f $REMOTE/repo/infra/compose/compose.vm.yml --env-file $REMOTE/secrets.env --env-file $REMOTE/public.env"
 
+# Ship only committed code, and remember what is live (rollback-vm.sh and the staff console read it).
+[ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ] || { echo "uncommitted changes; commit first" >&2; exit 1; }
+SHA=$(git -C "$ROOT" rev-parse HEAD)
+
 echo "==> sync repo"
 "${SSH[@]}" "mkdir -p $REMOTE/repo && chmod 700 $REMOTE && touch $REMOTE/public.env"
 rsync -az --delete -e "ssh -i $KEY" \
@@ -18,13 +22,26 @@ rsync -az --delete -e "ssh -i $KEY" \
   --exclude '.next' --exclude 'out' --exclude '.claude' --exclude '__pycache__' \
   "$ROOT/" "$VM:$REMOTE/repo/"
 
-echo "==> secrets (Infisical -> 0600 env file)"
-infisical export --projectId "$PROJECT_ID" --env "$ENV_NAME" --format dotenv 2>/dev/null \
-  | grep -E '^(ACF_[A-Z0-9_]+|GROQ_API_KEY|CLOUDFLARE_ACCOUNT_ID)=' \
-  | "${SSH[@]}" "umask 077 && cat > $REMOTE/secrets.env.new && mv $REMOTE/secrets.env.new $REMOTE/secrets.env"
+echo "==> secrets (Infisical -> 0600 env file, merged, never dropping a key)"
+# Infisical wins for every key it has; keys that exist only on the VM are kept (a missing key once
+# emptied the tunnel token, 2026-12-24). The previous file is kept as secrets.env.prev. An empty
+# export (logged-out CLI, wrong project) aborts instead of wiping the file.
+EXPORT=$(infisical export --projectId "$PROJECT_ID" --env "$ENV_NAME" --format dotenv 2>/dev/null \
+  | grep -E '^(ACF_[A-Z0-9_]+|GROQ_API_KEY|CLOUDFLARE_ACCOUNT_ID)=' || true)
+[ "$(printf '%s\n' "$EXPORT" | grep -c '^ACF_')" -ge 5 ] || { echo "Infisical export looks empty; not touching secrets" >&2; exit 1; }
+printf '%s\n' "$EXPORT" | "${SSH[@]}" "umask 077 && cd $REMOTE && cat > secrets.env.infisical && cp -p secrets.env secrets.env.prev \
+  && awk -F= 'NR==FNR { seen[\$1]=1; print; next } /^[A-Z0-9_]+=/ && !seen[\$1]' secrets.env.infisical secrets.env > secrets.env.new \
+  && mv secrets.env.new secrets.env && rm -f secrets.env.infisical"
+"${SSH[@]}" "$COMPOSE config -q" || { echo "compose cannot resolve its variables; restore with: cp $REMOTE/secrets.env.prev $REMOTE/secrets.env" >&2; exit 1; }
+
+echo "==> keep the running images as :previous (rollback target)"
+"${SSH[@]}" "for i in acf-api acf-caddy; do docker image inspect \$i:local >/dev/null 2>&1 && docker tag \$i:local \$i:previous; done; true"
 
 echo "==> build (arm64, low priority)"
 "${SSH[@]}" "nice -n 19 $COMPOSE build"
+
+echo "==> encrypted off-site backup before migrations"
+"${SSH[@]}" "sudo systemctl start acf-backup.service"
 
 echo "==> migrate + start"
 "${SSH[@]}" "$COMPOSE up -d --remove-orphans"
@@ -48,4 +65,13 @@ if [ "$URL" != "$CURRENT" ]; then
   "${SSH[@]}" "echo ACF_PUBLIC_URL=$URL > $REMOTE/public.env && $COMPOSE up -d --no-deps api"
 fi
 echo "==> $URL"
-for _ in $(seq 1 30); do curl -fsS "$URL/health/ready" && echo && break; sleep 3; done
+ok=0
+for _ in $(seq 1 30); do curl -fsS "$URL/health/ready" >/dev/null 2>&1 && { ok=1; break; }; sleep 3; done
+if [ "$ok" != 1 ]; then
+  echo "==> health gate FAILED: rolling back to the previous images" >&2
+  "${SSH[@]}" "for i in acf-api acf-caddy; do docker image inspect \$i:previous >/dev/null 2>&1 && docker tag \$i:previous \$i:local; done; $COMPOSE up -d --no-build api caddy"
+  echo "Rolled back. The database is NOT rolled back: if a migration ran, restore from the pre-deploy backup (docs/deploy/backups.md)." >&2
+  exit 1
+fi
+"${SSH[@]}" "echo $SHA > $REMOTE/deployed.sha"
+echo "==> healthy, deployed $SHA"

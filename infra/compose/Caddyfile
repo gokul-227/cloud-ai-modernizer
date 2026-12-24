@@ -14,11 +14,13 @@
 	header Referrer-Policy strict-origin-when-cross-origin
 	# The app is never meant to be framed (clickjacking on sign-in and settings), nor to use device APIs.
 	header X-Frame-Options DENY
-	header Content-Security-Policy "frame-ancestors 'none'"
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 }
 :80 {
 	encode gzip
+	# Every response, API included: browsers must only ever use HTTPS (Cloudflare terminates TLS).
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	@www host www.ai-software-modernizer.com
 	redir @www https://ai-software-modernizer.com{uri} 308
 	# The staff portal on its own address: same app, opened at /staff/, kept out of search engines.
