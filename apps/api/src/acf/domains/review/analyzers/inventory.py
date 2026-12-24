@@ -5,6 +5,7 @@ from __future__ import annotations
 import posixpath
 import re
 from collections import Counter
+from typing import cast
 
 from acf.domains.review.analyzers import dependencies
 from acf.domains.review.analyzers.base import LOCKFILES, RawFinding, Snapshot
@@ -332,7 +333,6 @@ def profile(snap: Snapshot) -> dict[str, object]:
     clouds |= {
         c for c, rx in CLOUD_FILES.items() if any(rx.search(p) and "/.github/" not in f"/{p}" for p in snap.files)
     }
-    clouds = sorted(clouds)
     paths = list(snap.files)
     iac = iac_tools(paths)
     iac_only = bool(langs) and set(langs) <= IAC_LANGS
@@ -343,7 +343,7 @@ def profile(snap: Snapshot) -> dict[str, object]:
         "languages": dict(langs.most_common(8)),
         "frameworks": frameworks,
         "framework_versions": versions,
-        "clouds_detected": clouds,
+        "clouds_detected": sorted(clouds),
         "datastores": sorted(k for k, p in DATASTORES.items() if re.search(p, manifests)),
         "has_tests": any(TEST_PATH.search(p) for p in paths)
         or (iac_only and any(IAC_EXAMPLE.search(p) for p in paths)),
@@ -415,7 +415,7 @@ def has_observability(snap: Snapshot, manifests: str) -> bool:
 
 def findings(prof: dict[str, object]) -> list[RawFinding]:
     out: list[RawFinding] = []
-    loc = int(prof.get("lines_of_code", 0) or 0)
+    loc = int(cast(int | str, prof.get("lines_of_code", 0) or 0))
 
     def add(area: str, sev: str, rule: str, title: str, desc: str, rec: str, effort: str) -> None:
         out.append(RawFinding(area, sev, title, desc, rec, rule, [{"type": "profile"}], effort))
