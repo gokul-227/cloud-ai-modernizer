@@ -21,7 +21,7 @@ import { ConnectorIcon } from "@/components/ConnectorIcon";
 /** One figure in the summary strip. Values come from the API; "–" means it could not be loaded. */
 function Stat({ label, value, href }: { label: string; value: string; href: string }) {
   return (
-    <Link href={href} className="flex min-w-0 flex-col justify-center px-4 py-3 hover:bg-hover">
+    <Link href={href} className="flex min-w-0 flex-col justify-start px-4 py-3 hover:bg-hover">
       <span className="text-2xl font-bold leading-7 tabular-nums">{value}</span>
       <span className="text-xs text-fg-muted">{label}</span>
     </Link>
@@ -91,14 +91,14 @@ export default function Dashboard() {
     <>
       <PageHeader title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
         actions={canReview && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700"><Plus size={18} aria-hidden />Start a review</Link>} />
-      <InviteTeam />
+      {(dismissed || !setup.some(item => item.id === "teammate")) && <InviteTeam />}
       {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} className="shrink-0 text-link" aria-hidden />{trialMessage(capabilities.data, canSetProvider)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
       <div className="page-grid">
         <div>
           <section aria-label="Summary" className="panel grid grid-cols-2 divide-divider overflow-hidden max-sm:[&>:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x [&>*]:border-divider">
             <Stat label="Projects" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
             <Stat label="Reviews" value={figure((s) => s.total)} href="/app/reviews/" />
-            <Stat label="Critical and high in latest reviews" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
+            <Stat label="Critical + high, latest" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
             <Stat label="Members" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
           </section>
           <Card title="Latest reviews" actions={<Link className="font-semibold text-link" href="/app/reviews/">View all</Link>}>

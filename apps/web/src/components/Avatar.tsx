@@ -6,5 +6,5 @@ export function Avatar({ name, id, size = "md" }: { name: string; id: string; si
   const words = name.trim().split(/\s+/).filter(Boolean);
   const initials = [words[0], words.length > 1 ? words[words.length - 1] : ""].map((word) => [...(word ?? "")][0] ?? "").join("");
   const tile = TILES[[...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % TILES.length];
-  return <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-bold uppercase text-white ${size === "sm" ? "size-7 text-[11px]" : size === "lg" ? "size-10 text-sm" : "size-9 text-xs"} ${tile}`}>{initials}</span>;
+  return <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-bold uppercase text-white ${size === "sm" ? "size-7 text-[11px]" : size === "lg" ? "size-10 text-[13px]" : "size-9 text-xs"} ${tile}`}>{initials}</span>;
 }

@@ -208,12 +208,12 @@ function Explorer({ projectId, source }: { projectId: string; source: Source }) 
     queryFn: () => api<Tree>(ctx.root + "/files?source=" + source.id),
   });
   return <div className="space-y-3">
-    <nav aria-label="Repository" className="grid grid-cols-4">
+    <nav aria-label="Repository" className="flex gap-1 overflow-x-auto rounded-md bg-field p-1 sm:inline-flex">
       {tabs.map(([label,Icon],i)=><a key={label} href={ctx.link+"&tab="+i} onClick={follow}
         aria-current={tab===i ? "page" : undefined}
-        className={"flex min-h-14 flex-col items-center justify-center gap-1 border-b-3 text-center text-xs font-semibold sm:flex-row sm:gap-2 sm:text-sm "+
-          (tab===i ? "border-brand-500 text-link" : "border-transparent text-slate-500")}>
-        <Icon size={20} />{label}
+        className={"flex min-h-9 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-semibold sm:flex-none "+
+          (tab===i ? "bg-surface text-link shadow-card" : "text-fg-muted hover:bg-hover")}>
+        <Icon size={16} aria-hidden />{label}
       </a>)}
     </nav>
     <p className="text-xs text-slate-500">Latest source · {source.name}</p>

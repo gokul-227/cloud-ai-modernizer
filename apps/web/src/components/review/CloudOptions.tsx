@@ -60,8 +60,8 @@ function RankingPanel({ ranking, showCosts }: { ranking: Ranking; showCosts: boo
       <ol className="mt-2 space-y-2">
         {ranking.ranked.map((r) => (
           <li key={r.cloud}>
-            <div className="font-medium">
-              {CLOUD_NAME[r.cloud]} <span className="text-slate-500">score {r.score}</span>
+            <div className="flex flex-wrap items-center gap-2 font-medium">
+              <span>{CLOUD_NAME[r.cloud]}</span> <span className="text-slate-500">score {r.score}</span>
               {ranking.invested.includes(r.cloud) && <Badge tone="brand">Existing investment</Badge>}
               {showCosts && ranking.costs[r.cloud] && (
                 <Badge tone={ranking.costs[r.cloud]!.level === "lower" ? "green" : ranking.costs[r.cloud]!.level === "higher" ? "amber" : "slate"}>

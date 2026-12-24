@@ -83,7 +83,7 @@ function Detail() {
             <div className="mt-2 flex flex-wrap gap-2"><Badge><span className="font-mono">{p.slug}</span></Badge><Badge tone={p.archived_at ? "amber" : "green"}>{p.archived_at ? "Archived" : "Active"}</Badge></div>
           </div>
           <dl className="grid grid-cols-3 gap-x-6 text-sm">
-            <div><dt className="text-xs text-fg-muted">High risks</dt><dd className="text-xl font-bold tabular-nums">{figure(latest ? highRisk(latest) : "–", reviews)}</dd></div>
+            <div><dt className="text-xs text-fg-muted">Critical + high</dt><dd className="text-xl font-bold tabular-nums">{figure(latest ? highRisk(latest) : "–", reviews)}</dd></div>
             <div><dt className="text-xs text-fg-muted">Reviews</dt><dd className="text-xl font-bold tabular-nums">{figure(reviews.total, reviews)}</dd></div>
             <div><dt className="text-xs text-fg-muted">Environments</dt><dd className="text-xl font-bold tabular-nums">{figure(envs.data?.length, envs)}</dd></div>
           </dl>

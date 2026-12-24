@@ -79,7 +79,7 @@ function FindingCard({
     onSuccess: () => qc.invalidateQueries({ queryKey: ["findings", f.review_id] }),
   });
   return (
-    <li className={clsx("border-l-[3px] py-2.5 pr-1 pl-3 hover:bg-hover", SEV_EDGE[f.severity])}>
+    <li className={clsx("border-l-[3px] py-2.5 pr-4 pl-3 hover:bg-hover", SEV_EDGE[f.severity])}>
       <button className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left sm:flex-nowrap" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Badge tone={SEV_TONE[f.severity]}>{sentence(f.severity)}</Badge>
         <span className="flex-1 font-semibold max-sm:basis-full">{f.title}</span>
@@ -258,7 +258,8 @@ function Report() {
     () => (findings.data ?? []).filter((f) => (area === "all" || f.area === area) && (status === "all" || f.status === status)),
     [findings.data, area, status],
   );
-  const groups = useSteps(useMemo(() => groupFindings(shown), [shown]), `${area} ${status}`);
+  const grouped = useMemo(() => groupFindings(shown), [shown]);
+  const groups = useSteps(grouped, `${area} ${status}`);
   const tab = useHashTab(REPORT_TABS, "overview");
 
   if (review.isLoading) return <Loading />;
@@ -295,7 +296,7 @@ function Report() {
             </div>
           </div>
           {done && <dl className="grid grid-cols-3 gap-x-6 gap-y-1 text-sm">
-            <div><dt className="text-xs text-fg-muted">High risks</dt><dd className="text-xl font-bold tabular-nums">{highRisk(r)}</dd></div>
+            <div><dt className="text-xs text-fg-muted">Critical + high</dt><dd className="text-xl font-bold tabular-nums">{highRisk(r)}</dd></div>
             <div><dt className="text-xs text-fg-muted">Open findings</dt><dd className="text-xl font-bold tabular-nums">{findings.data ? findings.data.filter((f) => f.status === "open").length : findings.error ? "–" : "…"}</dd></div>
             <div><dt className="text-xs text-fg-muted">Areas checked</dt><dd className="text-xl font-bold tabular-nums">{r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} of ${r.coverage.score_coverage.total}` : "–"}</dd></div>
           </dl>}
@@ -414,7 +415,7 @@ function Report() {
                     }}
                     title={`Show ${AREA_LABEL[a]} findings`}
                     aria-pressed={area === a}
-                    className={clsx("rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
+                    className={clsx("flex flex-col justify-start rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
                   >
                     <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
                     <div className={clsx("text-2xl font-semibold", v != null ? scoreColor(v) : "text-slate-500")}>{v ?? "—"}</div>
@@ -475,14 +476,14 @@ function Report() {
           </>}
 
           {tab === "findings" && <div id="review-findings"><Card
-            title={`Findings (${shown.length})`}
+            title={grouped.length === shown.length ? `Findings (${shown.length})` : `Findings (${grouped.length} · ${shown.length - grouped.length} grouped)`}
             actions={
-              <div className="flex flex-wrap gap-2">
-                <Select className="w-auto" value={area} onChange={(e) => setArea(e.target.value as Area | "all")} aria-label="Area">
+              <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                <Select className="w-auto!" value={area} onChange={(e) => setArea(e.target.value as Area | "all")} aria-label="Area">
                   <option value="all">All areas</option>
                   {areas.map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
                 </Select>
-                <Select className="w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+                <Select className="w-auto!" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
                   <option value="open">Open</option>
                   <option value="accepted">Accepted</option>
                   <option value="fixed">Fixed</option>

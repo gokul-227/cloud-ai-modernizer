@@ -36,7 +36,7 @@ export default function Reviews() {
       <StatTiles items={[
         { icon: FileSearch, tone: "slate", label: "Reviews", value: figure((s) => s.total) },
         { icon: Gauge, tone: "slate", label: "Average latest score", value: figure((s) => (s.average_score == null ? "–" : Math.round(s.average_score))) },
-        { icon: TriangleAlert, tone: (summary.data && summary.data.findings.critical + summary.data.findings.high > 0) ? "red" : "slate", label: "High risks in latest reviews", value: figure((s) => s.findings.critical + s.findings.high) },
+        { icon: TriangleAlert, tone: (summary.data && summary.data.findings.critical + summary.data.findings.high > 0) ? "red" : "slate", label: "Critical + high, latest", value: figure((s) => s.findings.critical + s.findings.high) },
         { icon: Activity, tone: "slate", label: "In progress", value: figure((s) => s.in_progress) },
       ]} />
       <div className="page-grid">
