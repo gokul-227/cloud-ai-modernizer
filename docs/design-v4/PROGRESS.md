@@ -1,4 +1,4 @@
-STATUS: COMPLETE
+STATUS: REOPENED 2026-12-24 19:40 by coordinator. Fix the web findings of portfolio-program/registers/codex-review-asm.md: CX-asm-001 (copy only: say truthfully that organizations keep audit history that may include your email from invitations and the IP addresses you used, kept for security), CX-asm-003, CX-asm-004 (link the account page from onboarding and the suspension notice; suspended users: say self-delete is unavailable and give contact@ai-software-modernizer.com), CX-asm-009, CX-asm-010 (privacy notice paragraph, same truthful wording as 001). The coordinator fixes the API side (001 data, 002, 005, 006) on main: merge origin/main before finishing. Tests for each. Mark this line complete again (STATUS then COMPLETE) only when done.
 
 # v4 redesign — progress
 
