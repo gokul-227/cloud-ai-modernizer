@@ -78,7 +78,7 @@ export default function SecurityPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {controls.map((control, index) => {
             const Icon = controlIcons[index];
-            return <article key={control.title} className="panel border-t-4 border-brand-500 p-5 transition hover:-translate-y-0.5">
+            return <article key={control.title} className="panel p-5">
               <span className={`mb-3 grid size-11 place-items-center rounded-xl bg-tint text-link`}><Icon size={20} aria-hidden /></span>
               <h3 className="text-[17px] font-semibold">{control.title}</h3>
               <p className="mt-2 text-fg-muted">{control.body}</p>

@@ -45,7 +45,7 @@ export default function ProductPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {PRODUCT_CAPABILITIES.map((cap, index) => {
             const Icon = capabilityIcons[index % capabilityIcons.length];
-            return <article key={cap.path} className="panel flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5">
+            return <article key={cap.path} className="panel flex flex-col overflow-hidden p-5 hover:bg-hover">
               <span className={`mb-3 grid size-12 place-items-center rounded-2xl bg-tint text-link`}><Icon size={23} aria-hidden /></span>
               <p className="text-xs font-semibold text-link">{cap.label}</p>
               <h3 className="mt-1 text-[17px] font-semibold">{cap.shortTitle}</h3>

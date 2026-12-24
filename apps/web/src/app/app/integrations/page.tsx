@@ -152,7 +152,7 @@ export default function IntegrationsHub() {
                 </h2>
                 <div className="flex flex-wrap gap-3">
                   {items.map((c) => (
-                    <div key={c.key} className="panel relative min-w-0 flex-[1_1_18rem] overflow-hidden p-4 transition hover:-translate-y-0.5 hover:shadow-card">
+                    <div key={c.key} className="panel relative min-w-0 flex-[1_1_18rem] overflow-hidden p-4 hover:bg-hover hover:shadow-card">
                       
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="flex items-center gap-2.5 font-semibold"><ConnectorIcon name={c.key} />{c.name}</span>

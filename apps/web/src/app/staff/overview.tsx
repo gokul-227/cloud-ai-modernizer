@@ -63,7 +63,7 @@ export function Overview({ actor }: { actor: string }) {
       !data ? <Loading/> : <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map(([key, label, Icon, tone, view]) => {
           const body = <>
-            <IconTile icon={Icon} tone={tone} />
+            <IconTile icon={Icon} tone={key.startsWith("failures") && (data[key] ?? 0) > 0 ? tone : "slate"} />
             <span className="min-w-0">
               <span className="block text-2xl font-bold leading-7 tabular-nums">{data[key]?.toLocaleString() ?? "Not recorded"}</span>
               <span className="block text-xs text-slate-500">{label}</span>

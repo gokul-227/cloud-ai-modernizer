@@ -25,7 +25,7 @@ export function Setup({ title, children, signedOut = false, invite = false, crea
   ];
 
   return (
-    <PublicShell account={!signedOut}>
+    <PublicShell account={!signedOut} compact>
       <div className="mx-auto grid max-w-5xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[320px_1fr] md:gap-6 md:py-10">
         <aside aria-label="Account setup" className="panel overflow-hidden">
           <div className="hidden border-b border-divider p-4 md:block">
@@ -53,7 +53,7 @@ export function Setup({ title, children, signedOut = false, invite = false, crea
           </ol>
           </div>
         </aside>
-        <section className="panel space-y-4 border-t-4 border-brand-600 p-4 sm:p-6">
+        <section className="panel space-y-4 p-4 sm:p-6">
           <h1 className="text-2xl font-bold">{title}</h1>
           {children}
         </section>

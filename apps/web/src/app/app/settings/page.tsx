@@ -65,10 +65,10 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
   const access = useAccess();
   const canEdit = access.can("org:update");
   const shortcuts = [
-    { href: "/app/members/", icon: Users, tone: "purple" as Tone, title: "People and roles", text: access.can("members:manage") ? "Invite members and manage access" : "See who can access this organization" },
-    ["org_owner", "org_admin"].includes(membership?.role_key ?? "") && { href: "/app/settings/ai-provider/", icon: Sparkles, tone: "amber" as Tone, title: "AI provider", text: "Add your own AI key and set the order" },
-    { href: "/app/workspaces/", icon: Layers, tone: "green" as Tone, title: "Workspaces", text: "Group the organization’s projects" },
-    access.can("apikeys:manage") && { href: "/app/api-keys/", icon: KeyRound, tone: "blue" as Tone, title: "API keys", text: "Give automation its own access" },
+    { href: "/app/members/", icon: Users, tone: "slate" as Tone, title: "People and roles", text: access.can("members:manage") ? "Invite members and manage access" : "See who can access this organization" },
+    ["org_owner", "org_admin"].includes(membership?.role_key ?? "") && { href: "/app/settings/ai-provider/", icon: Sparkles, tone: "slate" as Tone, title: "AI provider", text: "Add your own AI key and set the order" },
+    { href: "/app/workspaces/", icon: Layers, tone: "slate" as Tone, title: "Workspaces", text: "Group the organization’s projects" },
+    access.can("apikeys:manage") && { href: "/app/api-keys/", icon: KeyRound, tone: "slate" as Tone, title: "API keys", text: "Give automation its own access" },
     access.can("audit:read") && { href: "/app/audit/", icon: ClipboardList, tone: "slate" as Tone, title: "Audit log", text: "See who changed what, and when" },
   ].filter((item) => !!item);
   const total = (p?: Page<unknown>) => (p ? pageTotal(p) : "–");
@@ -77,16 +77,16 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
     <>
       <PageHeader title="Organization settings" description="Name, ownership and the people in charge of this organization." />
       <StatTiles items={[
-        { icon: Users, tone: "purple", label: "Members", value: members.data?.length ?? "–" },
-        { icon: Layers, tone: "green", label: "Workspaces", value: total(workspaces.data) },
-        { icon: Folder, tone: "amber", label: "Projects", value: total(projects.data) },
-        { icon: Building2, tone: "blue", label: "Your role", value: membership?.role_name ?? "–" },
+        { icon: Users, tone: "slate", label: "Members", value: members.data?.length ?? "–" },
+        { icon: Layers, tone: "slate", label: "Workspaces", value: total(workspaces.data) },
+        { icon: Folder, tone: "slate", label: "Projects", value: total(projects.data) },
+        { icon: Building2, tone: "slate", label: "Your role", value: membership?.role_name ?? "–" },
       ]} />
       <div className="page-grid">
         <div>
         <section className="grid gap-3 sm:grid-cols-2" aria-label="Organization shortcuts">
           {shortcuts.map(({ href, icon, tone, title, text }) => (
-            <Link key={href} href={href} className="panel flex items-center gap-3 p-3 transition hover:-translate-y-0.5">
+            <Link key={href} href={href} className="panel flex items-center gap-3 p-3 hover:bg-hover">
               <IconTile icon={icon} tone={tone} />
               <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">{title}</span><span className="block text-xs text-slate-500">{text}</span></span>
               <ChevronRight size={18} className="shrink-0 text-slate-500" aria-hidden />

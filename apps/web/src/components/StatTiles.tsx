@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 // v4: one quiet icon treatment. Only status tones (red, amber, green) keep a colour of their own.
 const TONES = {
-  blue: "soft", purple: "soft", slate: "bg-pressed text-fg-muted",
+  blue: "bg-pressed text-fg-muted", purple: "bg-pressed text-fg-muted", slate: "bg-pressed text-fg-muted",
   green: "bg-[#e6f4ea] text-[#1e6b33] dark:bg-[#1f3a26] dark:text-[#8fd6a2]",
   amber: "bg-[#fef4d6] text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]",
   red: "bg-[#fde7eb] text-[#b0122e] dark:bg-[#4a1a23] dark:text-[#ff9aab]",
@@ -20,7 +20,8 @@ export function StatTiles({ items }: { items: { icon: LucideIcon; label: string;
     <ul className={`mb-3 grid grid-cols-2 gap-3 ${items.length === 3 ? "sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2" : "lg:grid-cols-4"}`}>
       {items.map(({ icon, label, value, tone }) => (
         <li key={label} className="panel flex items-center gap-3 p-3">
-          <IconTile icon={icon} tone={tone} />
+          {/* A status colour on a zero figure would signal a problem that is not there. */}
+          <IconTile icon={icon} tone={value === 0 || value === "0" ? "slate" : tone} />
           <div className="flex min-w-0 flex-col-reverse">
             <p className="text-xs text-fg-muted">{label}</p>
             <p className={`break-words font-bold tabular-nums ${typeof value === "string" && value.length > 12 ? "text-sm leading-5" : "text-lg leading-6"}`}>{value}</p>

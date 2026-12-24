@@ -34,10 +34,10 @@ export default function Reviews() {
       <PageHeader title="Product reviews" description="Each review checks one project and gives it a score, a list of findings and a plan."
         actions={canReview && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
       <StatTiles items={[
-        { icon: FileSearch, tone: "purple", label: "Reviews", value: figure((s) => s.total) },
-        { icon: Gauge, tone: "green", label: "Average latest score", value: figure((s) => (s.average_score == null ? "–" : Math.round(s.average_score))) },
-        { icon: TriangleAlert, tone: "red", label: "High risks in latest reviews", value: figure((s) => s.findings.critical + s.findings.high) },
-        { icon: Activity, tone: "blue", label: "In progress", value: figure((s) => s.in_progress) },
+        { icon: FileSearch, tone: "slate", label: "Reviews", value: figure((s) => s.total) },
+        { icon: Gauge, tone: "slate", label: "Average latest score", value: figure((s) => (s.average_score == null ? "–" : Math.round(s.average_score))) },
+        { icon: TriangleAlert, tone: (summary.data && summary.data.findings.critical + summary.data.findings.high > 0) ? "red" : "slate", label: "High risks in latest reviews", value: figure((s) => s.findings.critical + s.findings.high) },
+        { icon: Activity, tone: "slate", label: "In progress", value: figure((s) => s.in_progress) },
       ]} />
       <div className="page-grid">
         <div><section className="panel p-4" aria-label="Review list">

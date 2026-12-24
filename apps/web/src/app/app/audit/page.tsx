@@ -117,7 +117,7 @@ export default function Audit() {
       <StatTiles items={[
         { icon: Activity, tone: "blue", label: "Events loaded", value: figure(items.length) },
         { icon: Users, tone: "purple", label: "People and keys active", value: figure(actors) },
-        { icon: Fingerprint, tone: verify.data ? (verify.data.valid ? "green" : "red") : "amber", label: "Integrity check", value: verify.data ? (verify.data.valid ? "Verified" : "Issue found") : "Not run yet" },
+        { icon: Fingerprint, tone: verify.data ? (verify.data.valid ? "green" : "red") : "slate", label: "Integrity check", value: verify.data ? (verify.data.valid ? "Verified" : "Issue found") : "Not run yet" },
       ]} />
       <ErrorNotice error={verify.error} onRetry={() => verify.refetch()} />
       <div className="page-grid">
