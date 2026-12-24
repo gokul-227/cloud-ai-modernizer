@@ -32,10 +32,10 @@ it("distinguishes available integrations from later integrations", () => {
 it("filters product links locally and handles no matches", () => {
   render(<Landing />);
   // jsdom does not implement the native modal API.
-  const dialog = screen.getByRole("dialog", { hidden: true }) as HTMLDialogElement;
+  const dialog = screen.getAllByRole("dialog", { hidden: true })[0] as HTMLDialogElement;
   dialog.showModal = () => { dialog.open = true; };
   fireEvent.click(screen.getByRole("button", { name: "Search product information" }));
-  const search = within(screen.getByRole("dialog"));
+  const search = within(dialog);
   const field = search.getByRole("searchbox");
   fireEvent.change(field, { target: { value: "unknown tool" } });
   expect(search.getByRole("status").textContent).toContain("No matches");

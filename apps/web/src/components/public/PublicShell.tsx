@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, CircleHelp, House, Layers, LogOut, Moon, Search, ShieldCheck, Sun, Tag } from "lucide-react";
+import { ArrowRight, BookOpen, CircleHelp, FileSearch, House, Layers, LogIn, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Tag } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { BRAND, Brand } from "@/components/Brand";
@@ -47,7 +47,7 @@ function SearchLinks({ close }: { close: () => void }) {
         placeholder="Search pages, guides and integrations"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="mb-2 w-full rounded-md bg-slate-50 p-3 dark:bg-slate-800"
+        className="mb-2 w-full rounded-full bg-field px-4 py-2.5"
       />
       <div className="max-h-[45dvh] overflow-auto">
         {links.length ? (
@@ -86,7 +86,7 @@ function SignOut() {
   return (
     <button
       type="button"
-      className="action bg-slate-100 hover:brightness-95 dark:bg-slate-800"
+      className="action bg-pressed hover:brightness-95"
       onClick={async () => {
         await session.logout();
         session.setOrg(null);
@@ -118,94 +118,85 @@ export function PublicShell({
 }) {
   const pathname = currentPath ?? (landing ? "/" : null);
 
+  const links = [...primaryNav.slice(1), { href: "/pricing/", label: "Pricing", icon: Tag }];
+  const themeButton = (
+    <button
+      type="button"
+      aria-label="Switch light or dark theme"
+      className="round-control"
+      onClick={() => {
+        const dark = document.documentElement.classList.toggle("dark");
+        try { localStorage.setItem("acf.theme", dark ? "dark" : "light"); } catch { /* Tab-only theme. */ }
+      }}
+    >
+      <Moon className="dark:hidden" size={20} />
+      <Sun className="hidden dark:block" size={20} />
+    </button>
+  );
+
   return (
-    <div className="min-h-dvh pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-1 bg-panel px-2 shadow-card sm:px-4">
-        <div className="flex items-center gap-2">
-          <Link href="/" className="max-sm:[&>span]:text-sm">
-            <Brand />
-          </Link>
-          <Dialog
-            title="Search product information"
-            trigger={(open) => (
-              <button
-                type="button"
-                className="round-control"
-                aria-label="Search product information"
-                onClick={open}
-              >
-                <Search size={20} />
-              </button>
-            )}
-          >
-            {(close) => <SearchLinks close={close} />}
-          </Dialog>
-        </div>
-
-        <nav
-          aria-label="Public navigation"
-          className="fixed inset-x-0 bottom-0 z-30 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:static lg:w-auto lg:gap-1 lg:pb-0 lg:shadow-none"
-        >
-          {primaryNav.map(({ href, label, icon: Icon }, index) => {
-            const active = landing ? href === "/" : isCurrent(pathname, href);
-            const tiles = ["from-blue-500 to-cyan-400", "from-violet-500 to-indigo-500", "from-emerald-500 to-teal-400", "from-rose-500 to-orange-400", "from-amber-500 to-orange-400"];
-            return (
-              <Link
-                key={href}
-                href={href}
-                title={label}
-                aria-label={label}
-                aria-current={active ? "page" : undefined}
-                className="flex h-14 max-w-24 flex-1 flex-col items-center justify-center border-b-[3px] border-transparent text-xs font-semibold text-slate-600 transition hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:h-14 lg:max-w-none lg:flex-none lg:flex-row lg:gap-2 lg:px-3 lg:text-sm dark:text-slate-400 dark:hover:bg-slate-800"
-              >
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tiles[index]} text-white shadow-sm`}><Icon size={17} aria-hidden /></span>
-                <span>{label}</span>
-              </Link>
-            );
-          })}
-          <Link
-            href="/pricing/"
-            aria-current={!landing && isCurrent(pathname, "/pricing/") ? "page" : undefined}
-            className="hidden h-14 items-center gap-2 border-b-[3px] border-transparent px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 aria-[current]:border-brand-600 aria-[current]:text-link lg:flex dark:text-slate-400 dark:hover:bg-slate-800"
-          >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-500 text-white shadow-sm"><Tag size={17} aria-hidden /></span>
-            Pricing
-          </Link>
-        </nav>
-
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <button
-            type="button"
-            aria-label="Switch light or dark theme"
-            className="round-control"
-            onClick={() => {
-              const dark = document.documentElement.classList.toggle("dark");
-              try { localStorage.setItem("acf.theme", dark ? "dark" : "light"); } catch { /* Tab-only theme. */ }
-            }}
-          >
-            <Moon className="dark:hidden" size={20} />
-            <Sun className="hidden dark:block" size={20} />
-          </button>
-          {account ? <SignOut /> : <>
-          <div className="hidden items-center gap-2 lg:flex">
-            <Link href="/login/" className="px-2 text-sm text-slate-600 hover:underline dark:text-slate-300">Sign in</Link>
-            <Link href="/login/" className="rounded-md bg-brand-600 px-3 py-2 text-sm font-semibold text-white">Start free</Link>
+      <header className="sticky top-0 z-30 bg-surface shadow-card">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-1">
+            <Link href="/" aria-label={`${BRAND} home`} className="mr-2 rounded-full"><Brand compact /></Link>
+            <nav aria-label="Public navigation" className="hidden items-center lg:flex">
+              {links.map(({ href, label }) => (
+                <Link key={href} href={href}
+                  aria-current={!landing && isCurrent(pathname, href) ? "page" : undefined}
+                  className="relative flex h-14 items-center px-3 font-semibold text-fg-muted hover:text-fg aria-[current]:text-link aria-[current]:after:absolute aria-[current]:after:inset-x-2 aria-[current]:after:bottom-0 aria-[current]:after:h-[3px] aria-[current]:after:rounded-t aria-[current]:after:bg-brand-600">
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </div>
-          <Link href="/login/" aria-label="Start free" className="rounded-md bg-brand-600 px-2 py-2 text-xs font-semibold text-white lg:hidden">Start free</Link>
-          </>}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <Dialog
+              title="Search product information"
+              trigger={(open) => (
+                <button type="button" className="round-control" aria-label="Search product information" onClick={open}>
+                  <Search size={20} />
+                </button>
+              )}
+            >
+              {(close) => <SearchLinks close={close} />}
+            </Dialog>
+            <span className="max-sm:hidden">{themeButton}</span>
+            {account ? <SignOut /> : <>
+              <Link href="/login/" className="hidden h-9 items-center rounded-md px-3 font-semibold text-link hover:bg-hover lg:flex">Sign in</Link>
+              <Link href="/login/" className="action hidden bg-brand-600 text-white hover:bg-brand-700 lg:inline-flex">Start free</Link>
+              <Link href="/login/" aria-label="Start free" className="action bg-brand-600 px-3 text-white lg:hidden">Start free</Link>
+            </>}
+            <Dialog title="Menu" trigger={(open) => (
+              <button type="button" className="round-control lg:hidden" aria-label="Open menu" onClick={open}><Menu size={20} /></button>
+            )}>
+              {(close) => (
+                <nav aria-label="Site sections" className="space-y-1">
+                  {primaryNav.concat({ href: "/pricing/", label: "Pricing", icon: Tag }, { href: "/quick-scan/", label: "Legacy code quick scan", icon: FileSearch }).map(({ href, label, icon: Icon }) => (
+                    <Link key={href} href={href} onClick={close} aria-current={isCurrent(pathname, href) ? "page" : undefined}
+                      className="flex min-h-11 items-center gap-3 rounded-lg px-2 font-semibold hover:bg-hover aria-[current]:bg-tint aria-[current]:text-link">
+                      <span className="grid size-9 place-items-center rounded-full bg-pressed"><Icon size={18} aria-hidden /></span>{label}
+                    </Link>
+                  ))}
+                  {!account && <Link href="/login/" onClick={close} className="flex min-h-11 items-center gap-3 rounded-lg px-2 font-semibold hover:bg-hover"><span className="grid size-9 place-items-center rounded-full bg-pressed"><LogIn size={18} aria-hidden /></span>Sign in</Link>}
+                  <div className="pt-2 sm:hidden">{themeButton}</div>
+                </nav>
+              )}
+            </Dialog>
+          </div>
         </div>
       </header>
 
-      <main id="main">{children}</main>
+      <main id="main" className="flex-1">{children}</main>
 
-      <footer className="mt-8 border-t border-slate-200 bg-panel px-4 py-8 text-xs dark:border-slate-800">
-        {!account && <div className="mx-auto mb-7 max-w-7xl rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-800 p-5 text-white sm:flex sm:items-center sm:justify-between"><div><p className="text-lg font-bold">Make your next move with evidence.</p><p className="mt-1 text-white">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-white text-link hover:bg-app sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
+      <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs">
+        {!account && <div className="mx-auto mb-7 max-w-7xl rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
         <div className="mx-auto grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <p className="font-bold text-slate-900 dark:text-slate-100">Product</p>
+            <p className="font-bold text-fg">Product</p>
             <ul className="mt-2 space-y-1.5 text-link">
               <li>
                 <Link href="/product/" className="hover:underline">Overview</Link>
@@ -219,7 +210,7 @@ export function PublicShell({
             </ul>
           </div>
           <div>
-            <p className="font-bold text-slate-900 dark:text-slate-100">Guides</p>
+            <p className="font-bold text-fg">Guides</p>
             <ul className="mt-2 space-y-1.5 text-link">
               <li>
                 <Link href="/guides/" className="hover:underline">All guides</Link>
@@ -232,7 +223,7 @@ export function PublicShell({
             </ul>
           </div>
           <div>
-            <p className="font-bold text-slate-900 dark:text-slate-100">Checklists & planning</p>
+            <p className="font-bold text-fg">Checklists & planning</p>
             <ul className="mt-2 space-y-1.5 text-link">
               {GUIDES.slice(4).map((guide) => (
                 <li key={guide.slug}>
@@ -242,7 +233,7 @@ export function PublicShell({
             </ul>
           </div>
           <div>
-            <p className="font-bold text-slate-900 dark:text-slate-100">Resources</p>
+            <p className="font-bold text-fg">Resources</p>
             <ul className="mt-2 space-y-1.5 text-link">
               <li>
                 <Link href="/security/" className="hover:underline">Security</Link>
@@ -271,7 +262,7 @@ export function PublicShell({
             </ul>
           </div>
         </div>
-        <p className="mx-auto mt-8 max-w-7xl border-t border-slate-200 pt-4 text-slate-600 dark:border-slate-800 dark:text-slate-400">© {new Date().getFullYear()} {BRAND}</p>
+        <p className="mx-auto mt-8 max-w-7xl border-t border-divider pt-4 text-fg-muted">© {new Date().getFullYear()} {BRAND}</p>
       </footer>
     </div>
   );
