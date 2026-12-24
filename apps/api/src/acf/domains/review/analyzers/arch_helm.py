@@ -16,6 +16,7 @@ from typing import Any
 
 import yaml
 
+from acf.domains.review.analyzers import yamlsafe
 from acf.domains.review.analyzers.base import RawFinding, Snapshot
 from acf.domains.review.analyzers.manifest import container_specs, mapping
 
@@ -38,7 +39,7 @@ _DEFAULT = re.compile(
 
 def _load(text: str) -> Any:
     try:
-        return yaml.safe_load(text)
+        return yamlsafe.load(text)
     except yaml.YAMLError:
         return None
 
@@ -374,7 +375,7 @@ def extract_into(
 def _infra_flags(text: str) -> set[str]:
     """Mirror infra.py's text rules so the same template is not reported twice."""
     out: set[str] = set()
-    if re.search(r"(?m)^\s*kind:\s*(Deployment|StatefulSet|DaemonSet|Pod)\b", text) and "containers:" in text:
+    if re.search(r"(?m)^[ \t]*kind:\s*(Deployment|StatefulSet|DaemonSet|Pod)\b", text) and "containers:" in text:
         if "resources:" not in text:
             out.add("limits")
         if not re.search(r"(readiness|liveness)Probe", text):

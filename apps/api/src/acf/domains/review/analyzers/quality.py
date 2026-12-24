@@ -44,7 +44,7 @@ def scan(snap: Snapshot) -> list[RawFinding]:
         if ext == ".py":
             try:
                 tree = ast.parse(f.text)
-            except (SyntaxError, ValueError):
+            except (SyntaxError, ValueError, RecursionError, OverflowError, MemoryError):
                 continue
             for node in ast.walk(tree):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):

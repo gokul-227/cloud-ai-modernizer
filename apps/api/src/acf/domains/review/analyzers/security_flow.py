@@ -280,17 +280,17 @@ SANITIZERS = re.compile(
     r"|filepath\.Base|path\.Base|to_i|to_f|isValid\w*|is_safe_url|url_has_allowed_host_and_scheme)\s*\("
 )
 FUNC_BOUNDARY = {
-    "py": re.compile(r"^\s*(?:async\s+)?def\s"),
-    "rb": re.compile(r"^\s*def\s"),
+    "py": re.compile(r"^[ \t]*(?:async\s+)?def\s"),
+    "rb": re.compile(r"^[ \t]*def\s"),
     "go": re.compile(r"^func\s"),
-    "php": re.compile(r"^\s*(?:(?:public|private|protected|static)\s+)*function\s"),
-    "java": re.compile(r"^\s*(?:public|private|protected)\s[^=;]*\([^;]*$"),
+    "php": re.compile(r"^[ \t]*(?:(?:public|private|protected|static)\s+)*function\s"),
+    "java": re.compile(r"^[ \t]*(?:public|private|protected)\s[^=;]*\([^;]*$"),
     "js": re.compile(
         r"^(?:export\s+)?(?:async\s+)?function\b|^(?:module\.)?exports\b|^(?:const|let|var)\s+\w+\s*=\s*(?:async\s*)?\(|^class\s"
     ),
 }
 ASSIGN = re.compile(
-    r"^\s*(?:(?:const|let|var|final|val|my|local)\s+)?(?:[\w<>\[\],.?]+\s+)?"
+    r"^[ \t]*(?:(?:const|let|var|final|val|my|local)\s+)?(?:[\w<>\[\],.?]+\s+)?"
     r"(?P<lhs>\{[^}]*\}|\[[^\]]*\]|[$\w.]+(?:\s*,\s*[$\w.]+)*)\s*(?::=|=)(?!=|>|~)\s*(?P<rhs>.+)"
 )
 IDENT = re.compile(r"\$?[A-Za-z_]\w*")
@@ -482,7 +482,7 @@ SINKS = [
     _s("flow.xss", "py", r"\brender_template_string\s*\("),
     _s("flow.xss", "java", r"\.getWriter\(\)\.(?:print|println|write)\s*\(", args="all"),
     _s("flow.xss", "go", r"\btemplate\.(?:HTML|JS|URL)\s*\(|\bfmt\.Fprint\w*\s*\(\s*w\b", args="all"),
-    _s("flow.xss", "php", r"^\s*(?:echo|print)\b", args="all"),
+    _s("flow.xss", "php", r"^[ \t]*(?:echo|print)\b", args="all"),
     _s("flow.xss", "rb", r"\.html_safe\b|(?<![\w.])raw\s*\(?|<%==", args="all"),
     # Deserialization
     _s(
@@ -534,7 +534,7 @@ PATTERNS: list[tuple[str, frozenset[str], re.Pattern[str]]] = [
         "flow.csrf-disabled",
         frozenset({"py"}),
         re.compile(
-            r"(?m)^\s*(?:@csrf_exempt\b|WTF_CSRF_ENABLED\s*=\s*False\b|\bCSRF_ENABLED\s*=\s*False\b|@csrf\.exempt\b)"
+            r"(?m)^[ \t]*(?:@csrf_exempt\b|WTF_CSRF_ENABLED\s*=\s*False\b|\bCSRF_ENABLED\s*=\s*False\b|@csrf\.exempt\b)"
         ),
     ),
     (
@@ -605,7 +605,7 @@ SECRET_CODE = re.compile(
     r"""(?i)(?P<key>["']?""" + SECRET_NAME_RE + r"""["']?)\s*(?:=>|:=|[:=])\s*(?P<q>["'])(?P<val>[^"'\n]{6,})(?P=q)"""
 )
 SECRET_CFG = re.compile(
-    r"""(?im)^\s*(?:export\s+)?(?P<key>"""
+    r"""(?im)^[ \t]*(?:export\s+)?(?P<key>"""
     + SECRET_NAME_RE
     + r""")\s*[:=]\s*(?P<q>["']?)(?P<val>[^"'\s#][^"'\s#]{5,})(?P=q)\s*(?:#.*)?$"""
 )
@@ -637,7 +637,7 @@ CODE_SECRET_EXTS = set(LANG_BY_EXT) | SECRET_ONLY_EXT
 CONN_PASSWORD = re.compile(r"""(?i)(?<![\w])(?P<key>password|pwd)\s*=\s*(?P<val>[^;"'\s<>&]{4,})""")
 # Compose `environment:` entries: list form `- KEY=value` and map form `KEY: value`.
 COMPOSE_ENV = re.compile(
-    r"""(?im)^\s*(?:-\s*)?["']?(?P<key>"""
+    r"""(?im)^[ \t]*(?:-\s*)?["']?(?P<key>"""
     + SECRET_NAME_RE
     + r""")\s*(?:=|:\s)\s*(?P<q>["']?)(?P<val>[^"'\s#]{4,})(?P=q)\s*$"""
 )
@@ -758,7 +758,7 @@ AUTOESCAPED = re.compile(r"\s*(?:flask\.)?(?:render_template|render|render_to_re
 BUILD = re.compile(
     r"\+|`[^`]*\$\{|\bf[\"']|%\s*[\w(]|\.format\(|#\{|[\"'][^\"']*\$\w|\.\s*\$|\bconcat\(|Sprintf|String\.format|\.join\("
 )
-FIXED_URL = re.compile(r"""^\s*(?:[`"']|f["'])(?:https?://[^/"'`$\{]+/|/(?!/))""")
+FIXED_URL = re.compile(r"""^[ \t]*(?:[`"']|f["'])(?:https?://[^/"'`$\{]+/|/(?!/))""")
 
 
 SQL_TEXT = re.compile(

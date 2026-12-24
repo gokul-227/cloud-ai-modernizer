@@ -466,7 +466,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
         if path.suffix == ".py" and re.search(r"airflow|DAG\(|kafka|Kafka", text):
             try:
                 tree = ast.parse(text)
-            except (SyntaxError, ValueError, RecursionError, OverflowError):
+            except (SyntaxError, ValueError, RecursionError, OverflowError, MemoryError):
                 tree = None
             if tree:
                 configs = {

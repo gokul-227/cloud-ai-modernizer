@@ -174,7 +174,7 @@ def _arg(call: ast.Call, i: int = 0) -> str | None:
 def _python(text: str) -> list[Signal]:
     try:
         tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError):
+    except (SyntaxError, ValueError, RecursionError, OverflowError, MemoryError):
         return []
     out: list[Signal] = []
     imports: set[str] = set()
@@ -393,7 +393,7 @@ GO_DB = [
     (r"go-redis|redis/go-redis", "Redis client"),
     (r"entgo\.io", "Ent"),
 ]
-GO_IMPORT = _r(r"""^\s*(?:import\s+)?(?:\w+\s+)?"([\w./-]+)"\s*$""")
+GO_IMPORT = _r(r"""^[ \t]*(?:import\s+)?(?:\w+\s+)?"([\w./-]+)"\s*$""")
 GO_HTTP = _r(r"""\bhttp\.(?:Get|Post|Head|NewRequest(?:WithContext)?)\([^"\n]*"(https?://[^"\s]+)""")
 
 JAVA_RULES: list[Rule] = [
@@ -556,18 +556,18 @@ def _regex_lang(lang: str, text: str) -> list[Signal]:
 
 
 def _workflow(text: str) -> list[Signal]:
-    if not re.search(r"(?m)^\s*schedule\s*:", text):
+    if not re.search(r"(?m)^[ \t]*schedule\s*:", text):
         return []
     return [
         Signal("schedule", "GitHub Actions schedule", m.group(1), _line(text, m.start()))
-        for m in re.finditer(r"""(?m)^\s*-\s*cron\s*:\s*["']([^"']+)["']""", text)
+        for m in re.finditer(r"""(?m)^[ \t]*-\s*cron\s*:\s*["']([^"']+)["']""", text)
     ]
 
 
 def _sidekiq_cron_yaml(text: str) -> list[Signal]:
     return [
         Signal("schedule", "sidekiq-cron", m.group(1), _line(text, m.start()))
-        for m in re.finditer(r"""(?m)^\s+cron\s*:\s*["']([^"']+)["']""", text)
+        for m in re.finditer(r"""(?m)^[ \t]+cron\s*:\s*["']([^"']+)["']""", text)
     ]
 
 

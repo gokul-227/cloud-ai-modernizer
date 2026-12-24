@@ -400,7 +400,11 @@ def to_markdown(r: dict[str, Any]) -> str:
 
 # ---------------------------------------------------------------- HTML
 
-MERMAID_SRC = "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+# Exact version (the one apps/web ships) and a CSP limited to that package path: a new or compromised
+# release on the CDN cannot run in a report page.
+MERMAID_VERSION = "11.17.2"
+MERMAID_BASE = f"https://cdn.jsdelivr.net/npm/mermaid@{MERMAID_VERSION}/dist/"
+MERMAID_SRC = MERMAID_BASE + "mermaid.esm.min.mjs"
 MERMAID_INIT = (
     f"import mermaid from '{MERMAID_SRC}';"
     "mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'neutral'});"
@@ -411,10 +415,13 @@ MERMAID_HASH = "sha256-" + base64.b64encode(hashlib.sha256(MERMAID_INIT.encode()
 
 def csp(diagrams: bool) -> str:
     """Content-Security-Policy for the HTML report: no script except the pinned Mermaid loader."""
-    script = f"'{MERMAID_HASH}' https://cdn.jsdelivr.net" if diagrams else "'none'"
+    script = f"'{MERMAID_HASH}' {MERMAID_BASE}" if diagrams else "'none'"
     return (
         f"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; "
-        f"script-src {script}; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        f"script-src {script}; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; "
+        # Opaque origin: the shared report is served on the app's origin, and nothing in it may reach the
+        # signed-in app's storage there.
+        f"sandbox{' allow-scripts' if diagrams else ''}"
     )
 
 

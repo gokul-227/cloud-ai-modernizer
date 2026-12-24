@@ -180,7 +180,7 @@ def sqlserver_evidence(snap: Snapshot | None, graph: dict[str, Any] | None = Non
 # Next.js renders on a server unless it is a static export; server features need a server runtime.
 NEXT_EXPORT = re.compile(r"""output\s*:\s*['"]export['"]""")
 NEXT_SERVER_DEPS = re.compile(r'"(next-auth|@auth/[\w-]+|@prisma/client|prisma|@vercel/postgres|drizzle-orm)"\s*:')
-NEXT_SERVER_CODE = re.compile(r"getServerSideProps|^\s*['\"]use server['\"]|NextResponse|next/headers", re.M)
+NEXT_SERVER_CODE = re.compile(r"getServerSideProps|^[ \t]*['\"]use server['\"]|NextResponse|next/headers", re.M)
 _NEXT_DEFAULT = "Next.js serves pages from a Node.js server unless it is a static export"
 
 

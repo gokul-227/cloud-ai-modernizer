@@ -54,6 +54,10 @@ def _app_password() -> str:
     pwd = os.environ.get("ACF_APP_DB_PASSWORD")
     if not pwd:
         raise RuntimeError("ACF_APP_DB_PASSWORD must be set (run `make dev-env` locally)")
+    # The password sits in a single-quoted literal inside a DO $$ body: quotes are doubled, and a "$$"
+    # (which would end the body) or a NUL byte is refused rather than escaped.
+    if "$$" in pwd or "\x00" in pwd:
+        raise RuntimeError("ACF_APP_DB_PASSWORD must not contain '$$' or NUL characters")
     return pwd.replace("'", "''")
 
 
@@ -64,7 +68,7 @@ def upgrade() -> None:
         CREATE ROLE acf_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD '{_app_password()}';
       END IF;
     END $$;
-    """)
+    """)  # noqa: S608 - only the escaped, operator-set password is interpolated
     _run("CREATE SCHEMA IF NOT EXISTS acf")
     # Tenant context helpers. NULL (unset) never equals anything, so unset context matches no rows.
     _run("""

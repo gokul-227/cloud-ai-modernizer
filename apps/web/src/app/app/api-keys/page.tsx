@@ -61,7 +61,7 @@ export default function ApiKeys() {
     <>
       <PageHeader
         title="API keys"
-        description="Keys authenticate automation against the REST API. Each key belongs to this organization and acts with the role you choose."
+        description="Keys authenticate automation against the REST API. Each key belongs to this organization and acts with the role you choose, never more than you can do yourself. A key stops working if you leave the organization."
         actions={
           <a className="text-sm text-link hover:underline" href={absoluteApiUrl("/api/docs")} target="_blank" rel="noreferrer">
             API reference
@@ -163,7 +163,7 @@ export default function ApiKeys() {
           {role && (
             <Card title={`What “${role.name}” can do`}>
               <PermissionList permissions={role.permissions ?? []} label={`Permissions for ${role.name}`} />
-              <p className="mt-3 text-xs text-slate-500">A key made with the role chosen in the form gets these permissions and no others.</p>
+              <p className="mt-3 text-xs text-slate-500">A key made with the role chosen in the form gets these permissions and no others, and loses any that its creator later loses.</p>
             </Card>
           )}
           <RecentChanges title="Recent key changes" resource="api_key" none="No key changes recorded." />

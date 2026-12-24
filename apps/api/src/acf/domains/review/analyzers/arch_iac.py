@@ -24,6 +24,7 @@ from typing import Any
 
 import yaml
 
+from acf.domains.review.analyzers import yamlsafe
 from acf.domains.review.analyzers.base import Snapshot
 
 MAX_RESOURCES = 30  # the architecture graph is capped at 40 nodes; IaC must not crowd everything out
@@ -339,11 +340,11 @@ def _make(name: str, rtype: str, fmt: str, path: str, line: int) -> IacResource 
 
 # --- Terraform -----------------------------------------------------------------------------------
 
-TF_RESOURCE = re.compile(r'(?m)^\s*resource\s+"([\w-]+)"\s+"([\w-]+)"\s*\{')
+TF_RESOURCE = re.compile(r'(?m)^[ \t]*resource\s+"([\w-]+)"\s+"([\w-]+)"\s*\{')
 TF_REF = re.compile(r"\b((?:aws|azurerm|google|google-beta)_[a-z0-9_]+)\.([A-Za-z_][\w-]*)\b")
 
 
-TF_LOCALS = re.compile(r"(?m)^\s*locals\s*\{")
+TF_LOCALS = re.compile(r"(?m)^[ \t]*locals\s*\{")
 TF_LOCAL_REF = re.compile(r"\blocal\.([A-Za-z_][\w-]*)")
 
 
@@ -440,8 +441,8 @@ def _cfn_doc(text: str, path: str) -> dict[str, Any] | None:
     if "Resources" not in text or not re.search(r"AWS::|Microsoft\.", text):
         return None
     try:
-        doc = json.loads(text) if path.endswith(".json") else yaml.load(text, Loader=_CfnLoader)  # noqa: S506
-    except (ValueError, yaml.YAMLError):
+        doc = json.loads(text) if path.endswith(".json") else yamlsafe.load(text, _CfnLoader)
+    except (ValueError, RecursionError, yaml.YAMLError):
         return None
     if not isinstance(doc, dict) or not isinstance(doc.get("Resources"), dict):
         return None
@@ -466,7 +467,7 @@ def _cloudformation(path: str, text: str, doc: dict[str, Any]) -> list[IacResour
     for name, body in resources.items():
         if not isinstance(body, dict) or not isinstance(body.get("Type"), str):
             continue
-        m = re.search(rf"(?m)^\s*\"?{re.escape(str(name))}\"?\s*:", text)
+        m = re.search(rf"(?m)^[ \t]*\"?{re.escape(str(name))}\"?\s*:", text)
         line = _line(text, m.start()) if m else 1
         res = _make(str(name), body["Type"], "cloudformation", path, line) or IacResource(
             str(name), body["Type"], "", "", "", "", "", "cloudformation", path, line
@@ -545,7 +546,7 @@ def _arm(path: str, text: str, doc: dict[str, Any]) -> list[IacResource]:
 
 
 BICEP_RESOURCE = re.compile(
-    r"(?m)^\s*resource\s+(\w+)\s+'([^'@]+)(?:@[^']*)?'\s*(?:existing\s*)?=\s*(?:if\s*\([^)]*\)\s*)?\{"
+    r"(?m)^[ \t]*resource\s+(\w+)\s+'([^'@]+)(?:@[^']*)?'\s*(?:existing\s*)?=\s*(?:if\s*\([^)]*\)\s*)?\{"
 )
 
 
@@ -573,7 +574,7 @@ def _bicep(path: str, text: str) -> list[IacResource]:
 PULUMI_TS = re.compile(
     r"(?:(?:const|let|var)\s+(\w+)\s*=\s*)?new\s+(aws|awsx|azure|azure_native|azureNative|gcp)\.([\w.]+)\(\s*[\"'`]([^\"'`]+)[\"'`]"
 )
-PULUMI_PY = re.compile(r"(?m)^\s*(?:(\w+)\s*=\s*)?(aws|azure_native|azure|gcp)\.([\w.]+)\(\s*[\"']([^\"']+)[\"']")
+PULUMI_PY = re.compile(r"(?m)^[ \t]*(?:(\w+)\s*=\s*)?(aws|azure_native|azure|gcp)\.([\w.]+)\(\s*[\"']([^\"']+)[\"']")
 
 
 def _pulumi(path: str, text: str) -> list[IacResource]:
@@ -641,7 +642,7 @@ def parse(snap: Snapshot) -> list[IacResource]:
                 out += _cloudformation(f.path, text, doc)
         elif lower.endswith((".ts", ".js", ".mjs")) and "@pulumi/" in text:
             out += _pulumi(f.path, text)
-        elif lower.endswith(".py") and re.search(r"(?m)^\s*import pulumi|^\s*from pulumi", text):
+        elif lower.endswith(".py") and re.search(r"(?m)^[ \t]*import pulumi|^[ \t]*from pulumi", text):
             out += _pulumi(f.path, text)
     by_key = {r.key: r for r in out}
     tf_addr = {f"terraform:{r.rtype}.{r.name}": r.key for r in out if r.fmt == "terraform"}

@@ -48,9 +48,7 @@ def upgrade() -> None:
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_finding_tickets")),
-        sa.UniqueConstraint(
-            "organization_id", "finding_id", "integration_id", name="uq_finding_tickets_finding_integ"
-        ),
+        sa.UniqueConstraint("organization_id", "finding_id", "integration_id", name="uq_finding_tickets_finding_integ"),
     )
     op.create_index(op.f("ix_finding_tickets_organization_id"), "finding_tickets", ["organization_id"])
     op.create_index(op.f("ix_finding_tickets_finding_id"), "finding_tickets", ["finding_id"])

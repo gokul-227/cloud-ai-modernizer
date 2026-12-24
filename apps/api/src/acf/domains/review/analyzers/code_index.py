@@ -16,7 +16,7 @@ MAX_ROWS = 50_000
 def python_rows(text: str) -> list[Row]:
     try:
         tree = ast.parse(text)
-    except (SyntaxError, ValueError, RecursionError, OverflowError):
+    except (SyntaxError, ValueError, RecursionError, OverflowError, MemoryError):
         return []
     rows: list[Row] = []
     stack: list[tuple[ast.AST, str, bool]] = [(tree, "", False)]
