@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     demo_passcode: SecretStr | None = None
     access_token_ttl_seconds: int = 3600
     trial_ai_reviews: int = Field(default=3, ge=0, le=3)
+    # Organizations one person may own at a time (owner decision OD-1).
+    max_owned_organizations: int = Field(default=5, ge=1, le=100)
     _platform_used: bool = PrivateAttr(default=False)
     _trial_exhausted: bool = PrivateAttr(default=False)
     workos_api_key: SecretStr | None = None

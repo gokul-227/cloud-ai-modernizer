@@ -16,6 +16,10 @@ class Organization(TimestampMixin, Base):
     slug: Mapped[str] = mapped_column(String(63), unique=True)
     settings: Mapped[dict[str, object]] = mapped_column(JSONB, default=dict)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Who created it: the free AI trial is shared by every organization a person created.
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
 
 
 class Role(IdMixin, Base):

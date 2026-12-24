@@ -10,12 +10,13 @@ from typing import Annotated
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from acf.api.common import idempotent
 from acf.api.deps import IdentityDep, OrgDep, SessionDep, SettingsDep, _bind
 from acf.auth import issue_dev_token
+from acf.config import Settings, get_settings
 from acf.domains.audit.service import Actor, record
 from acf.domains.identity.models import User
 from acf.domains.platform import service as platform
@@ -142,10 +143,42 @@ class OrgCreate(BaseModel):
     slug: Slug | None = None
 
 
-async def create_owned_org(session: SessionDep, identity: IdentityDep, body: OrgCreate) -> Organization:
+async def create_owned_org(
+    session: SessionDep, identity: IdentityDep, body: OrgCreate, settings: Settings | None = None
+) -> Organization:
+    limit = (settings or get_settings()).max_owned_organizations
     org_id = uuid.uuid4()
     await _bind(session, org=org_id, user=identity.user_id, principal=identity.principal)
-    org = Organization(id=org_id, name=body.name, slug=body.slug or slugify(body.name), settings={})
+    # Serialise creations by the same person so two parallel requests cannot pass the limit together.
+    await session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"), {"key": f"owned-orgs:{identity.user_id}"}
+    )
+    owned = await session.scalar(
+        select(func.count())
+        .select_from(Membership)
+        .join(Organization, Organization.id == Membership.organization_id)
+        .where(
+            Membership.user_id == identity.user_id,
+            Membership.role_key == "org_owner",
+            Organization.deleted_at.is_(None),
+        )
+    )
+    if (owned or 0) >= limit:
+        raise ProblemError(
+            409,
+            "organization_limit",
+            "Organization limit reached",
+            f"You can own up to {limit} organizations. Delete one you no longer need, "
+            "or ask another owner to take it over, before creating a new one.",
+            limit=limit,
+        )
+    org = Organization(
+        id=org_id,
+        name=body.name,
+        slug=body.slug or slugify(body.name),
+        settings={},
+        created_by=identity.user_id,
+    )
     session.add(org)
     try:
         await session.flush()
@@ -168,13 +201,13 @@ async def create_owned_org(session: SessionDep, identity: IdentityDep, body: Org
 
 @router.post("/organizations", status_code=201, response_model=OrgOut)
 async def create_organization(
-    body: OrgCreate, request: Request, session: SessionDep, identity: IdentityDep
+    body: OrgCreate, request: Request, session: SessionDep, identity: IdentityDep, settings: SettingsDep
 ) -> JSONResponse:
     if identity.kind != "user":
         raise Forbidden("user_session")
 
     async def handler() -> tuple[int, OrgOut]:
-        org = await create_owned_org(session, identity, body)
+        org = await create_owned_org(session, identity, body, settings)
         return 201, OrgOut.model_validate(org)
 
     return await idempotent(request, session, principal=identity.principal, org_id=None, body=body, handler=handler)

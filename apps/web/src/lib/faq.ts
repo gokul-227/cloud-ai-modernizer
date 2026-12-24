@@ -24,7 +24,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Is there a free AI trial if I do not have a provider key yet?",
         answer:
-          "Yes. When platform fallback is enabled and your organization has not saved its own key, up to 3 completed reviews can use AI coverage on the launch trial. After the 3-review trial, static analyzers, architecture extraction and planning continue to work.",
+          "Yes. The free trial includes 3 AI-assisted reviews per person. After that, add your own AI provider key; static analysis stays free. The trial is shared by all organizations you create, and one person can own up to 5 organizations.",
         link: { label: "Learn about BYO AI keys", href: "/product/bring-your-own-ai-key/" },
       },
       {

@@ -15,7 +15,7 @@ const planPoints = [
 
 const ways = [
   { icon: FileSearch, title: "Without an AI key", text: "Static code checks, dependency checks, architecture maps and migration planning.", tile: "from-emerald-500 to-teal-400" },
-  { icon: Sparkles, title: "3-review trial", text: "Try AI-assisted sections in up to 3 completed reviews when trial access is available.", tile: "from-violet-500 to-indigo-500" },
+  { icon: Sparkles, title: "3-review trial", text: "The free trial includes 3 AI-assisted reviews per person. After that, add your own AI provider key; static analysis stays free.", tile: "from-violet-500 to-indigo-500" },
   { icon: KeyRound, title: "With your own AI key", text: "Keep using AI-assisted sections. Your provider bills you directly for its usage.", tile: "from-blue-500 to-cyan-400" },
 ];
 
@@ -25,7 +25,7 @@ const rows: [string, boolean, boolean, boolean][] = [
   ["Architecture map", true, true, true],
   ["Migration plans and Terraform starters", true, true, true],
   ["AI-assisted review sections", false, true, true],
-  ["AI use after 3 completed reviews", false, false, true],
+  ["AI use after the 3 trial reviews", false, false, true],
 ];
 
 function Included({ yes }: { yes: boolean }) {
