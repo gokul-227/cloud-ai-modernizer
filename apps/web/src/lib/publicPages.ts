@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const origin = "https://ai-software-modernizer.com";
-export const BRAND_NAME = "Cloud AI Modernizer";
+export const BRAND_NAME = "AI Software Modernizer";
 export const CONTACT_EMAIL = "contact@ai-software-modernizer.com";
 export const DEFAULT_LASTMOD = "2026-12-19";
 
@@ -18,7 +18,7 @@ export type PublicPageConfig = {
 export const publicPageEntries = [
   {
     path: "/",
-    title: "Cloud AI Modernizer · Legacy code review and migration plans",
+    title: "AI Software Modernizer · Legacy code review and migration plans",
     description:
       "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating. Free during launch with your own AI key.",
     absoluteTitle: true,
@@ -30,7 +30,7 @@ export const publicPageEntries = [
     path: "/login/",
     title: "Sign in or sign up",
     description:
-      "Sign in or create your Cloud AI Modernizer workspace to run static code reviews, map architecture and plan cloud migrations.",
+      "Sign in or create your AI Software Modernizer workspace to run static code reviews, map architecture and plan cloud migrations.",
     lastModified: "2026-12-20",
     changeFrequency: "monthly",
     priority: 0.6,
@@ -56,7 +56,7 @@ export const publicPageEntries = [
     path: "/terms/",
     title: "Terms",
     description:
-      "Usage terms for Cloud AI Modernizer: permissions for uploaded code, keeping secrets out of uploads and reviewing AI-assisted suggestions.",
+      "Usage terms for AI Software Modernizer: permissions for uploaded code, keeping secrets out of uploads and reviewing AI-assisted suggestions.",
     lastModified: DEFAULT_LASTMOD,
     changeFrequency: "yearly",
     priority: 0.3,
@@ -64,7 +64,7 @@ export const publicPageEntries = [
   {
     path: "/legal/",
     title: "Legal notice",
-    description: "Operator and contact details for Cloud AI Modernizer.",
+    description: "Operator and contact details for AI Software Modernizer.",
     lastModified: DEFAULT_LASTMOD,
     changeFrequency: "yearly",
     priority: 0.3,
@@ -73,14 +73,14 @@ export const publicPageEntries = [
     path: "/privacy/",
     title: "Privacy notice",
     description:
-      "How Cloud AI Modernizer handles sign-in, stored project material, AI provider requests and contact details for data questions.",
+      "How AI Software Modernizer handles sign-in, stored project material, AI provider requests and contact details for data questions.",
     lastModified: "2026-12-20",
     changeFrequency: "yearly",
     priority: 0.3,
   },
   {
     path: "/product/",
-    title: "Product Overview | Cloud AI Modernizer",
+    title: "Product Overview | AI Software Modernizer",
     description:
       "Explore static code review, repository intelligence, migration wave planning, data-pipeline analysis, integrations and BYO AI keys.",
     absoluteTitle: true,
@@ -90,7 +90,7 @@ export const publicPageEntries = [
   },
   {
     path: "/product/code-review/",
-    title: "Static Code Review & Risk Analysis | Cloud AI Modernizer",
+    title: "Static Code Review & Risk Analysis | AI Software Modernizer",
     description:
       "Read-only static and AI-assisted code reviews covering security flows, dependencies via OSV.dev, architecture, IaC, quality and cost drivers.",
     absoluteTitle: true,
@@ -100,7 +100,7 @@ export const publicPageEntries = [
   },
   {
     path: "/product/migration-plans/",
-    title: "Migration Plans & Wave Sequencing | Cloud AI Modernizer",
+    title: "Migration Plans & Wave Sequencing | AI Software Modernizer",
     description:
       "Group circular dependencies, sequence migration waves, pick 7R-style strategies and export Markdown, CSV or pinned Terraform starter ZIPs.",
     absoluteTitle: true,
@@ -110,7 +110,7 @@ export const publicPageEntries = [
   },
   {
     path: "/product/repository-intelligence/",
-    title: "Repository Intelligence & Code Map | Cloud AI Modernizer",
+    title: "Repository Intelligence & Code Map | AI Software Modernizer",
     description:
       "Browse uploaded archives, search indexed symbols across six languages, inspect line-cited wiki pages and ask questions grounded in your code.",
     absoluteTitle: true,
@@ -120,7 +120,7 @@ export const publicPageEntries = [
   },
   {
     path: "/product/data-pipelines/",
-    title: "Data-Pipeline Analysis & Lineage | Cloud AI Modernizer",
+    title: "Data-Pipeline Analysis & Lineage | AI Software Modernizer",
     description:
       "Static discovery for Airflow, dbt, Spark, SQL, Kafka, Azure Data Factory and Dataflow with directed read/write lineage linked to source lines.",
     absoluteTitle: true,
@@ -130,7 +130,7 @@ export const publicPageEntries = [
   },
   {
     path: "/product/integrations/",
-    title: "Integrations & MCP Server Status | Cloud AI Modernizer",
+    title: "Integrations & MCP Server Status | AI Software Modernizer",
     description:
       "Honest status for code uploads, public Git snapshots, MCP server, GitHub App, Slack, Jira, Linear and optional read-only cloud connectors.",
     absoluteTitle: true,
@@ -140,7 +140,7 @@ export const publicPageEntries = [
   },
   {
     path: "/product/bring-your-own-ai-key/",
-    title: "Bring Your Own AI Key (BYOK) | Cloud AI Modernizer",
+    title: "Bring Your Own AI Key (BYOK) | AI Software Modernizer",
     description:
       "Configure up to three OpenAI-compatible AI providers with encrypted keys, fallback order and SSRF guards. Free launch includes a 3-review trial.",
     absoluteTitle: true,
@@ -150,9 +150,9 @@ export const publicPageEntries = [
   },
   {
     path: "/security/",
-    title: "Security Controls & Architecture | Cloud AI Modernizer",
+    title: "Security Controls & Architecture | AI Software Modernizer",
     description:
-      "Technical security controls in Cloud AI Modernizer: Postgres RLS tenant isolation, Fernet-encrypted keys, SSRF guards, rate limits and audit log.",
+      "Technical security controls in AI Software Modernizer: Postgres RLS tenant isolation, Fernet-encrypted keys, SSRF guards, rate limits and audit log.",
     absoluteTitle: true,
     lastModified: DEFAULT_LASTMOD,
     changeFrequency: "monthly",
@@ -160,7 +160,7 @@ export const publicPageEntries = [
   },
   {
     path: "/faq/",
-    title: "Frequently Asked Questions | Cloud AI Modernizer",
+    title: "Frequently Asked Questions | AI Software Modernizer",
     description:
       "Answers on read-only analysis, supported languages, BYO AI keys, the 3-review trial, cloud connectors, security controls and launch pricing.",
     absoluteTitle: true,
@@ -170,7 +170,7 @@ export const publicPageEntries = [
   },
   {
     path: "/guides/",
-    title: "Modernisation Guides for Engineers | Cloud AI Modernizer",
+    title: "Modernisation Guides for Engineers | AI Software Modernizer",
     description:
       "Practical engineering guides on legacy codebase assessment, strangler-fig migrations, runtime upgrades, ETL pipelines and dependency triage.",
     absoluteTitle: true,

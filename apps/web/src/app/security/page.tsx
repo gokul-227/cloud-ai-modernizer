@@ -59,7 +59,7 @@ export default function SecurityPage() {
           Technical security controls implemented in the platform
         </h1>
         <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
-          This page documents the concrete security controls present in the Cloud AI Modernizer
+          This page documents the concrete security controls present in the AI Software Modernizer
           codebase — no marketing buzzwords and no compliance claims. Third-party audit badges are
           not claimed here.
         </p>

@@ -1,10 +1,10 @@
-# Cloud AI Modernizer user guide
+# AI Software Modernizer user guide
 
 How to use the product end to end. The product reads your code and documents to review your product and plan its move to the cloud. It never runs your code.
 
 ## 1. Sign up or sign in
 
-Choose **Start free** on Cloud AI Modernizer. Continue with Google, Microsoft or GitHub, or enter your email and choose **Send code**. Type or paste the six digits. Wait a minute before requesting a new code. Demo sites still use a passcode.
+Choose **Start free** on AI Software Modernizer. Continue with Google, Microsoft or GitHub, or enter your email and choose **Send code**. Type or paste the six digits. Wait a minute before requesting a new code. Demo sites still use a passcode.
 
 Your first verified sign-in creates an organization you own.
 

@@ -1,4 +1,4 @@
-export const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "Cloud AI Modernizer";
+export const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "AI Software Modernizer";
 
 export function Mark() {
   return (

@@ -258,7 +258,7 @@ export default function StaffPage() {
   </nav>;
   return <>
     <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 bg-panel px-3 shadow-card">
-      <Link href="/app/dashboard/" aria-label="Back to Cloud AI Modernizer" className="max-xl:[&_span]:text-[0px] max-xl:[&_span]:gap-0"><Brand /></Link>
+      <Link href="/app/dashboard/" aria-label="Back to AI Software Modernizer" className="max-xl:[&_span]:text-[0px] max-xl:[&_span]:gap-0"><Brand /></Link>
       <strong className="text-lg text-link">Staff</strong>
       <Dialog title="Find a user" trigger={open => <button onClick={open} aria-label="Find a user" className="round-control"><Search size={20} /></button>}>
         {close => <form className="space-y-3" onSubmit={event => {

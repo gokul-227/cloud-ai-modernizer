@@ -1,4 +1,4 @@
-# Architecture — Cloud AI Modernizer
+# Architecture — AI Software Modernizer
 
 Status: Phase 0 proposal, 2026-12-05. Decisions marked **[D-n]** are in `DECISIONS.md`; those marked *open* need the owner before Phase 1.
 

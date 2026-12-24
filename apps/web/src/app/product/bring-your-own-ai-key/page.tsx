@@ -31,7 +31,7 @@ export default function ByokPage() {
           Control your AI provider, cost and data boundary
         </h1>
         <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
-          Cloud AI Modernizer is EUR 0 during launch. Connect up to three OpenAI-compatible AI
+          AI Software Modernizer is EUR 0 during launch. Connect up to three OpenAI-compatible AI
           providers per organization, order them for automatic fallback and keep direct control over
           billing and provider terms. If you have no key yet, up to 3 completed reviews can use the
           launch AI trial when platform fallback is enabled.

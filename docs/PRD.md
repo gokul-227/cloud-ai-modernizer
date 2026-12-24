@@ -1,4 +1,4 @@
-# Product requirements — Cloud AI Modernizer
+# Product requirements — AI Software Modernizer
 
 Status: Phase 0 draft, 2026-12-05. Source of truth for scope: `MASTER_SPEC.md`. Research basis: `COMPETITOR_MATRIX.md`, `research/`.
 
@@ -11,7 +11,7 @@ One platform with three engines sharing one organization, project, repository, k
 2. **Agentic engineering engine**: plans, changes, tests, reviews and opens PRs (M8, M9, M10).
 3. **Cloud transformation engine**: designs, migrates, provisions and optimizes on AWS, Azure and GCP (M5, M6, M7).
 
-The display name defaults to Cloud AI Modernizer. The product slug is `cloud-ai-modernizer`.
+The display name defaults to AI Software Modernizer. The product slug is `cloud-ai-modernizer`.
 
 ## 3. Personas
 | Persona | Spec role | Job to be done |

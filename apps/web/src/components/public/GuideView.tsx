@@ -53,7 +53,7 @@ export function GuideView({ guide }: { guide: Guide }) {
               href="#how-product-helps"
               className="action bg-slate-100 hover:brightness-95 max-sm:w-full dark:bg-slate-800"
             >
-              How Cloud AI Modernizer helps
+              How AI Software Modernizer helps
             </a>
           </div>
         </header>
@@ -70,7 +70,7 @@ export function GuideView({ guide }: { guide: Guide }) {
             ))}
             <li>
               <a href="#how-product-helps" className="text-link hover:underline">
-                {guide.sections.length + 1}. How Cloud AI Modernizer helps
+                {guide.sections.length + 1}. How AI Software Modernizer helps
               </a>
             </li>
           </ol>
@@ -118,7 +118,7 @@ export function GuideView({ guide }: { guide: Guide }) {
           ))}
 
           <section id="how-product-helps" className="space-y-3 py-6">
-            <h2 className="text-xl font-bold">How Cloud AI Modernizer helps</h2>
+            <h2 className="text-xl font-bold">How AI Software Modernizer helps</h2>
             <p className="leading-relaxed text-slate-700 dark:text-slate-300">
               {guide.howProductHelps.intro}
             </p>

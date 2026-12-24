@@ -60,7 +60,7 @@ export function PublicPageFrame({
         <Breadcrumbs items={breadcrumbs} />
         {breadcrumbs.some((item) => item.path.startsWith("/product/") && item.path !== "/product/") && <ProductJourneyArt title={breadcrumbs.at(-1)?.name ?? "Product workflow"} />}
         <div className="public-layout mt-3">
-          <aside className="public-rail hidden xl:block" aria-label="Explore Cloud AI Modernizer">
+          <aside className="public-rail hidden xl:block" aria-label="Explore AI Software Modernizer">
             <div className="sticky top-[4.5rem] space-y-3"><nav className="panel space-y-0.5 p-2">
               {[
                 ["/product/", "Product", Layers, "from-violet-500 to-indigo-500"], ["/guides/", "Guides", BookOpen, "from-emerald-500 to-teal-400"], ["/security/", "Security", ShieldCheck, "from-rose-500 to-orange-400"], ["/faq/", "FAQ", HelpCircle, "from-amber-500 to-orange-400"], ["/pricing/", "Pricing", Tag, "from-pink-500 to-fuchsia-500"],

@@ -16,7 +16,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
     title: "Getting started and pricing",
     items: [
       {
-        question: "How much does Cloud AI Modernizer cost during launch?",
+        question: "How much does AI Software Modernizer cost during launch?",
         answer:
           "EUR 0 during launch with no payment card required. You bring your own AI provider key for AI-assisted sections, and any charges from that provider are billed directly by them. Static analysis remains available without a provider key.",
         link: { label: "See pricing details", href: "/pricing/" },
@@ -33,7 +33,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
           "Yes. You can paste a brief, requirements or user stories and select the idea stage. The requirements analyzer checks for missing sections such as target users, acceptance criteria, non-functional targets and ambiguous wording, and proposes an initial design.",
       },
       {
-        question: "Do I need a cloud account to use Cloud AI Modernizer?",
+        question: "Do I need a cloud account to use AI Software Modernizer?",
         answer:
           "No. You can run reviews, inspect architecture maps, compare AWS, Azure and Google Cloud service mappings and generate migration plans using only your code or requirements. Cloud inventory connectors are optional and read-only.",
       },
@@ -87,7 +87,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
         link: { label: "Check integration statuses", href: "/product/integrations/" },
       },
       {
-        question: "Can I use Cloud AI Modernizer from an MCP client?",
+        question: "Can I use AI Software Modernizer from an MCP client?",
         answer:
           "Yes. The MCP server exposes scoped tools using the same RBAC permissions and PostgreSQL row-level security as the REST API: list projects, list reviews, get review, list findings, start review and update finding status.",
       },

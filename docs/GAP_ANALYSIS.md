@@ -1,4 +1,4 @@
-# Cloud AI Modernizer feature audit
+# AI Software Modernizer feature audit
 
 Baseline before the redesign. Compared MASTER_SPEC §§2–6 and 13, ROADMAP phases 0–13 and phase-reports/PHASE-2B.md with the checked-out routes and modules. Implemented means a concrete code path exists. Partial means only the named subset exists. Missing means no corresponding product path was found. Unverified means code exists but needs external evidence. Paths below use A for apps/api/src/acf, R for A/api/routers, D for A/domains and W for apps/web/src/app. Tests are evidence of intended coverage, not proof of a live connection.
 

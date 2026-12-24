@@ -22,7 +22,7 @@ export default function ProductPage() {
           Evidence-first tools for legacy and cloud modernisation
         </h1>
         <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
-          Cloud AI Modernizer inspects your codebase, requirements and infrastructure definitions without
+          AI Software Modernizer inspects your codebase, requirements and infrastructure definitions without
           executing untrusted code. It produces static findings, repository maps, data-pipeline lineage
           and sequenced migration plans so architects and engineering leaders can decide what to fix first
           and how to move to AWS, Azure or Google Cloud.

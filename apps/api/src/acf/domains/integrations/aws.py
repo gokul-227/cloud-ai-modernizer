@@ -62,20 +62,20 @@ def template() -> str:
     """CloudFormation template for the read-only role. Static: no per-customer data inside."""
     policies = "\n".join(f"        - {p}" for p in READ_ONLY_POLICIES)
     return f"""AWSTemplateFormatVersion: "2010-09-09"
-Description: Read-only access for Cloud AI Modernizer product reviews (no write permissions).
+Description: Read-only access for AI Software Modernizer product reviews (no write permissions).
 Parameters:
   ExternalId:
     Type: String
     MinLength: 16
-    Description: Per-connection external id issued by Cloud AI Modernizer.
+    Description: Per-connection external id issued by AI Software Modernizer.
   TrustedPrincipalArn:
     Type: String
-    Description: The Cloud AI Modernizer principal allowed to assume this role.
+    Description: The AI Software Modernizer principal allowed to assume this role.
 Resources:
   ReadOnlyRole:
     Type: AWS::IAM::Role
     Properties:
-      Description: Read-only role for Cloud AI Modernizer reviews
+      Description: Read-only role for AI Software Modernizer reviews
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -100,7 +100,7 @@ Resources:
                 Resource: "*"
 Outputs:
   RoleArn:
-    Description: Paste this into Cloud AI Modernizer to verify the connection.
+    Description: Paste this into AI Software Modernizer to verify the connection.
     Value: !GetAtt ReadOnlyRole.Arn
 """
 

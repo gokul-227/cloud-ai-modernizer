@@ -21,7 +21,7 @@ export default function FaqPage() {
         <p className="text-xs font-semibold uppercase tracking-wide text-link">FAQ</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Frequently asked questions</h1>
         <p className="mt-3 text-slate-600 dark:text-slate-400">
-          Straight answers about how Cloud AI Modernizer works, what leaves your workspace, pricing
+          Straight answers about how AI Software Modernizer works, what leaves your workspace, pricing
           during launch and current connector status.
         </p>
         <div className="mt-5">

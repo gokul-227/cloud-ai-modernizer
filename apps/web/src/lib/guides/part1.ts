@@ -104,7 +104,7 @@ Operational posture   Health checks, replicas, Helm limits/PDB   Medium (hardeni
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer automates the read-only discovery phase from a .zip upload or public Git URL snapshot — without installing dependencies, building or running your code.",
+        "AI Software Modernizer automates the read-only discovery phase from a .zip upload or public Git URL snapshot — without installing dependencies, building or running your code.",
       points: [
         "Static analyzers inspect architecture (Compose, Kubernetes, Helm, Terraform, CloudFormation, Bicep, Pulumi), containers and runtime EOL, intra-file security flows, OSV.dev dependency advisories, code quality, requirements and structural cost drivers.",
         "Repository intelligence builds a searchable static index across Python (AST) plus JS, TS, Java, Go and C#, with source-pinned file previews and line-cited module wiki pages.",
@@ -221,7 +221,7 @@ Stage 5 (Retire)     : Keep route fallback ready for agreed bake window, then re
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer helps engineering teams spot viable seams, detect circular dependencies and sequence strangler-fig waves from static repository evidence.",
+        "AI Software Modernizer helps engineering teams spot viable seams, detect circular dependencies and sequence strangler-fig waves from static repository evidence.",
       points: [
         "Architecture extraction builds a component graph of services, routes, queues, data stores and inferred dependencies so you can inspect blast radius before picking a first slice.",
         "Migration plans run strongly connected component detection to flag circular dependencies that must be broken before splitting releases.",
@@ -347,7 +347,7 @@ rg -n "^FROM python:" --glob "*Dockerfile*" .`,
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer audits Python repositories statically to surface upgrade blockers, security risks and runtime hygiene issues before you switch interpreters.",
+        "AI Software Modernizer audits Python repositories statically to surface upgrade blockers, security risks and runtime hygiene issues before you switch interpreters.",
       points: [
         "Container and runtime checks flag end-of-life Python majors (including 3.9 and earlier as of late 2026), unpinned base images like python:latest and root container configurations.",
         "Dependency scanning reads pinned requirements.txt, poetry.lock, uv.lock, pdm.lock and Pipfile.lock files against OSV.dev (sending only ecosystem, package name and version).",
@@ -474,7 +474,7 @@ rg -n "PermSize|UseConcMarkSweepGC|PrintGCDateStamps|UseGCLogFileRotation" .`,
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer scans Java repositories statically to surface dependency advisories, architecture coupling and container issues before you touch JVM flags.",
+        "AI Software Modernizer scans Java repositories statically to surface dependency advisories, architecture coupling and container issues before you touch JVM flags.",
       points: [
         "Dependency checks inspect pom.xml, build.gradle and Gradle lockfiles against OSV.dev (querying only ecosystem, package name and version — never source code), flagging unresolved property ranges honestly.",
         "Java and Kotlin static patterns index classes, declarations and imports while intra-file security flow rules scan for SQL/command injection, SSRF, path traversal, insecure deserialization and weak ciphers.",

@@ -24,7 +24,7 @@ export function CopyBlock({ text, label }: { text: string; label: string }) {
 
 export function McpSetup() {
   const snippet = JSON.stringify(
-    { mcpServers: { "cloud-ai-modernizer": { type: "http", url: absoluteApiUrl("/mcp"), headers: { Authorization: "Bearer <your API key>" } } } },
+    { mcpServers: { "ai-software-modernizer": { type: "http", url: absoluteApiUrl("/mcp"), headers: { Authorization: "Bearer <your API key>" } } } },
     null,
     2,
   );

@@ -111,7 +111,7 @@ export const GUIDES_PART_2: Guide[] = [
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer provides read-only analysis of .NET repositories to speed up dependency discovery, architecture mapping and migration wave planning.",
+        "AI Software Modernizer provides read-only analysis of .NET repositories to speed up dependency discovery, architecture mapping and migration wave planning.",
       points: [
         "NuGet vulnerability scanning reads packages.lock.json, packages.config and literal or centrally managed PackageReference versions against OSV.dev (never sending source code).",
         "Static repository indexing extracts C# declarations, imports and references across the codebase with source-pinned links back to exact lines.",
@@ -223,7 +223,7 @@ export const GUIDES_PART_2: Guide[] = [
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer inspects data-engineering repositories statically — without executing DAGs, Spark jobs or Jinja templates — to map lineage and feed migration plans.",
+        "AI Software Modernizer inspects data-engineering repositories statically — without executing DAGs, Spark jobs or Jinja templates — to map lineage and feed migration plans.",
       points: [
         "Discovers Airflow DAGs/tasks/dependencies, dbt models/sources/tests, PySpark and Scala Spark operations, SQL statements, Python Kafka clients, Azure Data Factory JSON/Terraform pipelines, Dataflow jobs and Redshift/BigQuery/Snowflake resources.",
         "Builds directed read/write lineage linked to exact source paths and line numbers, bounded safely at 2,000 items and 2,000 edges (labelled when truncated).",
@@ -331,7 +331,7 @@ Tier 4 (Accept / isolate / track)  : Dev/test-only tooling not shipped into prod
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer combines privacy-preserving OSV.dev dependency checking with calibrated scoring and noise reduction.",
+        "AI Software Modernizer combines privacy-preserving OSV.dev dependency checking with calibrated scoring and noise reduction.",
       points: [
         "Scans pinned manifests and lockfiles across PyPI, npm, Maven, RubyGems, NuGet, Go, Packagist and crates.io. Only ecosystem, package name and version are queried against OSV.dev when enabled — never source code.",
         "Unresolved version ranges are listed honestly in report coverage as not analysed rather than silently ignored.",
@@ -447,7 +447,7 @@ web-portal  3     replatform  S     Broken links / auth cookies   Verify routes,
     ],
     howProductHelps: {
       intro:
-        "Cloud AI Modernizer turns your latest review graph and data-pipeline dependencies into a versioned, editable migration plan for AWS, Azure or Google Cloud.",
+        "AI Software Modernizer turns your latest review graph and data-pipeline dependencies into a versioned, editable migration plan for AWS, Azure or Google Cloud.",
       points: [
         "Automatically detects circular dependencies (strongly connected components) and orders prerequisite components ahead of consumers into numbered waves; manual edits that violate order trigger warnings.",
         "Assigns editable 7R-style strategies, relative S/M/L sizing rules, risk notes and manual preflight checks without making automatic retire or purchase decisions.",

@@ -77,7 +77,7 @@ export default function MigrationPlansPage() {
         <h2 className="text-xl font-bold">Scope and limitations</h2>
         <ul className="list-disc space-y-1.5 pl-5 text-slate-600 dark:text-slate-400">
           <li>Starter Terraform covers baseline compute, database, network, queue and storage patterns — it is not provider-validated or production-ready without engineering review.</li>
-          <li>Preflight checks are instructions for your team; no infrastructure is provisioned or modified by Cloud AI Modernizer.</li>
+          <li>Preflight checks are instructions for your team; no infrastructure is provisioned or modified by AI Software Modernizer.</li>
           <li>API keys cannot mutate or approve migration plans; write actions require a human member with permission.</li>
         </ul>
         <div className="flex flex-wrap gap-x-6 gap-y-2 pt-3 text-sm font-semibold">

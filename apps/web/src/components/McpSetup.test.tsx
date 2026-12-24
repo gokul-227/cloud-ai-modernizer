@@ -9,7 +9,7 @@ it.each([["", location.origin], ["https://api.example.org", "https://api.example
   vi.resetModules();
   const { McpSetup } = await import("./McpSetup");
   render(<McpSetup />);
-  expect(JSON.parse(screen.getByLabelText("configuration").textContent!).mcpServers["cloud-ai-modernizer"].url).toBe(`${origin}/mcp`);
+  expect(JSON.parse(screen.getByLabelText("configuration").textContent!).mcpServers["ai-software-modernizer"].url).toBe(`${origin}/mcp`);
   const { absoluteApiUrl } = await import("@/lib/api");
   expect(absoluteApiUrl("/api/v1/projects")).toBe(`${origin}/api/v1/projects`);
 });

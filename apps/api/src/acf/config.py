@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ACF_", env_file=(".env", "../../.env.dev"), extra="ignore")
 
     environment: Literal["development", "test", "staging", "production"] = "development"
-    brand_name: str = "Cloud AI Modernizer"
+    brand_name: str = "AI Software Modernizer"
     public_base_url: str = "http://localhost:3000"
     # Second address for the staff portal (same app). Sign-in may return here as well.
     admin_base_url: str = ""

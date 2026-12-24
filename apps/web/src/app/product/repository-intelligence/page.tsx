@@ -19,7 +19,7 @@ export default function RepositoryIntelligencePage() {
           Browse files, search symbols and ask line-cited questions
         </h1>
         <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
-          When you upload an archive or import a public repository snapshot, Cloud AI Modernizer builds
+          When you upload an archive or import a public repository snapshot, AI Software Modernizer builds
           a per-source static index so engineers can explore unfamiliar legacy codebases through four
           views: Files, Code map, Wiki and Ask — every link pinned back to a file path and line number.
         </p>
