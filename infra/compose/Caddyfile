@@ -49,6 +49,20 @@ Disallow: /
 	handle @adminDocs {
 		respond 404
 	}
+	# Public status page (Uptime Kuma, status page "asm"), only the paths that page needs; the Kuma
+	# dashboard, login and socket stay private.
+	@adminStatusHome {
+		host admin.ai-software-modernizer.com
+		path /status /status/
+	}
+	redir @adminStatusHome /status/asm 302
+	@adminStatus {
+		host admin.ai-software-modernizer.com
+		path /status/asm /assets/* /api/status-page/asm /api/status-page/asm/* /api/status-page/heartbeat/asm /api/entry-page /docker-latest-warning.js
+	}
+	handle @adminStatus {
+		reverse_proxy uptime-kuma:3001
+	}
 	redir /signup /login/ 308
 	redir /signup/ /login/ 308
 	redir /register /login/ 308
