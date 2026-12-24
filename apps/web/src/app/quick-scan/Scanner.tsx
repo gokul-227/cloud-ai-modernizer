@@ -21,7 +21,10 @@ export function Scanner() {
   const [error, setError] = useState("");
   const [copy, setCopy] = useState("");
 
+  const [hasInput, setHasInput] = useState(false);
+
   function reset() {
+    setHasInput(Boolean(pasted.current?.value || picker.current?.files?.length));
     setResults(undefined);
     setError("");
     setCopy("");
@@ -83,8 +86,13 @@ export function Scanner() {
         <input ref={picker} type="file" multiple disabled={busy} onChange={reset}
           className="mt-2 block w-full file:mr-2 file:cursor-pointer file:rounded-lg file:bg-app file:p-2 file:font-semibold file:text-link" />
       </label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button className="action bg-brand-700 text-white" disabled={busy} onClick={run}><ScanSearch size={18} />{busy ? "Scanning…" : "Scan locally"}</button>
+        {!hasInput && <button className="action soft min-h-11" disabled={busy} onClick={() => {
+          if (!pasted.current || pasted.current.value || picker.current?.files?.length) return;
+          pasted.current.value = 'items = ["apple", "pear"]\nfor item in items:\n    print item';
+          void run();
+        }}>Scan Python example</button>}
         <button className="action soft" disabled={busy} onClick={() => {
           if (pasted.current) pasted.current.value = "";
           if (picker.current) picker.current.value = "";
