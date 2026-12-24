@@ -34,7 +34,18 @@ class Rule:
     secret: bool = False
 
 
-def _r(id_, area, sev, title, pat, exts, desc, rec, secret=False, flags=0) -> Rule:
+def _r(
+    id_: str,
+    area: str,
+    sev: str,
+    title: str,
+    pat: str,
+    exts: set[str],
+    desc: str,
+    rec: str,
+    secret: bool = False,
+    flags: int = 0,
+) -> Rule:
     return Rule(id_, area, sev, title, re.compile(pat, flags), frozenset(exts), desc, rec, secret)
 
 
@@ -305,23 +316,25 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                     break
     out = []
     by_id = {r.id: r for r in RULES}
-    for rid, ev in hits.items():
+    for rid, evidence in hits.items():
         r = by_id[rid]
-        n = len(ev)
+        n = len(evidence)
         desc = r.description + (f" Found in {n}{'+' if n >= MAX_PER_RULE else ''} places." if n > 1 else "")
-        out.append(RawFinding(r.area, r.severity, r.title, desc, r.recommendation, r.id, ev, "S" if n < 5 else "M"))
-    for rid, ev in suppressed.items():
+        out.append(
+            RawFinding(r.area, r.severity, r.title, desc, r.recommendation, r.id, evidence, "S" if n < 5 else "M")
+        )
+    for rid, evidence in suppressed.items():
         r = by_id[rid]
         out.append(
             RawFinding(
                 r.area,
                 "info",
                 f"{r.title} ({SUPPRESSED_NOTE})",
-                f"{r.description} {len(ev)} location(s) are {SUPPRESSED_NOTE} (//nolint, # nosec or NOSONAR); "
+                f"{r.description} {len(evidence)} location(s) are {SUPPRESSED_NOTE} (//nolint, # nosec or NOSONAR); "
                 "verify the waiver is still justified.",
                 r.recommendation,
                 f"{rid}-suppressed",
-                ev[:MAX_PER_RULE],
+                evidence[:MAX_PER_RULE],
                 "S",
             )
         )

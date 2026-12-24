@@ -5,7 +5,7 @@ from __future__ import annotations
 import posixpath
 import re
 
-from acf.domains.review.analyzers.base import RawFinding, Snapshot, line_of, nonprod_reason, snippet
+from acf.domains.review.analyzers.base import FileEntry, RawFinding, Snapshot, line_of, nonprod_reason, snippet
 
 # End-of-life majors as of 2026-12 (python.org devguide, nodejs.org release schedule).
 EOL = {"python": (3, 9), "node": (20,)}
@@ -42,7 +42,7 @@ def _image_matches(dirname: str, images: set[str]) -> bool:
     )
 
 
-def _k8s_runtime_users(files: list) -> tuple[set[str], int]:
+def _k8s_runtime_users(files: list[FileEntry]) -> tuple[set[str], int]:
     """Image names (last path segment, no tag) of Kubernetes workloads that force a non-root user
     (runAsNonRoot: true or runAsUser > 0), and the number of distinct workload images seen."""
     nonroot: set[str] = set()
@@ -141,8 +141,8 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                     "iac.docker-secret",
                     f.path,
                     t,
-                    re.search(r"(?mi)^\s*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)", t).start(),
-                )  # type: ignore[union-attr]
+                    re.search(r"(?mi)^\s*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)", t).start(),  # type: ignore[union-attr]
+                )
         elif f.path.endswith(".tf"):
             for m in re.finditer(r"cidr_blocks\s*=\s*\[\s*\"0\.0\.0\.0/0\"", t):
                 block = t[max(0, m.start() - 600) : m.start()]
