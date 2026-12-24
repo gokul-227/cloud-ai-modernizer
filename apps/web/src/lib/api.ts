@@ -35,7 +35,7 @@ export const session = {
       if (localStorage.getItem("acf.refresh")) {
         const token = await freshToken();
         if (token) await fetch(API_URL + "/api/v1/auth/workos/logout", {
-          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true,
+          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true, signal: AbortSignal.timeout(5000),
         });
       }
     } catch { /* Local sign-out must also work offline. */ }
@@ -73,12 +73,25 @@ export async function freshToken(): Promise<string | null> {
   return refreshing;
 }
 
+export function responseError(res: Response, data: unknown): ApiError {
+  const problem = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+  const text = (value: unknown) => typeof value === "string" && value.trim() ? value : undefined;
+  return new ApiError(
+    res.status,
+    text(problem.code) ?? `http_${res.status}`,
+    text(problem.title) ?? text(res.statusText) ?? `Request failed (HTTP ${res.status}).`,
+    text(problem.detail),
+    problem,
+  );
+}
+
 type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const expectedOrg = opts.expectedOrg === undefined && opts.org !== false ? session.org() : opts.expectedOrg;
-  const token = path.startsWith("/api/v1/auth/") ? null : await freshToken();
+  const authRequest = path.startsWith("/api/v1/auth/");
+  const token = authRequest ? null : await freshToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const org = session.org();
   if (expectedOrg !== undefined && expectedOrg !== org) {
@@ -87,10 +100,17 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   if (opts.org !== false && org) headers["X-Organization-Id"] = org;
   if (opts.body !== undefined && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
+  const signal = authRequest ? AbortSignal.timeout(30000) : undefined;
+  function checkTimeout() {
+    if (signal?.aborted) throw new Error("Sign-in request timed out. Please try again.");
+  }
   const res = await fetch(`${API_URL}${path}`, {
     method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
-    headers,
+    headers, signal,
     body: opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body),
+  }).catch((error) => {
+    checkTimeout();
+    throw error;
   });
   if (expectedOrg !== undefined && session.org() !== expectedOrg) {
     throw new Error("Your organization changed. Reload before continuing.");
@@ -98,18 +118,25 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   if (res.status === 204) return undefined as T;
   if (opts.blob && res.ok) return (await res.blob()) as T;
   const data = await res.json().catch(() => {
+    checkTimeout();
     if (res.ok) throw new ApiError(502, "invalid_response", "The service returned an unreadable response. Try again.");
     return {};
   });
-  if (!res.ok) {
-    throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
-  }
+  if (!res.ok) throw responseError(res, data);
   // Legacy array routes now return bounded slices. Keep complete lists for search, counts and pickers.
   if (!opts.method && opts.body === undefined && Array.isArray(data) && data.length === 200 &&
       /^\/api\/v1\/(members|api-keys|roles|integrations|projects\/[^/]+\/(sources|environments)|reviews\/[^/]+\/(findings|shares))$/.test(path)) {
+    const pages = new Set([JSON.stringify(data)]);
     let more = true;
     while (more) {
       const rows = await api<unknown[]>(path + "?offset=" + data.length, { ...opts, expectedOrg });
+      if (rows.length === 200) {
+        const page = JSON.stringify(rows);
+        if (pages.has(page)) {
+          throw new ApiError(502, "repeated_page", "The service repeated a page of results. Try again.");
+        }
+        pages.add(page);
+      }
       data.push(...rows);
       more = rows.length === 200;
     }
@@ -415,4 +442,20 @@ export function needsReconnect(i: { status: string }): boolean {
 export function skippedSites(params: URLSearchParams | null): string[] {
   const raw = params?.get("skipped");
   return raw ? raw.split(",").map((s) => s.trim()).filter(Boolean) : [];
+}
+
+/** Allow large exports two minutes, including the response body. */
+export async function fetchDownload(url: string, headers: Record<string, string>) {
+  const signal = AbortSignal.timeout(120_000);
+  try {
+    const res = await fetch(url, { headers, signal });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw responseError(res, data);
+    }
+    return { blob: await res.blob(), headers: res.headers };
+  } catch (error) {
+    if (signal.aborted) throw new Error("Download timed out. Please try again.");
+    throw error;
+  }
 }

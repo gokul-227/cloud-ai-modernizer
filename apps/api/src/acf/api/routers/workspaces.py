@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -46,7 +47,7 @@ class WorkspacePatch(BaseModel):
 
     @field_validator("name", "archived")
     @classmethod
-    def reject_null(cls, value):
+    def reject_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("Omit unchanged fields")
         return value
@@ -72,7 +73,7 @@ async def _workspace(ctx: OrgDep, workspace_id: uuid.UUID) -> Workspace:
 
 
 @router.post("/workspaces", status_code=201, response_model=WorkspaceOut, tags=["workspaces"])
-async def create_workspace(body: WorkspaceIn, request: Request, ctx: OrgDep):
+async def create_workspace(body: WorkspaceIn, request: Request, ctx: OrgDep) -> JSONResponse:
     ctx.require(P.WORKSPACE_CREATE)
 
     async def handler() -> tuple[int, WorkspaceOut]:
@@ -109,7 +110,7 @@ async def list_workspaces(
     limit: int = Query(50, ge=1, le=200),
     include_archived: bool = False,
     q: Annotated[str | None, Query(max_length=200)] = None,
-):
+) -> Page[WorkspaceOut]:
     ctx.require(P.WORKSPACE_READ)
     stmt = select(Workspace)
     if not include_archived:
@@ -293,7 +294,7 @@ class ProjectPatch(BaseModel):
 
     @field_validator("name", "archived")
     @classmethod
-    def reject_null(cls, value):
+    def reject_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("Omit unchanged fields")
         return value
@@ -325,7 +326,7 @@ async def _project(ctx: OrgDep, project_id: uuid.UUID) -> Project:
 
 
 @router.post("/projects", status_code=201, response_model=ProjectOut, tags=["projects"])
-async def create_project(body: ProjectIn, request: Request, ctx: OrgDep):
+async def create_project(body: ProjectIn, request: Request, ctx: OrgDep) -> JSONResponse:
     await ctx.require_scoped(P.PROJECT_CREATE, workspace_id=body.workspace_id)
     await _workspace(ctx, body.workspace_id)
 
@@ -375,7 +376,7 @@ async def list_projects(
     limit: int = Query(50, ge=1, le=200),
     include_archived: bool = False,
     q: Annotated[str | None, Query(max_length=200)] = None,
-):
+) -> Page[ProjectOut]:
     ctx.require(P.PROJECT_READ)
     stmt = select(Project)
     if workspace_id:
@@ -554,7 +555,7 @@ async def list_audit(
     action: str | None = None,
     resource_type: str | None = None,
     actor_id: str | None = None,
-):
+) -> AuditPage:
     ctx.require(P.AUDIT_READ)
     stmt = select(AuditEvent)
     if cursor:

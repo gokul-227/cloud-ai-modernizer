@@ -136,7 +136,7 @@ def db_engine(datastores: Iterable[str] | None) -> str:
 
 def _keys(title: str) -> list[str]:
     cs = concepts(title)
-    keys = [k for k in ("queue", "email", "observability", "cdn", "backup", "secrets") if k in cs]
+    keys: list[str] = [k for k in ("queue", "email", "observability", "cdn", "backup", "secrets") if k in cs]
     if "queue" in cs and _WORKERS.search(title) and not re.search(r"\bqueue", title, re.I):
         keys = ["workers"]
     return keys
@@ -253,9 +253,9 @@ def merge_suggestions(
             if not target.get("effort") and s.get("effort"):
                 target["effort"] = s["effort"]
             continue
-        f = next((align[c] for c in cs if c in align), None)
-        if f is not None:
-            s = {**s, "title": _aligned_title(f), "why": _first_sentence(f.recommendation) or s.get("why")}
+        aligned = next((align[c] for c in cs if c in align), None)
+        if aligned is not None:
+            s = {**s, "title": _aligned_title(aligned), "why": _first_sentence(aligned.recommendation) or s.get("why")}
         s = _decided(s, cloud, engine) if cloud in CLOUD_LABEL else _neutral(s, engine)
         key = " ".join(norm_tokens(str(s.get("title") or "")))
         if key in seen:

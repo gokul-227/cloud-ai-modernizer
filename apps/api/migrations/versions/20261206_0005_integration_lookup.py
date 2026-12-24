@@ -30,5 +30,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_constraint("uq_integrations_provider_external", "integrations", type_="unique")
-    op.create_unique_constraint("uq_integrations_external", "integrations", ["organization_id", "provider", "external_id"])
+    op.create_unique_constraint(
+        "uq_integrations_external", "integrations", ["organization_id", "provider", "external_id"]
+    )
     op.execute("DROP FUNCTION IF EXISTS acf.find_integration(text, text)")

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
+from typing import Any
 
 from acf.config import Settings
 from acf.domains.review import cloud_reco
@@ -194,7 +195,11 @@ def _strs(v: object, n: int) -> list[str]:
     return [c for c in (_clean(x, 400) for x in (v if isinstance(v, list) else [])[:n]) if c]
 
 
-def det_payload(reco: object) -> dict | None:
+def _as_list(value: object) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def det_payload(reco: object) -> dict[str, Any] | None:
     """Compact deterministic data (pick, signal ids per cloud, cost levels) from profile.cloud_recommendation."""
     if not isinstance(reco, dict) or (reco.get("recommended") not in CLOUDS and not reco.get("undecided")):
         return None
@@ -205,7 +210,8 @@ def det_payload(reco: object) -> dict | None:
         for s in r.get("signals") or []
         if isinstance(s, dict)
     }
-    costs = reco.get("relative_cost") if isinstance(reco.get("relative_cost"), dict) else {}
+    raw_costs = reco.get("relative_cost")
+    costs = raw_costs if isinstance(raw_costs, dict) else {}
     return {
         "recommended": reco["recommended"] if reco.get("recommended") in CLOUDS else None,
         "undecided": bool(reco.get("undecided")),
@@ -222,7 +228,7 @@ def det_payload(reco: object) -> dict | None:
     }
 
 
-def parse_det(digest_text: str) -> dict | None:
+def parse_det(digest_text: str) -> dict[str, Any] | None:
     i = digest_text.rfind(DET_MARK)
     if i < 0:
         return None
@@ -234,11 +240,12 @@ def parse_det(digest_text: str) -> dict | None:
     return out if ok else None
 
 
-def _apply_det(out: dict, data: dict, det: dict) -> dict:
+def _apply_det(out: dict[str, Any], data: dict[str, Any], det: dict[str, Any]) -> dict[str, Any]:
     """Enforce the deterministic pick (unless a justified override) and the deterministic cost levels."""
     rec = out["recommended_cloud"]
     det_rec = det["recommended"]
-    signals = det.get("signals") if isinstance(det.get("signals"), dict) else {}
+    raw_signals = det.get("signals")
+    signals = raw_signals if isinstance(raw_signals, dict) else {}
     out["deterministic_recommendation"] = det_rec
     out["confidence"] = det.get("confidence")
     if det.get("undecided"):
@@ -297,7 +304,7 @@ _CMP = re.compile(
 _INVEST_CLAIM = re.compile(r"\b(existing|current|already)\b[^.;]{0,30}\b(investment|footprint|usage|on)\b", re.I)
 
 
-def cost_note_consistent(cloud: str, note: str, det: dict) -> bool:
+def cost_note_consistent(cloud: str, note: str, det: dict[str, Any]) -> bool:
     """False when an AI cost note contradicts the deterministic levels: a comparison with another cloud
     whose level orders the other way (e.g. "higher than AWS" while AWS is higher), or an existing-investment
     claim for a cloud the customer is not on."""
@@ -323,13 +330,15 @@ def cost_note_consistent(cloud: str, note: str, det: dict) -> bool:
     return True
 
 
-def validate_cloud_options(data: dict, preferred: str | None, det: dict | None = None) -> dict:
+def validate_cloud_options(
+    data: dict[str, Any], preferred: str | None, det: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """Normalise the model's cloud-options output. Raises InvalidCloudOptions if unusable. ``det`` (the
     deterministic ranking and cost levels) overrides an unjustified pick and the cost levels."""
     raw = data.get("cloud_options")
     if not isinstance(raw, dict):
         raise InvalidCloudOptions("cloud_options missing")
-    options: dict[str, dict] = {}
+    options: dict[str, dict[str, Any]] = {}
     for c in CLOUDS:
         o = raw.get(c)
         if not isinstance(o, dict) or not str(o.get("overview") or "").strip():
@@ -340,7 +349,7 @@ def validate_cloud_options(data: dict, preferred: str | None, det: dict | None =
                 "service": _clean(x.get("service"), 160),
                 "why": _clean(x.get("why"), 400),
             }
-            for x in (o.get("components") if isinstance(o.get("components"), list) else [])[:8]
+            for x in (_as_list(o.get("components")))[:8]
             if isinstance(x, dict) and x.get("name") and x.get("service")
         ]
         rc = o.get("relative_cost")
@@ -363,7 +372,7 @@ def validate_cloud_options(data: dict, preferred: str | None, det: dict | None =
             rec = preferred
         else:
             raise InvalidCloudOptions("recommended_cloud missing")
-    out: dict = {
+    out: dict[str, Any] = {
         "cloud_options": options,
         "recommended_cloud": rec,
         "recommendation_reason": _clean(data.get("recommendation_reason")),
@@ -376,7 +385,7 @@ def validate_cloud_options(data: dict, preferred: str | None, det: dict | None =
 
 
 def cloud_digest(
-    profile: dict,
+    profile: dict[str, Any],
     mapping: list[dict[str, object]],
     requirements: list[tuple[str, str]],
     summary: str | None,
@@ -402,7 +411,8 @@ def cloud_digest(
     ]
     if isinstance(reco, dict):
         parts.append(cloud_reco.digest(reco)[:1500])
-        costs = reco.get("relative_cost") if isinstance(reco.get("relative_cost"), dict) else {}
+        raw_costs = reco.get("relative_cost")
+        costs = raw_costs if isinstance(raw_costs, dict) else {}
         if costs:
             parts.append(
                 "Deterministic relative cost: "
@@ -504,7 +514,7 @@ def normalize_strategy(raw: object, why: str = "") -> str:
     return strategy
 
 
-def _node_index(graph: dict) -> dict[str, str]:
+def _node_index(graph: dict[str, Any]) -> dict[str, str]:
     """Separator/case-insensitive lookup of graph ids by id and display name (demo_db == demo-db == Demo DB)."""
     idx: dict[str, str] = {}
     for n in graph.get("nodes") or []:
@@ -539,7 +549,7 @@ STRATEGY_LINE = {
 }
 
 
-def _align(narrative: dict, table: dict[str, str], graph: dict | None = None) -> dict:
+def _align(narrative: dict[str, Any], table: dict[str, str], graph: dict[str, Any] | None = None) -> dict[str, Any]:
     """The target table is the source of truth for each component's strategy: where all clouds agree,
     the narrative's strategy is overwritten (with a deterministic explanation when the AI's no longer
     fits), and table components the narrative left out are added to the last phase. Requirements-only
@@ -576,17 +586,17 @@ def _align(narrative: dict, table: dict[str, str], graph: dict | None = None) ->
     return narrative
 
 
-def validate_narrative(data: dict, graph: dict, mode: str = "migrate") -> dict:
+def validate_narrative(data: dict[str, Any], graph: dict[str, Any], mode: str = "migrate") -> dict[str, Any]:
     """Keep only phases/components that reference components in the graph. Raises when nothing is left.
     ``mode`` "build" (requirements only: no current system) forces the "build" strategy."""
     known = {str(n["id"]) for n in graph.get("nodes") or []}
     index = _node_index(graph)
-    phases = []
-    for p in (data.get("phases") if isinstance(data.get("phases"), list) else [])[:4]:
+    phases: list[dict[str, Any]] = []
+    for p in (_as_list(data.get("phases")))[:4]:
         if not isinstance(p, dict):
             continue
         comps = []
-        for c in (p.get("components") if isinstance(p.get("components"), list) else [])[:20]:
+        for c in (_as_list(p.get("components")))[:20]:
             if not isinstance(c, dict):
                 continue
             nid = str(c.get("id")) if str(c.get("id")) in known else index.get(_key(c.get("id") or c.get("name")))
@@ -623,7 +633,7 @@ def validate_narrative(data: dict, graph: dict, mode: str = "migrate") -> dict:
     }
 
 
-def narrative_input(profile: dict) -> tuple[dict | None, str]:
+def narrative_input(profile: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """(graph, mode) for the narrative call: the current architecture (migration plan) or, for a
     requirements-only review, the proposed architecture from the requirements (phased build plan)."""
     graph = profile.get("current_architecture") if isinstance(profile, dict) else None
@@ -638,11 +648,11 @@ def narrative_input(profile: dict) -> tuple[dict | None, str]:
 
 async def architecture_narrative(
     settings: Settings,
-    graph: dict,
+    graph: dict[str, Any],
     allowed: set[str] | None = None,
     mode: str = "migrate",
     targets: object = None,
-) -> dict:
+) -> dict[str, Any]:
     """Third, small AI call: migration phases (or, with mode "build", a phased build plan for a
     requirements-only review), risks and rationale over the compact graph only. ``allowed`` (clouds with
     evidence, plus the preferred one) guards against invented current clouds; ``targets`` (the
@@ -686,13 +696,13 @@ _CURRENT_USE = re.compile(
 )
 
 
-def is_undecided(profile: dict, preferred: str | None = None) -> bool:
+def is_undecided(profile: dict[str, Any], preferred: str | None = None) -> bool:
     """No preferred cloud and the deterministic recommendation is undecided."""
     reco = profile.get("cloud_recommendation") if isinstance(profile, dict) else None
     return preferred not in CLOUDS and isinstance(reco, dict) and bool(reco.get("undecided"))
 
 
-def allowed_clouds(profile: dict, preferred: str | None = None) -> set[str]:
+def allowed_clouds(profile: dict[str, Any], preferred: str | None = None) -> set[str]:
     detected = profile.get("clouds_detected") if isinstance(profile, dict) else None
     out = {c for c in (detected if isinstance(detected, list) else []) if c in CLOUDS}
     return out | ({preferred} if preferred in CLOUDS else set())
@@ -710,7 +720,7 @@ def guard_clouds(text: object, allowed: set[str]) -> str:
     return " ".join(keep).strip()
 
 
-async def cloud_options(settings: Settings, digest_text: str, preferred: str | None) -> tuple[dict, str]:
+async def cloud_options(settings: Settings, digest_text: str, preferred: str | None) -> tuple[dict[str, Any], str]:
     """Second AI call. Never waits long on a rate limit: the caller schedules a background retry.
     All three clouds are discussed as targets here, so the current-cloud guard does not apply."""
     data, model = await complete_json(settings, CLOUD_SYSTEM, digest_text, max_tokens=3000)
@@ -721,7 +731,7 @@ async def cloud_options(settings: Settings, digest_text: str, preferred: str | N
 def digest(
     snap: Snapshot | None,
     requirements: list[tuple[str, str]],
-    profile: dict,
+    profile: dict[str, Any],
     prior: list[RawFinding],
     stage: str,
     cloud: str | None,
@@ -778,7 +788,7 @@ def digest(
     return "\n\n".join(parts)[: BUDGET + 2000]
 
 
-def _cited(f: dict) -> list[tuple[str, int | None]]:
+def _cited(f: dict[str, Any]) -> list[tuple[str, int | None]]:
     """(path, line) citations of an AI finding: ``evidence`` [{path, line}] or legacy ``evidence_paths``."""
     out: list[tuple[str, int | None]] = []
     for e in f.get("evidence") or []:
@@ -793,12 +803,12 @@ async def review(
     settings: Settings,
     snap: Snapshot | None,
     requirements: list[tuple[str, str]],
-    profile: dict,
+    profile: dict[str, Any],
     prior: list[RawFinding],
     stage: str,
     cloud: str | None,
     mapping: list[dict[str, object]] | None = None,
-) -> tuple[list[RawFinding], dict, str]:
+) -> tuple[list[RawFinding], dict[str, Any], str]:
     """Returns (findings, extra, model). extra["partial"] holds a reason when the cloud-options call
     failed; the findings/summary are still valid then."""
     data, model = await complete_json(
@@ -827,7 +837,7 @@ async def review(
         out.append(
             RawFinding(
                 f["area"],
-                f.get("severity") if f.get("severity") in SEVERITIES else "info",
+                f["severity"] if f.get("severity") in SEVERITIES else "info",
                 str(f.get("title", ""))[:300] or "Untitled",
                 str(f.get("description", "")),
                 str(f.get("recommendation", "")),
@@ -871,7 +881,7 @@ async def review(
         s = guard_service_claims(scrub_text(guard_clouds(x, allowed), facts, dropped), dropped)
         return neutralise_cloud_subset(s, dropped) if undecided else s
 
-    refined_raw = data.get("requirements_refined") if isinstance(data.get("requirements_refined"), list) else []
+    refined_raw = _as_list(data.get("requirements_refined"))
     refined = [r for r in (text_guard(x) for x in refined_raw) if r]
     refined, todos = ground_requirements(refined, grounding_evidence(snap, requirements), bool(requirements), dropped)
     seen = {f.title.lower() for f in out}
@@ -888,8 +898,9 @@ async def review(
     refined, reinserted = req_analyzer.preserve_nfrs(refined, nfrs if isinstance(nfrs, list) else [])
     if reinserted:
         dropped["nfr_reinserted"] = reinserted
+    summary = text_guard(data.get("summary")) or None
     extra: dict[str, object] = {
-        "summary": text_guard(data.get("summary")) or None,
+        "summary": summary,
         "product_understanding": text_guard(data.get("product_understanding")) or None,
         "requirements_refined": refined,
         "requirements_basis": REQUIREMENTS_BASIS[bool(requirements)],
@@ -897,13 +908,14 @@ async def review(
     # In-memory only: the engine moves it to coverage.ai.dropped_ai.
     extra["dropped_ai"] = dropped
     # In-memory only: the engine moves it to coverage.ai.models (per-stage model, so fallbacks show).
-    extra["models"] = {"summary": model}
+    models = {"summary": model}
+    extra["models"] = models
     preferred = cloud if cloud in CLOUDS else None
-    cdigest = cloud_digest(profile, mapping or [], requirements, extra.get("summary"), prior + out, stage, cloud)
+    cdigest = cloud_digest(profile, mapping or [], requirements, summary, prior + out, stage, cloud)
     try:
         opts, cmodel = await cloud_options(settings, cdigest, preferred)
         extra.update(guard_cloud_options(enforce_target_cloud(opts, mapping, dropped), dropped))
-        extra["models"]["cloud_options"] = cmodel
+        models["cloud_options"] = cmodel
     except (NoModelAvailable, InvalidCloudOptions) as exc:
         extra["partial"] = f"cloud options unavailable: {str(exc)[:300]}"
         if retryable(exc):

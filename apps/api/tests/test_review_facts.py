@@ -185,3 +185,7 @@ def test_facts_include_profile_iac_tools_and_framework_versions():
     assert facts["iac_tools"] == ["Helm", "Kustomize"]
     d = facts_digest(facts)
     assert "Helm" in d and "Rails 8.1.4.1" in d
+
+
+def test_malformed_profile_maps_are_treated_as_missing():
+    assert build_facts({"languages": None, "framework_versions": ["invalid"]}) == build_facts({})

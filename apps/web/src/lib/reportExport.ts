@@ -1,4 +1,4 @@
-import { API_URL, absoluteApiUrl, ApiError, freshToken, session } from "./api";
+import { API_URL, absoluteApiUrl, freshToken, fetchDownload, session } from "./api";
 
 export const EXPORT_FORMATS = [
   { key: "md", label: "Markdown" },
@@ -49,17 +49,12 @@ export async function downloadExport(reviewId: string, format: ExportFormat): Pr
   if (org !== session.org()) throw new Error("Your organization changed. Reload before downloading.");
   if (token) headers.Authorization = `Bearer ${token}`;
   if (org) headers["X-Organization-Id"] = org;
-  const res = await fetch(`${API_URL}${exportPath(reviewId, format)}`, { headers });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
-  }
-  const blob = await res.blob();
+  const { blob, headers: responseHeaders } = await fetchDownload(`${API_URL}${exportPath(reviewId, format)}`, headers);
   if (org !== session.org()) throw new Error("Your organization changed. Reload before downloading.");
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = filenameFrom(res.headers.get("content-disposition"), reviewId, format);
+  a.download = filenameFrom(responseHeaders.get("content-disposition"), reviewId, format);
   document.body.appendChild(a);
   a.click();
   a.remove();

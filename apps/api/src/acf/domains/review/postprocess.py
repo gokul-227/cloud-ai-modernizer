@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from typing import Any
 
 from acf.domains.review.analyzers.base import _NEG, SEV_RANK, RawFinding, Snapshot
 
@@ -438,9 +439,9 @@ def merge_cross_source(findings: list[RawFinding]) -> list[RawFinding]:
     for f in findings:
         if f.origin == "ai":
             continue
-        key = (norm_title(f.title), f.area)
-        if key in by_title and f.rule_id != DEP_ROLLUP:
-            dup = by_title[key]
+        rule_key = (norm_title(f.title), f.area)
+        if rule_key in by_title and f.rule_id != DEP_ROLLUP:
+            dup = by_title[rule_key]
             seen = {(e.get("type"), e.get("path"), e.get("line"), e.get("id")) for e in dup.evidence}
             for e in f.evidence:
                 k = (e.get("type"), e.get("path"), e.get("line"), e.get("id"))
@@ -450,7 +451,7 @@ def merge_cross_source(findings: list[RawFinding]) -> list[RawFinding]:
             if SEV_RANK.get(f.severity, 0) > SEV_RANK.get(dup.severity, 0):
                 dup.severity = f.severity
             continue
-        by_title.setdefault(key, f)
+        by_title.setdefault(rule_key, f)
         issue = _issue(f)
         if issue:
             by_issue.setdefault(issue, []).append(f)
@@ -586,13 +587,13 @@ _CFN = re.compile(r"AWSTemplateFormatVersion|\bType:\s*['\"]?AWS::\w+::\w+")
 FACT_FLAGS = ("iac", "containers", "kubernetes", "serverless", "ci", "tests", "observability")
 
 
-def _graph_nodes(profile: dict) -> list[dict]:
+def _graph_nodes(profile: dict[str, Any]) -> list[dict[str, Any]]:
     g = profile.get("current_architecture")
     nodes = g.get("nodes") if isinstance(g, dict) else None
     return [n for n in nodes or [] if isinstance(n, dict)]
 
 
-def build_facts(profile: dict, snap: Snapshot | None = None) -> dict[str, object]:
+def build_facts(profile: dict[str, Any], snap: Snapshot | None = None) -> dict[str, object]:
     """Deterministic facts (from the analyzers' profile and, when available, the snapshot) that the AI is
     given as ground truth and that its statements are validated against."""
     profile = profile if isinstance(profile, dict) else {}
@@ -608,7 +609,8 @@ def build_facts(profile: dict, snap: Snapshot | None = None) -> dict[str, object
                     tools |= {"SAM", "CloudFormation"}
                 elif _CFN.search(head):
                     tools.add("CloudFormation")
-    langs = profile.get("languages") if isinstance(profile.get("languages"), dict) else {}
+    languages = profile.get("languages")
+    langs = languages if isinstance(languages, dict) else {}
     tf = profile.get("terraform")
     if "Terraform" in langs or (isinstance(tf, dict) and tf.get("files")):
         tools.add("Terraform")
@@ -621,7 +623,8 @@ def build_facts(profile: dict, snap: Snapshot | None = None) -> dict[str, object
     auth = {str(n["tech"]) for n in nodes if n.get("kind") in ("identity", "auth") and n.get("tech")}
     tools |= {str(t) for t in profile.get("iac_tools") or [] if t}
     has_iac = bool(profile.get("has_iac")) or bool(tools)
-    fv = profile.get("framework_versions") if isinstance(profile.get("framework_versions"), dict) else {}
+    versions = profile.get("framework_versions")
+    fv = versions if isinstance(versions, dict) else {}
     frameworks = [f"{k} {v}" if v else str(k) for k, v in list(fv.items())[:10]] or [
         str(x) for x in (profile.get("frameworks") or [])[:10]
     ]
@@ -745,7 +748,7 @@ def new_drop_log() -> dict[str, object]:
     return {"findings": 0, "suggestions": 0, "downgraded": 0, "sentences": 0, "reasons": {}}
 
 
-def _count(log: dict | None, kind: str, reason: str) -> None:
+def _count(log: dict[str, Any] | None, kind: str, reason: str) -> None:
     if log is None:
         return
     log[kind] = int(log.get(kind, 0)) + 1
@@ -753,7 +756,7 @@ def _count(log: dict | None, kind: str, reason: str) -> None:
     reasons[reason] = int(reasons.get(reason, 0)) + 1
 
 
-def scrub_text(text: object, facts: dict[str, object], log: dict | None = None) -> str:
+def scrub_text(text: object, facts: dict[str, object], log: dict[str, Any] | None = None) -> str:
     """Drop the sentences of ``text`` that contradict the facts (counted in ``log``)."""
     keep = []
     for p in re.split(r"(?<=[.!?])\s+", str(text or "")):
@@ -766,7 +769,7 @@ def scrub_text(text: object, facts: dict[str, object], log: dict | None = None) 
 
 
 def validate_against_facts(
-    findings: list[RawFinding], facts: dict[str, object], log: dict | None = None
+    findings: list[RawFinding], facts: dict[str, object], log: dict[str, Any] | None = None
 ) -> list[RawFinding]:
     """Drop AI findings/suggestions whose title contradicts the facts, turn relevant container gaps into a
     suggestion, and remove contradicting sentences from descriptions. Analyzer findings pass unchanged."""
@@ -821,7 +824,7 @@ _VERIFY = re.compile(r"\b(verify|confirm|check)\b", re.I)
 VERIFY_NOTE = " (verify in the provider's current compliance documentation)"
 
 
-def guard_service_claims(text: object, log: dict | None = None) -> str:
+def guard_service_claims(text: object, log: dict[str, Any] | None = None) -> str:
     """Drop sentences matching known-false service claims; mark unvetted compliance claims about a cloud
     service as something to verify (counted in ``log`` as service_claim_false / service_claim_unverified)."""
     keep = []
@@ -840,7 +843,7 @@ def guard_service_claims(text: object, log: dict | None = None) -> str:
     return " ".join(keep).strip()
 
 
-def guard_cloud_options(opts: dict, log: dict | None = None) -> dict:
+def guard_cloud_options(opts: dict[str, Any], log: dict[str, Any] | None = None) -> dict[str, Any]:
     """Apply ``guard_service_claims`` to every free-text field of validated cloud options (in place)."""
     for o in (opts.get("cloud_options") or {}).values():
         if not isinstance(o, dict):
@@ -870,7 +873,7 @@ _CLOUD_KEY = (("aws", re.compile(r"AWS|Amazon")), ("azure", re.compile(r"Azure")
 NEUTRAL_CLOUD = "your chosen cloud"
 
 
-def neutralise_cloud_subset(text: object, log: dict | None = None) -> str:
+def neutralise_cloud_subset(text: object, log: dict[str, Any] | None = None) -> str:
     """With no cloud decided, a list naming only some of the three clouds ("AWS or GCP", "for AWS/GCP
     resources") reads as a recommendation: replace it with "your chosen cloud". Lists of all three stay."""
 
@@ -884,7 +887,7 @@ def neutralise_cloud_subset(text: object, log: dict | None = None) -> str:
     return _CLOUD_LIST.sub(repl, str(text or ""))
 
 
-def neutral_target(options: dict, mapping: list[dict] | None = None) -> dict:
+def neutral_target(options: dict[str, Any], mapping: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """Provider-neutral target architecture for an undecided recommendation: generic service categories,
     each with the per-cloud service (from the deterministic cloud_map rows when given, else matched by
     component name across the AI's three options). It never picks a cloud."""
@@ -918,7 +921,9 @@ def neutral_target(options: dict, mapping: list[dict] | None = None) -> dict:
     }
 
 
-def enforce_target_cloud(opts: dict, mapping: list[dict] | None = None, log: dict | None = None) -> dict:
+def enforce_target_cloud(
+    opts: dict[str, Any], mapping: list[dict[str, Any]] | None = None, log: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """The AI never picks the target cloud: undecided -> a cloud-neutral target; decided -> the target is
     the option for the recommended cloud (in place)."""
     if not isinstance(opts, dict) or not isinstance(opts.get("cloud_options"), dict):
@@ -983,7 +988,7 @@ def _supported(claim: str, evidence: str) -> bool:
 
 
 def ground_requirements(
-    refined: list[str], evidence: str, has_requirements: bool, log: dict | None = None
+    refined: list[str], evidence: str, has_requirements: bool, log: dict[str, Any] | None = None
 ) -> tuple[list[str], list[str]]:
     """Drop refined requirements that state numeric targets, compliance frameworks, budgets, regions or
     user counts not present in ``evidence`` (requirements text plus configuration from the code).
@@ -1021,7 +1026,9 @@ _HOSTED_PAYMENTS = re.compile(
 _PCI = re.compile(r"\bpci\b", re.I)
 
 
-def requirements_only_findings(findings: list[RawFinding], requirements_text: str, log: dict | None = None) -> None:
+def requirements_only_findings(
+    findings: list[RawFinding], requirements_text: str, log: dict[str, Any] | None = None
+) -> None:
     """For a review without code: AI findings about something missing from the code (IaC, CI, tests,
     Docker, observability) become build-plan suggestions, and PCI findings are calibrated to low when
     the requirements already scope card handling to a hosted payment provider (SAQ A). In place."""

@@ -16,9 +16,10 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
+from typing import Any
 
 import jwt
-from sqlalchemy import text
+from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.config import Settings
@@ -90,7 +91,7 @@ def _decode_workos(settings: Settings, token: str) -> dict[str, object]:
     return claims
 
 
-async def workos_user(session: AsyncSession, subject: str):
+async def workos_user(session: AsyncSession, subject: str) -> Row[Any] | None:
     return (await session.execute(text("SELECT * FROM acf.workos_user(:s)"), {"s": subject})).first()
 
 

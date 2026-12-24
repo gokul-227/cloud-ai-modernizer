@@ -1,4 +1,4 @@
-import { API_URL, ApiError, api, freshToken } from "./api";
+import { API_URL, ApiError, api, freshToken, fetchDownload } from "./api";
 
 /** The phrase the API requires before it deletes an account. */
 export const DELETE_PHRASE = "DELETE";
@@ -12,15 +12,8 @@ function filename(disposition: string | null): string {
 /** Download everything the service holds about the signed-in person (a plain link cannot send the bearer token). */
 export async function downloadMyData(): Promise<string> {
   const token = await freshToken();
-  const res = await fetch(`${API_URL}/api/v1/me/export`, {
-    headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
-  }
-  const blob = await res.blob();
-  const name = filename(res.headers.get("content-disposition"));
+  const { blob, headers: responseHeaders } = await fetchDownload(`${API_URL}/api/v1/me/export`, { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) });
+  const name = filename(responseHeaders.get("content-disposition"));
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

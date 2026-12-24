@@ -10,10 +10,12 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
+from typing import cast
 
 import redis.asyncio as redis
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from redis.asyncio.client import Pipeline
 
 log = logging.getLogger(__name__)
 
@@ -57,7 +59,9 @@ class RateLimiter:
     async def window(self, key: str, limit: int, *, required: bool = False) -> JSONResponse | None:
         try:
             async with self._redis.pipeline(transaction=True) as pipe:
-                count, _ = await pipe.incr(key).expire(key, 70).execute()
+                # Redis queues these commands synchronously until execute().
+                queued = cast(Pipeline, pipe.incr(key))
+                count, _ = await cast(Pipeline, queued.expire(key, 70)).execute()
         except (redis.RedisError, OSError):
             if required:
                 from acf.errors import ProblemError

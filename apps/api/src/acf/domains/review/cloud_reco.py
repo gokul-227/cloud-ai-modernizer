@@ -193,9 +193,9 @@ def _manifest_text(snap: Snapshot | None) -> list[tuple[str, str]]:
     return out
 
 
-def _investment(profile: dict, graph: dict, snap: Snapshot | None) -> list[dict[str, Any]]:
+def _investment(profile: dict[str, Any], graph: dict[str, Any], snap: Snapshot | None) -> list[dict[str, Any]]:
     sigs: list[dict[str, Any]] = []
-    iac: dict[str, list[dict]] = {c: [] for c in CLOUDS}
+    iac: dict[str, list[dict[str, Any]]] = {c: [] for c in CLOUDS}
     for n in graph.get("nodes") or []:
         if n.get("provider") in CLOUDS and n.get("iac"):
             iac[str(n["provider"])].append(n)
@@ -212,7 +212,8 @@ def _investment(profile: dict, graph: dict, snap: Snapshot | None) -> list[dict[
                     f"{count} {CLOUD_LABEL[c]} resource(s) declared in infrastructure as code ({names})",
                 )
             )
-    detected = profile.get("clouds_detected") if isinstance(profile.get("clouds_detected"), list) else []
+    raw_detected = profile.get("clouds_detected")
+    detected = raw_detected if isinstance(raw_detected, list) else []
     for c in detected:
         if c in CLOUDS and not iac.get(c):
             sigs.append(
@@ -310,9 +311,10 @@ def _sdk_only(sigs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def _stack(profile: dict, graph: dict, snap: Snapshot | None) -> list[dict[str, Any]]:
+def _stack(profile: dict[str, Any], graph: dict[str, Any], snap: Snapshot | None) -> list[dict[str, Any]]:
     sigs: list[dict[str, Any]] = []
-    langs = profile.get("languages") if isinstance(profile.get("languages"), dict) else {}
+    raw_langs = profile.get("languages")
+    langs = raw_langs if isinstance(raw_langs, dict) else {}
     frameworks = set(profile.get("frameworks") or [])
     nodes = graph.get("nodes") or []
     dotnet = (
@@ -467,8 +469,8 @@ def _requirements(requirements: list[tuple[str, str]]) -> tuple[list[dict[str, A
 
 
 def recommend(
-    profile: dict,
-    graph: dict | None,
+    profile: dict[str, Any],
+    graph: dict[str, Any] | None,
     snap: Snapshot | None,
     requirements: list[tuple[str, str]],
     preferred: str | None,
@@ -567,7 +569,7 @@ def recommend(
     }
 
 
-def digest(reco: dict) -> str:
+def digest(reco: dict[str, Any]) -> str:
     """Compact text of the ranking for the AI prompt: signal ids the model must cite to change the pick."""
     lines = [
         f"Deterministic recommendation: {reco.get('recommended') or 'undecided (no single cloud)'} "

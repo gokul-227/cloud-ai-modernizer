@@ -462,7 +462,7 @@ def _cloudformation(path: str, text: str, doc: dict[str, Any]) -> list[IacResour
     names = {str(k) for k in resources}
     out: list[IacResource] = []
     implicit: dict[str, IacResource] = {}
-    globals_ = doc.get("Globals") if isinstance(doc.get("Globals"), dict) else {}
+    globals_ = doc["Globals"] if isinstance(doc.get("Globals"), dict) else {}
     global_fn_refs = sorted(set(_cfn_targets(globals_.get("Function"), names)))
     for name, body in resources.items():
         if not isinstance(body, dict) or not isinstance(body.get("Type"), str):
@@ -476,14 +476,14 @@ def _cloudformation(path: str, text: str, doc: dict[str, Any]) -> list[IacResour
         for d in [dep] if isinstance(dep, str) else dep if isinstance(dep, list) else []:
             if str(d) in names:
                 res.refs.append((f"cloudformation:{path}:{d}", "depends_on"))
-        props = body.get("Properties") if isinstance(body.get("Properties"), dict) else {}
+        props = body["Properties"] if isinstance(body.get("Properties"), dict) else {}
         plain = {k: v for k, v in props.items() if k != "Events"}
         for target in _cfn_targets({"p": plain, "e": body.get("Events")}, names):
             res.refs.append((f"cloudformation:{path}:{target}", "uses"))
         if body["Type"] == "AWS::Serverless::Function":
             for target in global_fn_refs:
                 res.refs.append((f"cloudformation:{path}:{target}", "uses"))
-        events = props.get("Events") if isinstance(props.get("Events"), dict) else {}
+        events = props["Events"] if isinstance(props.get("Events"), dict) else {}
         for ev in events.values():
             if not isinstance(ev, dict):
                 continue

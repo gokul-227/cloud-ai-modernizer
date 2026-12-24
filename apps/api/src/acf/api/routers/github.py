@@ -34,7 +34,7 @@ log = logging.getLogger(__name__)
 router = APIRouter(tags=["github"])
 
 
-def _require_configured(settings) -> None:
+def _require_configured(settings: SettingsDep) -> None:
     if not gh.configured(settings):
         raise ProblemError(
             409,
@@ -244,10 +244,10 @@ async def webhook(
 # ---- Platform owner: one-click registration from a manifest (development only)
 
 
-@router.get("/api/v1/integrations/github/manifest")
+@router.get("/api/v1/integrations/github/manifest", response_model=None)
 async def registration_manifest(
     identity: IdentityDep, settings: SettingsDep, name: str = Query(min_length=3, max_length=34)
-):
+) -> dict[str, object]:
     if identity.kind != "user" or settings.environment != "development":
         raise Forbidden("platform:github_registration")
     return {"post_to": "https://github.com/settings/apps/new", "manifest": gh.manifest(settings, name)}

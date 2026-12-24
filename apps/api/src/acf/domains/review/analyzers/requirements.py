@@ -4,6 +4,7 @@ extraction of non-functional requirements (NFRs) and engineering considerations 
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from acf.domains.review.analyzers.base import RawFinding
 
@@ -85,7 +86,7 @@ VAGUE = re.compile(
 def scan(name: str, text: str) -> list[RawFinding]:
     out: list[RawFinding] = []
     low = text.lower()
-    ev = [{"type": "document", "source": name}]
+    ev: list[dict[str, object]] = [{"type": "document", "source": name}]
     for key, (pat, label, sev) in SECTIONS.items():
         if not re.search(pat, low):
             out.append(
@@ -188,7 +189,7 @@ def _norm(s: str) -> str:
     return re.sub(r"(\d+)-?years?", r"\1y", s)
 
 
-def preserved(nfr: dict, refined: list[str]) -> bool:
+def preserved(nfr: dict[str, Any], refined: list[str]) -> bool:
     keys = [str(a) for a in nfr.get("anchors") or []]
     if not keys:
         return True  # nothing measurable to lose (e.g. "data residency in the EU" is checked by kind words)
@@ -196,7 +197,7 @@ def preserved(nfr: dict, refined: list[str]) -> bool:
     return all(k in blob for k in keys)
 
 
-def preserve_nfrs(refined: list[str], nfrs: list[dict]) -> tuple[list[str], int]:
+def preserve_nfrs(refined: list[str], nfrs: list[dict[str, Any]]) -> tuple[list[str], int]:
     """Re-insert NFRs the AI refinement dropped or altered (its numbers must survive). Returns
     (requirements, number re-inserted)."""
     out = list(refined)

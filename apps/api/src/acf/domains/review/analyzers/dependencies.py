@@ -473,10 +473,10 @@ def coverage_gaps(snap: Snapshot, decl: list[Declared] | None = None) -> list[di
         for pat, eco, reason in GAP_REASONS:
             if not re.search(pat, path.lower()):
                 continue
-            d = posixpath.dirname(path)
-            if (eco, d) not in covered:
+            directory = posixpath.dirname(path)
+            if (eco, directory) not in covered:
                 out.append({"path": path, "ecosystem": eco, "reason": reason})
-            elif not any(e == eco and dd == d and p != path for e, dd, p in locked):
+            elif not any(e == eco and dd == directory and p != path for e, dd, p in locked):
                 loose = [x for x in by_path[path] if not x.exact and (eco != MAVEN or ":" in x.name)]
                 if loose:
                     out.append(
@@ -493,7 +493,7 @@ def coverage_gaps(snap: Snapshot, decl: list[Declared] | None = None) -> list[di
     return out[:50]
 
 
-def _severity(vuln: dict) -> str:
+def _severity(vuln: dict[str, Any]) -> str:
     s = str((vuln.get("database_specific") or {}).get("severity", "")).lower()
     if s == "moderate":
         s = "medium"
@@ -529,7 +529,7 @@ async def scan(snap: Snapshot, client: httpx.AsyncClient | None = None) -> tuple
             for dep, res in zip(chunk, r.json().get("results", []), strict=False):
                 for v in res.get("vulns") or []:
                     hits.setdefault(v["id"], []).append(dep)
-        details: dict[str, dict] = {}
+        details: dict[str, dict[str, Any]] = {}
         for vid in list(hits)[:60]:
             d = await client.get(f"{OSV}/vulns/{vid}")
             if d.status_code == 200:
@@ -548,7 +548,7 @@ async def scan(snap: Snapshot, client: httpx.AsyncClient | None = None) -> tuple
     }
 
 
-def group(hits: dict[str, list[tuple[str, str, str, str]]], details: dict[str, dict]) -> list[RawFinding]:
+def group(hits: dict[str, list[tuple[str, str, str, str]]], details: dict[str, dict[str, Any]]) -> list[RawFinding]:
     """One finding per (ecosystem, package) listing every manifest/version and advisory; severity is the
     worst advisory's. A package pinned in several manifests (monorepos, lockfile + requirements) is one issue."""
     pkgs: dict[tuple[str, str], dict[str, object]] = {}
@@ -579,9 +579,9 @@ def group(hits: dict[str, list[tuple[str, str, str, str]]], details: dict[str, d
                 f"Upgrade {name} to a fixed version (see the advisories) in every listed manifest and re-run tests.",
                 "dep.osv",
                 [
-                    *[{"type": "code", "path": p, "snippet": f"{name}=={v}"} for p, v in locs[:10]],
+                    *[dict[str, object]({"type": "code", "path": p, "snippet": f"{name}=={v}"}) for p, v in locs[:10]],
                     *[
-                        {"type": "advisory", "id": v, "url": f"https://osv.dev/vulnerability/{v}"}
+                        dict[str, object]({"type": "advisory", "id": v, "url": f"https://osv.dev/vulnerability/{v}"})
                         for v, _ in ordered[:10]
                     ],
                 ],

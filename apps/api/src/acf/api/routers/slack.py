@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 router = APIRouter(tags=["slack"])
 
 
-def _require_configured(settings) -> None:
+def _require_configured(settings: SettingsDep) -> None:
     if not sl.configured(settings):
         raise ProblemError(
             409,

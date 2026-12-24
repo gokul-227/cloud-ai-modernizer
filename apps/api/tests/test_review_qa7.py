@@ -182,3 +182,23 @@ def test_demo_manifests_hidden_from_graph() -> None:
     assert not names & {"radar", "station", "weather", "demo-app"}
     assert g["demo"]["manifests"] == 4 and g["demo"]["label"] == "4 demo manifests hidden"
     assert all(n["tag"] == "demo" for n in g["demo"]["nodes"])
+
+
+def test_pending_retry_ignores_malformed_coverage():
+    from acf.domains.review.engine import _pending
+
+    for coverage in (None, {}, {"ai": True}, {"ai": ["partial"]}, {"ai": {"review_retry": True}}):
+        assert _pending(coverage, "review_retry") is None
+    retry = {"pending": True, "attempts": 2}
+    assert _pending({"ai": {"review_retry": retry}}, "review_retry") == retry
+
+
+def test_retry_profile_filters_invalid_entries():
+    from acf.domains.review.engine import _cloud_rows, _strings
+
+    assert _cloud_rows({"cloud_mapping": True}) == []
+    assert _cloud_rows({"cloud_mapping": {"rows": "invalid"}}) == []
+    row = {"service": "storage"}
+    assert _cloud_rows({"cloud_mapping": {"rows": [None, row]}}) == [row]
+    assert _strings(["requirements", False]) == ["requirements"]
+    assert _strings("requirements") == []

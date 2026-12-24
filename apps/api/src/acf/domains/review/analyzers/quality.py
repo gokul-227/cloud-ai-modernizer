@@ -102,7 +102,7 @@ def scan(snap: Snapshot) -> list[RawFinding]:
             )
         )
     if len(dups) >= 3:
-        ev = [
+        duplicate_evidence: list[dict[str, object]] = [
             {"type": "code", "path": p, "line": ln, "snippet": "duplicated 8-line block"}
             for locs in dups[:10]
             for p, ln in locs[:2]
@@ -115,7 +115,7 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                 f"{len(dups)} blocks of 8+ lines are repeated; fixes must be applied in several places.",
                 "Extract shared logic into a function or module.",
                 "qa.duplication",
-                ev[:25],
+                duplicate_evidence[:25],
                 "M",
             )
         )

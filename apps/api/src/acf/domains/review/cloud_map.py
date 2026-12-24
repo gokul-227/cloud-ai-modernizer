@@ -8,6 +8,7 @@ when no model is available. Rows are either *detected* (a signal in the sources)
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from acf.domains.review.analyzers.arch_iac import classify
 from acf.domains.review.analyzers.base import Snapshot
@@ -159,12 +160,12 @@ SQLSERVER_FILES = (
 )
 
 
-def is_sqlserver(node: dict) -> bool:
+def is_sqlserver(node: dict[str, Any]) -> bool:
     text = " ".join(str(node.get(k) or "") for k in ("tech", "image", "resource_type", "name"))
     return bool(SQLSERVER_RE.search(text))
 
 
-def sqlserver_evidence(snap: Snapshot | None, graph: dict | None = None) -> list[str]:
+def sqlserver_evidence(snap: Snapshot | None, graph: dict[str, Any] | None = None) -> list[str]:
     """Paths (or component names) showing SQL Server use; empty when none."""
     out = [str(n.get("name")) for n in (graph or {}).get("nodes") or [] if is_sqlserver(n)]
     if snap is not None:
@@ -219,7 +220,9 @@ def _queue_signal(snap: Snapshot | None) -> bool:
     return False
 
 
-def service_mapping(profile: dict, snap: Snapshot | None = None, graph: dict | None = None) -> list[dict[str, object]]:
+def service_mapping(
+    profile: dict[str, Any], snap: Snapshot | None = None, graph: dict[str, Any] | None = None
+) -> list[dict[str, object]]:
     """Return mapping rows: {key, capability, basis, detected_from, aws, azure, gcp}."""
     rows: list[dict[str, object]] = []
 
@@ -433,7 +436,7 @@ AI_PLATFORM = COMPONENT_SERVICES["ai_platform"]
 _IMAGE_LIKE = re.compile(r"[/:]|^\$\{")
 
 
-def current_service_name(node: dict) -> str | None:
+def current_service_name(node: dict[str, Any]) -> str | None:
     """Name of the managed service a component already uses on its IaC cloud (never an image path)."""
     tech = str(node.get("tech") or "")
     if is_sqlserver(node) and node.get("provider") == "azure":
@@ -447,14 +450,14 @@ def current_service_name(node: dict) -> str | None:
     return eq[str(node["provider"])] if eq and node.get("provider") in CLOUDS else None
 
 
-def existing_on(node: dict, cloud: str) -> bool:
+def existing_on(node: dict[str, Any], cloud: str) -> bool:
     """True when the component is an IaC-declared resource that already runs on ``cloud``."""
     if node.get("kind") == "ai" and node.get("ai_provider") == cloud:
         return True
     return node.get("provider") == cloud and str(node.get("equivalence") or "") in IAC_EQUIVALENTS
 
 
-def iac_service(node: dict, cloud: str) -> str | None:
+def iac_service(node: dict[str, Any], cloud: str) -> str | None:
     """Equivalent of an IaC-declared resource on ``cloud``; the current service name on its own cloud."""
     eq = IAC_EQUIVALENTS.get(str(node.get("equivalence") or ""))
     if not eq or node.get("provider") not in CLOUDS:
@@ -495,7 +498,7 @@ DEFAULT_STRATEGY = {
 CONTAINER_ORIGINS = ("compose", "kubernetes", "helm", "dockerfile")
 
 
-def platform(graph: dict, profile: dict) -> dict[str, str]:
+def platform(graph: dict[str, Any], profile: dict[str, Any]) -> dict[str, str]:
     """One compute platform for every long-running container of the app, chosen by signal."""
     nodes = graph.get("nodes") or []
     k8s_nodes = [n for n in nodes if n.get("origin") in ("kubernetes", "helm")]
@@ -514,7 +517,7 @@ def platform(graph: dict, profile: dict) -> dict[str, str]:
     return {"key": "containers", "reason": "No container or Kubernetes signal; serverless containers by default."}
 
 
-def component_service(node: dict, cloud: str, kubernetes: bool = False) -> str:
+def component_service(node: dict[str, Any], cloud: str, kubernetes: bool = False) -> str:
     kind, tech = str(node.get("kind")), str(node.get("tech"))
     iac = iac_service(node, cloud)
     if iac:
@@ -593,7 +596,7 @@ def _mid(node_id: str) -> str:
     return "n_" + re.sub(r"[^A-Za-z0-9_]", "_", node_id)
 
 
-def mermaid(graph: dict, cloud: str | None = None, kubernetes: bool = False) -> str:
+def mermaid(graph: dict[str, Any], cloud: str | None = None, kubernetes: bool = False) -> str:
     """Mermaid flowchart for the current graph (cloud=None) or its target on one cloud. Generated in
     code, never by AI. Declared edges are solid, inferred edges dotted."""
     lines = ["flowchart LR"]
@@ -612,7 +615,7 @@ def mermaid(graph: dict, cloud: str | None = None, kubernetes: bool = False) -> 
     return "\n".join(lines)
 
 
-def _with_rendering(graph: dict, snap: Snapshot | None) -> dict:
+def _with_rendering(graph: dict[str, Any], snap: Snapshot | None) -> dict[str, Any]:
     """Copy of the graph with ``rendering`` (ssr/static) on Next.js / Nuxt frontends."""
     nodes = []
     rendering: dict[str, object] | None = None
@@ -628,7 +631,7 @@ def _with_rendering(graph: dict, snap: Snapshot | None) -> dict:
 
 
 def target_architectures(
-    graph: dict, profile: dict, snap: Snapshot | None = None, basis: str = "code"
+    graph: dict[str, Any], profile: dict[str, Any], snap: Snapshot | None = None, basis: str = "code"
 ) -> dict[str, object]:
     """Per cloud: one row per component with its managed service, plus Mermaid diagrams.
 
@@ -688,12 +691,13 @@ def target_architectures(
     return out
 
 
-def target_clouds(targets: object) -> dict[str, dict]:
+def target_clouds(targets: object) -> dict[str, dict[str, Any]]:
     """Per-cloud blocks of ``profile.target_architectures``: new shape (``clouds``) or old reviews
     (cloud keys mixed with metadata at the top level)."""
     if not isinstance(targets, dict):
         return {}
-    src = targets.get("clouds") if isinstance(targets.get("clouds"), dict) else targets
+    raw_src = targets.get("clouds")
+    src = raw_src if isinstance(raw_src, dict) else targets
     return {c: src[c] for c in CLOUDS if isinstance(src.get(c), dict)}
 
 
@@ -770,7 +774,7 @@ REQ_EDGES = (
 )
 
 
-def requirements_graph(requirements: list[tuple[str, str]]) -> dict:
+def requirements_graph(requirements: list[tuple[str, str]]) -> dict[str, Any]:
     """Proposed component graph inferred from requirement text (rules, no AI). Always has a web app or
     API and a database when there is any requirement text."""
     nodes: list[dict[str, object]] = []
@@ -812,7 +816,7 @@ def requirements_targets(requirements: list[tuple[str, str]]) -> dict[str, objec
     return target_architectures(graph, {}, None, basis="requirements")
 
 
-def _profile_note(n: dict) -> str:
+def _profile_note(n: dict[str, Any]) -> str:
     if n.get("default_profile"):
         return " | default profile: embedded database for local runs and tests; retain, do not retire"
     if n.get("profile"):
@@ -821,7 +825,7 @@ def _profile_note(n: dict) -> str:
     return ""
 
 
-def graph_digest(graph: dict, limit: int = 2500) -> str:
+def graph_digest(graph: dict[str, Any], limit: int = 2500) -> str:
     """Compact text form of the graph for the AI narrative call (no code, no env values)."""
     lines = [f"{n['id']} | {n['kind']} | {n.get('tech')}{_profile_note(n)}" for n in graph.get("nodes") or []]
     lines += [f"{e['source']} -> {e['target']} ({e['kind']})" for e in graph.get("edges") or []]

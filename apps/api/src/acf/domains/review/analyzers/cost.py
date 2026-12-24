@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import posixpath
 import re
-from typing import Any
+from typing import Any, Protocol
 
 from acf.domains.review.analyzers.base import RawFinding, Snapshot, line_of, snippet
 
@@ -340,7 +340,11 @@ RULES: dict[str, tuple[str, str, str, str, str, dict[str, str]]] = {
 SEVERITY = {"high": "medium", "medium": "low", "low": "low"}
 
 
-def _k8s(snap: Snapshot, hit) -> None:
+class _CostHit(Protocol):
+    def __call__(self, rule: str, path: str, text: str, idx: int, ev: dict[str, object] | None = None) -> None: ...
+
+
+def _k8s(snap: Snapshot, hit: _CostHit) -> None:
     docs: list[tuple[str, str, int, str]] = []
     hpa_targets: set[str] = set()
     for f in snap.files.values():
@@ -372,7 +376,7 @@ def _k8s(snap: Snapshot, hit) -> None:
                 hit("cost.k8s-large-requests", path, text, max(0, text.find(m.group(0), offset)))
 
 
-def _terraform(snap: Snapshot, hit, drivers: list[dict[str, object]]) -> None:
+def _terraform(snap: Snapshot, hit: _CostHit, drivers: list[dict[str, object]]) -> None:
     tf = [f for f in snap.files.values() if f.text and f.path.endswith((".tf", ".tfvars"))]
     alltext = "\n".join(f.text or "" for f in tf)
     has_lifecycle = bool(re.search(r"aws_s3_bucket_lifecycle_configuration|lifecycle_rule\s*\{", alltext))
@@ -463,7 +467,7 @@ def _terraform(snap: Snapshot, hit, drivers: list[dict[str, object]]) -> None:
             drivers.append({"driver": label, "count": counts[rtype], "source": "terraform", "level": "fixed"})
 
 
-def _serverless(snap: Snapshot, hit) -> None:
+def _serverless(snap: Snapshot, hit: _CostHit) -> None:
     for f in snap.files.values():
         if not f.text or posixpath.basename(f.path) not in (
             "serverless.yml",
@@ -478,7 +482,7 @@ def _serverless(snap: Snapshot, hit) -> None:
                 hit("cost.lambda-extremes", f.path, f.text, m.start())
 
 
-def _containers(snap: Snapshot, hit) -> None:
+def _containers(snap: Snapshot, hit: _CostHit) -> None:
     for f in snap.files.values():
         t = f.text or ""
         base = posixpath.basename(f.path).lower()
@@ -498,7 +502,7 @@ def _containers(snap: Snapshot, hit) -> None:
                             hit("cost.always-on-scheduled", f.path, t, max(0, t.find(m.group(0))))
 
 
-def _graph(graph: dict[str, Any], snap: Snapshot, hit, drivers: list[dict[str, object]]) -> None:
+def _graph(graph: dict[str, Any], snap: Snapshot, hit: _CostHit, drivers: list[dict[str, object]]) -> None:
     nodes: list[dict[str, Any]] = graph.get("nodes") or []
 
     def paths(ns: list[dict[str, Any]]) -> list[dict[str, object]]:
@@ -751,7 +755,7 @@ def _target_clouds(targets: object) -> dict[str, dict[str, Any]]:
     """Per-cloud blocks of target_architectures, new (``clouds``) or old (top-level keys) shape."""
     if not isinstance(targets, dict):
         return {}
-    src = targets.get("clouds") if isinstance(targets.get("clouds"), dict) else targets
+    src = targets["clouds"] if isinstance(targets.get("clouds"), dict) else targets
     return {c: src[c] for c in ("aws", "azure", "gcp") if isinstance(src.get(c), dict)}
 
 

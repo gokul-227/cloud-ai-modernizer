@@ -19,9 +19,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import urlencode
 
-import boto3
-from botocore.config import Config
-from botocore.exceptions import BotoCoreError, ClientError
+import boto3  # type: ignore[import-untyped]
+from botocore.config import Config  # type: ignore[import-untyped]
+from botocore.exceptions import BotoCoreError, ClientError  # type: ignore[import-untyped]
 
 from acf.config import Settings
 from acf.domains.review.analyzers.base import RawFinding
@@ -561,6 +561,7 @@ def scan(
     session = boto3.Session(**creds)
     m = ROLE_ARN_RE.match(role_arn)
     sc = _Scan(session, m.group(1) if m else "unknown")
+    discovery: dict[str, object]
     if allowlist and regions:
         regions, discovery = sorted(set(regions)), {"source": "allowlist"}
     else:

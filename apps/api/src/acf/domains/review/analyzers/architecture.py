@@ -27,6 +27,7 @@ import yaml
 
 from acf.domains.review.analyzers import arch_iac, yamlsafe
 from acf.domains.review.analyzers.base import RawFinding, Snapshot, env_file_has_secrets
+from acf.domains.review.analyzers.manifest import container_specs, mapping
 
 MAX_NODES = 40  # shown in the report; extraction keeps more and prunes by connectivity in ``_Graph.out``
 MAX_EDGES = 80
@@ -434,8 +435,8 @@ def _env_pairs(value: Any) -> list[tuple[str, str | None]]:
                 k, _, v = item.partition("=")
                 out.append((k.strip(), v.strip() if v else None))
             elif isinstance(item, dict) and item.get("name"):
-                v = item.get("value")
-                out.append((str(item["name"]), str(v) if isinstance(v, str | int) else None))
+                raw_value = item.get("value")
+                out.append((str(item["name"]), str(raw_value) if isinstance(raw_value, str | int) else None))
     return out
 
 
@@ -523,7 +524,7 @@ def _compose(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]], en
             n = g.nodes[nid]
             n["ports"] = sorted({*n["ports"], *_ports(svc.get("ports") or svc.get("expose"))})
             n["healthcheck"] = bool(svc.get("healthcheck")) or n.get("healthcheck") or False
-            deploy = svc.get("deploy") if isinstance(svc.get("deploy"), dict) else {}
+            deploy = mapping(svc.get("deploy"))
             if isinstance(deploy.get("replicas"), int):
                 n["replicas"] = deploy["replicas"]
             if _named_volumes(svc.get("volumes")):
@@ -567,15 +568,15 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
             if not isinstance(doc, dict) or not isinstance(doc.get("kind"), str):
                 continue
             kind = doc["kind"]
-            meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+            meta = mapping(doc.get("metadata"))
             name = str(meta.get("name") or "workload")
-            spec = doc.get("spec") if isinstance(doc.get("spec"), dict) else {}
+            spec = mapping(doc.get("spec"))
             if kind == "HorizontalPodAutoscaler":
-                ref = spec.get("scaleTargetRef") if isinstance(spec.get("scaleTargetRef"), dict) else {}
+                ref = mapping(spec.get("scaleTargetRef"))
                 hpa.add(_slug(str(ref.get("name") or "")))
                 continue
             if kind == "Service":
-                sel = spec.get("selector") if isinstance(spec.get("selector"), dict) else {}
+                sel = mapping(spec.get("selector"))
                 k8s_services.append((name, sel))
                 continue
             if kind in ("Secret", "ConfigMap"):
@@ -598,14 +599,10 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
             found = True
             pod = spec
             if kind == "CronJob":
-                pod = (
-                    ((spec.get("jobTemplate") or {}).get("spec") or {})
-                    if isinstance(spec.get("jobTemplate"), dict)
-                    else {}
-                )
-            template = pod.get("template") if isinstance(pod.get("template"), dict) else {}
-            pspec = template.get("spec") if isinstance(template.get("spec"), dict) else {}
-            containers = [c for c in pspec.get("containers") or [] if isinstance(c, dict)]
+                pod = mapping(mapping(spec.get("jobTemplate")).get("spec"))
+            template = mapping(pod.get("template"))
+            pspec = mapping(template.get("spec"))
+            containers = container_specs(pspec.get("containers"))
             image = str(containers[0].get("image") or "") if containers else ""
             cls = _classify_image(image) if image else None
             if kind == "Job" and not cls:  # one-off Job (migration, seed): a job, not a long-running component
@@ -635,7 +632,7 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
             n = g.nodes[nid]
             if image and not cls and n.get("image") is None:
                 n["image"] = image[:120]
-            meta_t = template.get("metadata") if isinstance(template.get("metadata"), dict) else {}
+            meta_t = mapping(template.get("metadata"))
             if isinstance(meta_t.get("labels"), dict):
                 pod_labels.append((nid, meta_t["labels"]))
             if kind in ("Deployment", "StatefulSet"):
@@ -663,8 +660,8 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
                 break
     # A workload mounting / reading a Secret or ConfigMap that names another component (service binding,
     # DB host) depends on that component.
-    for src, ref, path in config_refs:
-        for host in {_slug(ref), *config_hosts.get(_slug(ref), set())}:
+    for src, config_name, path in config_refs:
+        for host in {_slug(config_name), *config_hosts.get(_slug(config_name), set())}:
             dst = g.k8s_services.get(host) or (host if host in g.nodes else None)
             if dst and dst != src and src in g.nodes and g.nodes[dst]["kind"] in DATA_KINDS:
                 g.edge(src, dst, "uses", "declared", path)
@@ -686,11 +683,12 @@ def _serverless(g: _Graph, snap: Snapshot) -> None:
         if base in ("serverless.yml", "serverless.yaml"):
             docs = _load_yaml_docs(f.text or "")
             doc = docs[0] if docs and isinstance(docs[0], dict) else {}
-            functions = doc.get("functions") if isinstance(doc.get("functions"), dict) else {}
+            functions = mapping(doc.get("functions"))
             for fname, fn in functions.items():
                 if not isinstance(fn, dict):
                     continue
-                events = fn.get("events") if isinstance(fn.get("events"), list) else []
+                raw_events = fn.get("events")
+                events = raw_events if isinstance(raw_events, list) else []
                 nid = g.node(
                     str(fname), "function", "Serverless function", f.path, origin="serverless", root=_dirname(f.path)
                 )
@@ -721,7 +719,7 @@ def _serverless(g: _Graph, snap: Snapshot) -> None:
             _cfn_resources(
                 g, doc.get("resources", {}).get("Resources") if isinstance(doc.get("resources"), dict) else None, f.path
             )
-            provider = doc.get("provider") if isinstance(doc.get("provider"), dict) else {}
+            provider = mapping(doc.get("provider"))
             for env in _env_names(provider.get("environment")):
                 for fn_id in [
                     n["id"] for n in g.nodes.values() if n["kind"] == "function" and n["evidence"][0]["path"] == f.path
@@ -956,13 +954,13 @@ def _toml_names(text: str) -> list[str]:
     except (tomllib.TOMLDecodeError, ValueError):
         return []
     out: list[str] = []
-    project = doc.get("project") if isinstance(doc.get("project"), dict) else {}
+    project = mapping(doc.get("project"))
     specs = list(project.get("dependencies") or [])
     for extra in (project.get("optional-dependencies") or {}).values():
         specs += list(extra or [])
     out += [re.split(r"[\s<>=!~;\[(]", str(x), maxsplit=1)[0] for x in specs]
-    tool = doc.get("tool") if isinstance(doc.get("tool"), dict) else {}
-    poetry = tool.get("poetry") if isinstance(tool.get("poetry"), dict) else {}
+    tool = mapping(doc.get("tool"))
+    poetry = mapping(tool.get("poetry"))
     for key in ("dependencies", "dev-dependencies"):
         out += list(poetry[key].keys()) if isinstance(poetry.get(key), dict) else []
     for key in ("dependencies", "dev-dependencies", "build-dependencies"):  # Cargo.toml
@@ -1329,10 +1327,10 @@ def _spring_profiles(g: _Graph, snap: Snapshot, env_vals: list[EnvVal]) -> None:
                 continue
             path = str((n.get("evidence") or [{}])[0].get("path") or "")
             g.edge(s, n["id"], "alternative", "inferred", path)
-            e = g.edges.get((s, n["id"]))
-            if e is not None:
-                e["profile"] = n["profile"]
-                e["alternative"] = not (chosen and n["tech"] in chosen)
+            alternative_edge = g.edges.get((s, n["id"]))
+            if alternative_edge is not None:
+                alternative_edge["profile"] = n["profile"]
+                alternative_edge["alternative"] = not (chosen and n["tech"] in chosen)
     for n in data:
         n["profile_active"] = any(t == n["id"] and not e.get("alternative") for (_, t), e in g.edges.items())
 
@@ -1376,13 +1374,13 @@ def _finalize_data(g: _Graph) -> None:
     for e in g.edges.values():
         if e.get("protocol"):
             continue
-        t = g.nodes[e["target"]]
-        if t["kind"] in DATA_KINDS:
-            hay = f"{t['tech']} {t['kind']}".lower()
+        target_node = g.nodes[e["target"]]
+        if target_node["kind"] in DATA_KINDS:
+            hay = f"{target_node['tech']} {target_node['kind']}".lower()
             proto = next((p for pat, p in EDGE_PROTOCOL if re.search(pat, hay)), None)
-            if proto and t["kind"] != "storage":
+            if proto and target_node["kind"] != "storage":
                 e["protocol"] = proto
-        elif e["kind"] in ("calls", "routes") and t["kind"] in ("service", "frontend", "external", "ai"):
+        elif e["kind"] in ("calls", "routes") and target_node["kind"] in ("service", "frontend", "external", "ai"):
             e["protocol"] = "http"
 
 
@@ -1445,12 +1443,12 @@ def _hide_demo(g: _Graph) -> dict[str, Any] | None:
     gone = set(g.nodes)
     for k in [k for k in g.edges if k[0] not in gone or k[1] not in gone]:
         del g.edges[k]
-    n = len(paths)
+    manifest_count = len(paths)
     return {
         "hidden": len(hidden),
-        "manifests": n,
+        "manifests": manifest_count,
         "nodes": hidden[:30],
-        "label": f"{n} demo manifest{'s' if n != 1 else ''} hidden",
+        "label": f"{manifest_count} demo manifest{'s' if manifest_count != 1 else ''} hidden",
     }
 
 
