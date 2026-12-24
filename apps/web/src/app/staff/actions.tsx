@@ -18,7 +18,7 @@ function Action({ label, path, value, refresh, target }: {
   const [email, setEmail] = useState("");
   const assignment = path.startsWith("operators/");
   return <>
-    <Button variant="secondary" disabled={busy} onClick={() => dialog.current?.showModal()}>{label}</Button>
+    <Button className="whitespace-nowrap" variant={value === "suspend" ? "danger" : "secondary"} disabled={busy} onClick={() => dialog.current?.showModal()}>{label}</Button>
     <dialog ref={dialog} aria-labelledby={title} onClose={() => {
       setEmail("");
       setError(undefined);
@@ -62,7 +62,7 @@ function Action({ label, path, value, refresh, target }: {
           {error != null && <ErrorNotice error={error} />}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => dialog.current?.close()}>Cancel</Button>
-            <Button loading={busy}>Confirm</Button>
+            <Button variant={value === "suspend" ? "danger" : "primary"} loading={busy}>Confirm</Button>
           </div>
         </form>}
     </dialog>

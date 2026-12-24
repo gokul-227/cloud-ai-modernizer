@@ -32,8 +32,8 @@ export default function FaqPage() {
         {FAQ_GROUPS.map((group, index) => {
           const Icon = faqIcons[index % faqIcons.length];
           return (
-          <section key={group.title} className="panel px-5 py-2 sm:px-6">
-            <h2 className="flex items-center gap-3 py-3 text-xl font-bold"><span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-link`}><Icon size={20} aria-hidden /></span>{group.title}</h2>
+          <section key={group.title} id={group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")} className="panel px-5 py-2 sm:px-6">
+            <h2 className="flex items-center gap-3 py-3 text-xl font-bold"><span className={`grid size-10 shrink-0 place-items-center rounded-full bg-tint text-link`}><Icon size={20} aria-hidden /></span>{group.title}</h2>
             <div className="divide-y divide-divider">
               {group.items.map((item) => (
                 <details key={item.question} className="py-3">

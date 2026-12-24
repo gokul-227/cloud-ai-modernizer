@@ -49,7 +49,8 @@ function format(key: string, value: unknown): string {
   if (key === "integrations" || (key === "organizations" && typeof value !== "number")) {
     if (!value) return "None";
     if (Array.isArray(value)) return value.length ? value.join(", ") : "None";
-    return Object.entries(value).map(([provider, count]) => `${provider} (${count})`).join(", ");
+    const names: Record<string, string> = { github: "GitHub", gitlab: "GitLab", slack: "Slack", jira: "Jira", linear: "Linear", aws: "AWS", azure: "Azure", gcp: "Google Cloud" };
+    return Object.entries(value).map(([provider, count]) => `${names[provider] ?? sentence(provider)} (${count})`).join(", ");
   }
   if (key === "error_code") return sentence(String(value).toLowerCase());
   if (key === "role") return sentence(String(value));
@@ -59,6 +60,7 @@ function format(key: string, value: unknown): string {
     return seconds < 60 ? `${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)} s` : `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
   }
   if (key.endsWith("_at") || key === "last_activity") return fmtDate(String(value));
+  if (typeof value === "number") return value.toLocaleString("en-US");
   return String(value);
 }
 
@@ -91,7 +93,16 @@ function matches(row: Row, choice: string, view: string) {
 
 function cell(row: Row, key: string) {
   if (key === "action") return <span title={String(row.action)}>{describe(row)}</span>;
+  if ((key === "actor" || key === "target") && typeof row[key] === "string") {
+    const full = String(row[key]);
+    const short = full.replace(/\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "$1…");
+    return <span title={full} className={key === "actor" ? "font-mono text-sm" : undefined}>{short}</span>;
+  }
+  if (key.endsWith("_at") && key !== "disabled_at" && row[key]) return <span className="xl:whitespace-nowrap">{fmtDate(String(row[key]))}</span>;
+  if (key === "duration_seconds" && row[key] == null && ["queued", "running"].includes(String(row.status))) return <span className="text-fg-muted">In progress</span>;
+  if (key === "error_code" && !row[key]) return <span className="text-fg-muted">None</span>;
   const value = format(key,row[key]);
+  if (value === "Not recorded") return <span className="text-fg-muted">Not recorded</span>;
   if (["status","suspended","disabled_at","enabled"].includes(key)) {
     const tone = ["failed","Suspended","Disabled"].includes(value) ? "red" :
       ["Active","completed","On"].includes(value) ? "green" : "slate";
@@ -132,12 +143,14 @@ function Detail({actor,view,id}: {actor: Actor; view: string; id: string}) {
           {Object.keys(data).filter(key => !["name","email"].includes(key)).map(key =>
             <div key={key} className="grid grid-cols-[36%_1fr] gap-2 py-2">
               <dt className="text-slate-500 first-letter:uppercase">{labels[key] ?? key.replaceAll("_"," ")}</dt>
-              <dd>{cell(data,key)}</dd>
+              <dd className={key === "id" ? "break-all font-mono text-sm" : undefined}>{cell(data,key)}</dd>
             </div>)}
         </dl>
-        <Actions view={view} row={data} actor={actor} refresh={() => cache.invalidateQueries({queryKey:["staff",actor.id]})}/>
       </>}
-    <a className="action mt-3 bg-pressed" href={"#"+view}>Back to list</a>
+    <div className="flex flex-wrap items-start gap-2">
+      {data && !error && <Actions view={view} row={data} actor={actor} refresh={() => cache.invalidateQueries({queryKey:["staff",actor.id]})}/>}
+      <a className="action bg-pressed" href={"#"+view}>Back to list</a>
+    </div>
   </dialog>;
 }
 

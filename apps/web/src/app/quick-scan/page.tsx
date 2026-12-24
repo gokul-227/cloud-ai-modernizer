@@ -16,19 +16,12 @@ export default function QuickScan() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       }]}
     >
-      <header className="panel flex items-center justify-between gap-3 p-5 sm:p-8">
+      <header className="panel p-5 sm:p-8">
         <div>
           <p className="text-sm font-bold text-link">Free · No sign-in · No AI key</p>
           <h1 className="mt-1 text-3xl font-bold">Legacy code quick scan</h1>
           <p className="mt-3 max-w-xl">Find migration risks in a snippet or a few files. Your code stays in this tab. Nothing is uploaded, saved or executed.</p>
         </div>
-        <svg aria-hidden viewBox="0 0 180 140" className="hidden w-44 shrink-0 sm:block">
-          <rect x="6" y="12" width="136" height="106" rx="18" fill="#5345ce" />
-          <path d="M25 35h46M25 55h95M25 75h52M25 95h26" stroke="#bae6fd" strokeWidth="8" strokeLinecap="round" />
-          <circle cx="116" cy="79" r="36" fill="#ecfeff" stroke="#0a65ed" strokeWidth="10"/>
-          <path d="M145 108l22 21" stroke="#0a65ed" strokeWidth="15" strokeLinecap="round"/>
-          <path d="M100 78l12 12 21-24" fill="none" stroke="#047857" strokeWidth="8" strokeLinecap="round" />
-        </svg>
       </header>
       <Scanner />
       <section className="panel space-y-3 p-5">

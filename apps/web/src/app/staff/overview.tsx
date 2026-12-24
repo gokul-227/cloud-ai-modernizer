@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Building2, ClipboardList, Folder, Users, TriangleAlert } from "lucide-react";
-import { Card, ErrorNotice, Loading, fmtDate } from "@/components/ui";
+import { Card, ErrorNotice, Loading, fmtDate, sentence } from "@/components/ui";
 import { api } from "@/lib/api";
 import { describe } from "./describe";
 import type { Row } from "./actions";
@@ -40,13 +40,14 @@ function Feed({ view, title, empty, actor }: { view: string; title: string; empt
       !data ? <Loading/> : !data.length ? <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800"><p className="font-medium">{empty}</p><p className="mt-1 text-xs text-slate-500">New platform records will appear here as they are created.</p></div> :
       <ul className="divide-y divide-divider">
         {data.map(row => <li key={row.id} className="flex items-start gap-2 py-2">
-          <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-tint text-link`}>{view === "jobs" ? <TriangleAlert size={18}/> :
+          <span className={`grid size-9 shrink-0 place-items-center rounded-full ${view === "jobs" ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-pressed text-fg-muted"}`}>{view === "jobs" ? <TriangleAlert size={18}/> :
             view === "audit" ? <ClipboardList size={18}/> : <Building2 size={18}/>}</span>
           <div>
             {view === "organizations" ? <a className="font-semibold text-link" href={"#organizations/"+row.id}>{row.name}</a> :
               <strong>{row.name ?? describe(row)}</strong>}
             <p className="text-xs text-slate-500">{fmtDate(String(row.created_at ?? row.occurred_at))}</p>
-            {view !== "organizations" && <p className="break-all text-xs text-slate-500">{String(row.target ?? row.id)}</p>}
+            {view === "jobs" && <p className="text-xs text-slate-500">{sentence(String(row.status ?? ""))}{row.error_code ? ` · ${String(row.error_code)}` : ""} · <span className="font-mono">{String(row.id).slice(0, 8)}</span></p>}
+            {view === "audit" && <>{row.reason ? <p className="text-xs text-fg">{String(row.reason)}</p> : null}<p className="break-all font-mono text-xs text-slate-500">{String(row.target ?? "")}</p></>}
           </div>
         </li>)}
       </ul>}

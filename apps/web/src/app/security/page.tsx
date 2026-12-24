@@ -73,7 +73,7 @@ export default function SecurityPage() {
         </div>
       </header>
 
-      <section aria-labelledby="controls" className="space-y-3">
+      <section id="implemented-controls" aria-labelledby="controls" className="space-y-3">
         <h2 id="controls" className="text-xl font-bold">Implemented controls</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {controls.map((control, index) => {
@@ -87,7 +87,7 @@ export default function SecurityPage() {
         </div>
       </section>
 
-      <section className="panel space-y-3 p-6">
+      <section id="data-flows" className="panel space-y-3 p-6">
         <h2 className="text-xl font-bold">Third-party data flows and transparency</h2>
         <ul className="list-disc space-y-1.5 pl-5 text-fg-muted">
           <li>
@@ -110,7 +110,7 @@ export default function SecurityPage() {
         </ul>
       </section>
 
-      <section className="panel p-6">
+      <section id="contact" className="panel p-6">
         <h2 className="text-xl font-bold">Contact</h2>
         <p className="mt-2 text-fg-muted">
           For security reports, data deletion requests or architecture questions, email{" "}
