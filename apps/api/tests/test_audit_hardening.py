@@ -128,3 +128,38 @@ def test_yaml_ordinary_anchors_still_parse():
     )
     assert {r.name for r in arch_iac.parse(_snap({"template.yaml": text}))} >= {"Q", "Q2"}
     assert list(yamlsafe.load_all("a: 1\n---\nb: &x [1]\nc: *x\n")) == [{"a": 1}, {"b": [1], "c": [1]}]
+
+
+async def test_repository_answers_on_shared_ai_keys_are_capped_per_day(client, make_user, monkeypatch):
+    import io
+    import zipfile
+
+    from acf.api.routers import repository
+    from acf.domains.review import explore
+
+    calls = []
+
+    async def complete(settings, system, user, max_tokens):
+        calls.append(1)
+        return {"claims": [{"id": 0, "text": "It serves the API."}]}, "platform:test"
+
+    monkeypatch.setattr(explore.gateway, "providers", lambda settings: [True])
+    monkeypatch.setattr(explore.gateway, "complete_json", complete)
+    monkeypatch.setattr(repository, "PLATFORM_EXPLORE_PER_DAY", 2)
+    u = await make_user("explore")
+    pid = await setup_project(u)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("app.py", "def main():\n    return 1\n")
+    up = await client.post(
+        f"/api/v1/projects/{pid}/sources/archive", files={"file": ("a.zip", buf.getvalue())}, headers=u.h()
+    )
+    assert up.status_code == 201, up.text
+    statuses = []
+    for _ in range(3):
+        r = await client.post(f"/api/v1/projects/{pid}/repository/ask", json={"question": "main"}, headers=u.h())
+        assert r.status_code == 200, r.text
+        statuses.append(r.json()["status"])
+    assert statuses[:2] == ["AI summary", "AI summary"]
+    assert statuses[2] == repository.PLATFORM_LIMIT_STATUS
+    assert len(calls) == 2

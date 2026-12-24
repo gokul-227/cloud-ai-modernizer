@@ -6,10 +6,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from acf.api.deps import OrgDep, SettingsDep
+from acf.domains.audit.models import AuditEvent
 from acf.domains.audit.service import record
 from acf.domains.review import engine, explore
 from acf.domains.review.analyzers.base import Snapshot, load_zip
@@ -138,8 +139,35 @@ async def search(
     return dict(total=len(rows), items=rows[offset : offset + limit])
 
 
+# Answers on the platform's shared AI keys (organizations without their own key) per organization per day.
+# Reviews have their own trial allowance; without this cap one account could spend the shared quota for everyone.
+PLATFORM_EXPLORE_PER_DAY = 50
+PLATFORM_LIMIT_STATUS = "Today's free AI answers are used up. Add your own AI key in Settings, or try again tomorrow."
+
+
+async def _platform_explore_used(ctx: OrgDep) -> int:
+    await ctx.session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"explore:{ctx.org_id}"}
+    )
+    used = await ctx.session.scalar(
+        select(func.count())
+        .select_from(AuditEvent)
+        .where(
+            AuditEvent.organization_id == ctx.org_id,
+            AuditEvent.action.in_(("repository.ask", "repository.wiki")),
+            AuditEvent.occurred_at > func.now() - text("interval '1 day'"),
+            AuditEvent.details["platform"].as_boolean(),
+        )
+    )
+    return int(used or 0)
+
+
 async def respond(ctx: OrgDep, settings: SettingsDep, src: ProductSource, rows: list[Row], question: str = "") -> Row:
     settings = await scoped_settings(ctx.session, ctx.org_id, settings)
+    if settings.platform_ai_fallback and await _platform_explore_used(ctx) >= PLATFORM_EXPLORE_PER_DAY:
+        settings.platform_ai_fallback = False
+        if not settings._org_providers:
+            return dict(items=rows, answers=[], status=PLATFORM_LIMIT_STATUS)
     result = await explore.explain(settings, rows, question)
     if result.pop("attempted", False):
         await record(
@@ -149,7 +177,12 @@ async def respond(ctx: OrgDep, settings: SettingsDep, src: ProductSource, rows: 
             action="repository.ask" if question else "repository.wiki",
             resource_type="product_source",
             resource_id=src.id,
-            details={"provider": result.get("provider"), "claims": len(result["answers"])},
+            details={
+                "provider": result.get("provider"),
+                "claims": len(result["answers"]),
+                # Counted whenever the shared keys could have been called, even if the answer failed.
+                "platform": settings.platform_ai_fallback,
+            },
             ip_address=ctx.ip,
         )
     return result
