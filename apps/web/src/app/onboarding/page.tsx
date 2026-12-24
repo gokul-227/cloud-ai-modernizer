@@ -5,6 +5,7 @@ import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Setup } from "@/components/public/Setup";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
@@ -60,6 +61,9 @@ export default function Onboarding() {
           {createdOrg ? "Finish workspace setup" : busy ? "Creating organization…" : "Create organization"}
         </Button>
       </form>
+      <p className="border-t border-divider pt-4 text-sm text-fg-muted">
+        Not setting up a team? You can <Link href="/app/settings/account/" className="inline font-semibold text-link underline">download your data or delete your account</Link> at any time.
+      </p>
     </Setup>
   );
 }

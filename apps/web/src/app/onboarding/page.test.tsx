@@ -56,3 +56,9 @@ it("reuses the created organization when workspace setup needs a retry", async (
   expect(session.org()).toBe("existing");
   session.setOrg(null);
 });
+
+it("links the account page so people without a team can export or delete their data", () => {
+  vi.spyOn(session, "token").mockReturnValue(crypto.randomUUID());
+  render(<QueryClientProvider client={new QueryClient()}><Onboarding /></QueryClientProvider>);
+  expect(screen.getByRole("link", { name: "download your data or delete your account" }).getAttribute("href")).toMatch(/^\/app\/settings\/account\/?$/);
+});

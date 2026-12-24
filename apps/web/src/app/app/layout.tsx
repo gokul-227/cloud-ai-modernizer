@@ -17,12 +17,16 @@ import { Avatar } from "@/components/Avatar";
 import { Mark, BRAND } from "@/components/Brand";
 import { Menu, MenuDivider, MenuItem } from "@/components/Menu";
 import { Button, ErrorNotice, Input, Loading } from "@/components/ui";
+import { AccountSuspended, isUserSuspended } from "@/components/AccountSuspended";
 import { api, session, type Page, type Project } from "@/lib/api";
 import { useAccess } from "@/lib/access";
 import { pageTotal, useDebounced } from "@/lib/lists";
 import { useAuthMode, useCurrentMembership, useRequireSession } from "@/lib/hooks";
 
 const SUPPORT = "contact@ai-software-modernizer.com";
+const ACCOUNT_PAGE = "/app/settings/account/";
+/** The personal account page works without a chosen organization and while one is suspended, so everyone can export or delete their data. */
+const isAccountPage = (path: string | null) => !!path && path.replace(/\/?$/, "/") === ACCOUNT_PAGE;
 const RECENT_KEY = "acf.recent-search";
 const icons: Record<string, LucideIcon> = {
   "/app/dashboard/": House, "/app/get-started/": Sparkles, "/app/projects/": Folder, "/app/reviews/": FileSearch,
@@ -71,11 +75,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     window.addEventListener("storage", checkSelection);
     return () => window.removeEventListener("storage", checkSelection);
   }, [router]);
+  const accountPage = isAccountPage(pathname);
   useEffect(() => {
-    if (!signedIn || changedOrg || error || !me || isFetching) return;
+    if (!signedIn || changedOrg || error || !me || isFetching || accountPage) return;
     if (me.memberships.length === 0) router.replace("/onboarding/");
     else if (!membership) router.replace("/select/");
-  }, [signedIn, changedOrg, error, me, membership, isFetching, router]);
+  }, [signedIn, changedOrg, error, me, membership, isFetching, accountPage, router]);
 
   if (changedOrg) return (
     <main className="panel mx-auto mt-8 max-w-lg space-y-3 p-5">
@@ -83,9 +88,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <Button onClick={() => location.reload()}>Reload workspace</Button>
     </main>
   );
+
+  if (signedIn && isUserSuspended(error)) {
+    const leave = async () => { await session.logout(); session.setOrg(null); qc.clear(); router.replace("/login/"); };
+    return <main id="app-main" className="mx-auto mt-8 max-w-2xl p-4"><AccountSuspended onSignOut={() => void leave()} /></main>;
+  }
   if (signedIn && error && (!membership || !me)) {
     return <main className="mx-auto mt-8 max-w-lg p-4"><ErrorNotice error={error} onRetry={() => refetch()} /></main>;
   }
+  if (signedIn && !isLoading && me && !membership && accountPage) return <BareAccountFrame hasOrganizations={me.memberships.length > 0}>{children}</BareAccountFrame>;
   if (!signedIn || isLoading || !me || !membership) return <Loading label="Loading your workspace" />;
 
   const toggleTheme = () => {
@@ -163,10 +174,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const searchTrigger = (open: () => void) => {
     const start = () => { setQuery(""); setRecent(readRecent()); setSearching(true); open(); };
     return <>
-      <button type="button" className="round-control md:hidden" aria-label="Search pages and projects" onClick={start}><Search size={20} /></button>
-      <button type="button" aria-hidden tabIndex={-1} onClick={start}
-        className="hidden h-10 w-60 min-w-0 shrink items-center gap-2 rounded-full bg-field px-3 text-left text-fg-muted hover:brightness-95 md:flex dark:hover:brightness-125">
-        <Search size={16} aria-hidden /><span className="truncate">Search {BRAND}</span>
+      {/* One focusable control: a round icon button on phones, the search pill from 768px. */}
+      <button type="button" aria-label="Search pages and projects" onClick={start}
+        className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-pressed text-fg hover:brightness-95 sm:size-10 md:w-60 md:min-w-0 md:shrink md:justify-start md:bg-field md:px-3 md:text-left md:text-fg-muted dark:hover:brightness-125">
+        <Search size={18} aria-hidden className="shrink-0" /><span className="truncate max-md:sr-only" aria-hidden>Search {BRAND}</span>
       </button>
     </>;
   };
@@ -234,7 +245,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           )}>{createItems}</Menu>
           <Menu label="Account" trigger={({ open, toggle, id }) => (
             <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}
-              className="relative rounded-full" aria-label={`Account, ${me.display_name}, ${membership.role_name}`} title={`${me.display_name} · ${membership.role_name}`}>
+              className="relative rounded-full" aria-label={`Account, ${name}, ${membership.role_name}`} title={`${name} · ${membership.role_name}`}>
               <Avatar name={name} id={me.id ?? me.email} size="lg" />
               <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-4 place-items-center rounded-full bg-pressed ring-2 ring-surface"><ChevronDown size={12} /></span>
             </button>
@@ -274,18 +285,33 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <main id="app-main" key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] min-w-0 flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
           {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-[#fef4d6] px-3 py-2 text-center text-xs text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]">Demo environment. Data is shared and may be reset.</div>}
           {error && <ErrorNotice error={error} onRetry={() => refetch()} />}
-          {access.suspended ? (
+          {access.suspended && !accountPage ? (
             <section role="alert" className="panel flex max-w-2xl gap-4 p-5">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fef4d6] text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]"><PauseCircle size={20} aria-hidden /></span>
               <div className="space-y-2">
                 <h1 className="text-xl font-bold">{membership.organization.name} is suspended</h1>
                 <p>Projects, reviews and settings are closed until support restores this organization.{me.memberships.length > 1 && " You can still switch to another organization."}</p>
                 <div className="flex flex-wrap gap-2 pt-1"><a className="action bg-brand-600 text-white hover:bg-brand-700" href={`mailto:${SUPPORT}`}>Contact support</a><Button variant="secondary" onClick={() => qc.invalidateQueries()}>Check again</Button></div>
+                <p className="text-sm text-fg-muted">Your own account is not affected. You can still <Link href={ACCOUNT_PAGE} className="inline font-semibold text-link underline">download your data or delete your account</Link>.</p>
               </div>
             </section>
           ) : children}
         </main>
       </div>
+    </>
+  );
+}
+
+/** A plain frame for the account page when there is no organization to show the workspace shell for. */
+function BareAccountFrame({ hasOrganizations, children }: { hasOrganizations: boolean; children: ReactNode }) {
+  const back = hasOrganizations ? { href: "/select/", label: "Choose an organization" } : { href: "/onboarding/", label: "Set up an organization" };
+  return (
+    <>
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-3 bg-surface px-2 shadow-card sm:h-14 sm:px-4">
+        <Link href={back.href} aria-label={`${BRAND}: ${back.label.toLowerCase()}`} className="shrink-0 rounded-full"><Mark size={36} /></Link>
+        <Link href={back.href} className="action ml-auto text-link hover:bg-hover">{back.label}</Link>
+      </header>
+      <main id="app-main" className="mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[1280px] min-w-0 flex-col px-3 pt-4 pb-6 sm:px-6">{children}</main>
     </>
   );
 }

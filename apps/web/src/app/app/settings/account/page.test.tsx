@@ -39,7 +39,9 @@ it("shows the person's account, organizations and what deletion does", async () 
   expect(await screen.findByRole("heading", { name: "Your account" })).toBeTruthy();
   expect(screen.getAllByText("person@example.com").length).toBeGreaterThan(0);
   expect(screen.getAllByText("Northwind").length).toBeGreaterThan(0);
-  expect(screen.getByText(/audit history/)).toBeTruthy();
+  const audit = screen.getByText(/audit history/).textContent!;
+  expect(audit).toContain("may still contain your email address (from invitations) and the IP addresses you used");
+  expect(audit).not.toMatch(/only by an anonymous ID/);
   expect(screen.getByText(/anonymous placeholder/)).toBeTruthy();
 });
 
@@ -98,4 +100,22 @@ it("explains a rejected confirmation", async () => {
   fireEvent.change(within(dialog).getByLabelText("Type DELETE to confirm"), { target: { value: "DELETE" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete my account" }));
   expect((await within(dialog).findByRole("alert")).textContent).toBe("Type DELETE in capital letters to confirm.");
+});
+
+it("says self-service is unavailable while the person's account is suspended", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json({ code: "suspended", title: "User account suspended", detail: "User account suspended. Contact support for help." }, { status: 403 }));
+  render(<Providers><Account /></Providers>);
+  expect(await screen.findByRole("heading", { name: "Your account is suspended" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "contact@ai-software-modernizer.com" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Delete my account" })).toBeNull();
+});
+
+it("styles the danger zone with the v4 danger token", async () => {
+  mockApi(() => new Response(null, { status: 204 }));
+  render(<Providers><Account /></Providers>);
+  const heading = await screen.findByRole("heading", { name: "Delete my account" });
+  expect(heading.className).toContain("text-danger-fg");
+  expect(heading.closest("section")!.className).toContain("border-danger");
+  expect(heading.closest("section")!.className).not.toMatch(/red-\d/);
 });

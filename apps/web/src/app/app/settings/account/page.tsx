@@ -11,6 +11,7 @@ import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, PageHeader, Su
 import { session } from "@/lib/api";
 import { DELETE_PHRASE, deleteErrorMessage, deleteMyAccount, downloadMyData } from "@/lib/account";
 import { useMe } from "@/lib/hooks";
+import { AccountSuspended, isUserSuspended } from "@/components/AccountSuspended";
 
 /** Personal account settings: the person's own data, not the organization's. */
 export default function AccountPage() {
@@ -39,6 +40,7 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
   const remove = useMutation({ mutationFn: () => deleteMyAccount(confirm), onSuccess: onDeleted });
 
   if (me.isLoading) return <Loading />;
+  if (isUserSuspended(me.error)) return <AccountSuspended />;
   if (!me.data) return <ErrorNotice error={me.error} onRetry={() => me.refetch()} />;
   const user = me.data;
   const name = user.display_name || user.email;
@@ -73,14 +75,14 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
             <div className={download.error ? "mt-3" : undefined}><ErrorNotice error={download.error} onRetry={() => download.mutate()} /></div>
           </Card>
 
-          <section aria-labelledby="danger-zone" className="panel border border-red-300 dark:border-red-900">
-            <header className="px-4 pt-3"><h2 id="danger-zone" className="text-[17px] font-bold text-red-700 dark:text-red-300">Delete my account</h2></header>
+          <section aria-labelledby="danger-zone" className="panel border border-danger">
+            <header className="px-4 pt-3"><h2 id="danger-zone" className="text-[17px] font-bold text-danger-fg">Delete my account</h2></header>
             <div className="p-4 pt-2 text-sm">
               <p>Deleting your account cannot be undone. When you delete it:</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-fg-muted">
                 <li>You leave every organization at once: {user.memberships.length ? user.memberships.map((m) => m.organization.name).join(", ") : "you are not in any organization"}.</li>
                 <li>Your name and email are replaced with an anonymous placeholder, and you can no longer sign in to this account.</li>
-                <li>Each organization keeps its audit history, which refers to you only by an anonymous ID.</li>
+                <li>Organizations keep their audit history. It refers to you by an anonymous ID, but may still contain your email address (from invitations) and the IP addresses you used. These records are kept for security.</li>
                 <li>If you are the only owner of an organization, make someone else an owner or delete that organization first.</li>
               </ul>
               <div className="mt-4">
@@ -93,7 +95,7 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
                       <Field label="Confirmation">
                         <Input autoFocus autoComplete="off" aria-label={`Type ${DELETE_PHRASE} to confirm`} placeholder={DELETE_PHRASE} value={confirm} onChange={(e) => setConfirm(e.target.value)} />
                       </Field>
-                      {remove.error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{deleteErrorMessage(remove.error)}</p> : null}
+                      {remove.error ? <p role="alert" className="rounded-md bg-danger-tint px-3 py-2 text-sm text-danger-fg">{deleteErrorMessage(remove.error)}</p> : null}
                       <div className="flex justify-end gap-2">
                         <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
                         <Button type="submit" variant="danger" disabled={confirm !== DELETE_PHRASE} loading={remove.isPending}>Delete my account</Button>
@@ -110,7 +112,11 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
             {user.memberships.length ? (
               <Facts items={user.memberships.map((m) => [m.organization.name, m.role_name] as [string, string])} />
             ) : <p className="text-fg-muted">You are not a member of any organization yet.</p>}
-            <p className="mt-3 text-sm"><Link className="font-semibold text-link hover:underline" href="/app/settings/">Organization settings</Link></p>
+            <p className="mt-3 text-sm">
+              {user.memberships.length
+                ? <Link className="font-semibold text-link hover:underline" href="/app/settings/">Organization settings</Link>
+                : <Link className="font-semibold text-link hover:underline" href="/onboarding/">Set up an organization</Link>}
+            </p>
           </Card>
           <Card title="Your rights">
             <p className="text-sm text-fg-muted">
