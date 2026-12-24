@@ -16,9 +16,9 @@ def _ev(path: str, text: str, idx: int) -> dict[str, object]:
     return {"type": "code", "path": path, "line": ln, "snippet": snippet(text, ln)}
 
 
-WORKLOAD = re.compile(r"(?m)^\s*kind:\s*(Deployment|StatefulSet|DaemonSet|Pod|Job|CronJob|ReplicaSet)\b")
+WORKLOAD = re.compile(r"(?m)^[ \t]*kind:\s*(Deployment|StatefulSet|DaemonSet|Pod|Job|CronJob|ReplicaSet)\b")
 # required_version / required_providers (usually in versions.tf) pin Terraform and provider versions.
-TF_CONSTRAINT = re.compile(r"(?m)^\s*required_version\s*=|required_providers\s*\{[^}]*version\s*=", re.S)
+TF_CONSTRAINT = re.compile(r"(?m)^[ \t]*required_version\s*=|required_providers\s*\{[^}]*version\s*=", re.S)
 
 
 def _is_kustomize(base: str, text: str) -> bool:
@@ -55,7 +55,7 @@ def _k8s_runtime_users(files: list) -> tuple[set[str], int]:
                 continue
             names = {
                 m.group(1).split("/")[-1].split("@")[0].split(":")[0].lower()
-                for m in re.finditer(r"(?m)^\s*-?\s*image:\s*[\"']?([^\s\"']+)", doc)
+                for m in re.finditer(r"(?m)^[ \t]*-?\s*image:\s*[\"']?([^\s\"']+)", doc)
             }
             images |= names
             safe = re.search(r"runAsNonRoot:\s*true", doc) or any(
@@ -136,12 +136,12 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                         ver = tuple(int(x) for x in mm.groups() if x is not None)[: len(last)]
                         if ver <= last:
                             hit(f"iac.eol-{rt}", f.path, t, at)
-            if re.search(r"(?mi)^\s*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)\w*[= ]\S+", t):
+            if re.search(r"(?mi)^[ \t]*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)\w*[= ]\S+", t):
                 hit(
                     "iac.docker-secret",
                     f.path,
                     t,
-                    re.search(r"(?mi)^\s*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)", t).start(),
+                    re.search(r"(?mi)^[ \t]*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_KEY)", t).start(),
                 )  # type: ignore[union-attr]
         elif f.path.endswith(".tf"):
             for m in re.finditer(r"cidr_blocks\s*=\s*\[\s*\"0\.0\.0\.0/0\"", t):
@@ -173,7 +173,7 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                 at = start + doc.index("containers:")
                 if "resources:" not in doc:
                     hit("iac.k8s-no-limits", f.path, t, at)
-                run_to_completion = re.search(r"(?m)^\s*kind:\s*(Job|CronJob)\b", doc)
+                run_to_completion = re.search(r"(?m)^[ \t]*kind:\s*(Job|CronJob)\b", doc)
                 if not run_to_completion and not re.search(r"(readiness|liveness|startup)Probe", doc):
                     hit("iac.k8s-no-probes", f.path, t, at)
 

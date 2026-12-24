@@ -240,9 +240,9 @@ GRADLE_CONF = (
 
 
 def _gradle(text: str, path: str) -> list[Declared]:
-    props = dict(re.findall(r"""(?m)^\s*(?:ext\.|val\s+|def\s+)?(\w+)\s*=\s*["']([^"'$]+)["']""", text))
+    props = dict(re.findall(r"""(?m)^[ \t]*(?:ext\.|val\s+|def\s+)?(\w+)\s*=\s*["']([^"'$]+)["']""", text))
     out = []
-    for m in re.finditer(rf"""(?m)^\s*(?:{GRADLE_CONF})\s*\(?\s*["']([\w.-]+):([\w.-]+)(?::([^"'@]+))?["']""", text):
+    for m in re.finditer(rf"""(?m)^[ \t]*(?:{GRADLE_CONF})\s*\(?\s*["']([\w.-]+):([\w.-]+)(?::([^"'@]+))?["']""", text):
         out.append(_versioned(MAVEN, f"{m.group(1)}:{m.group(2)}", _resolve(m.group(3) or "", props), path))
     for m in re.finditer(r"""id\s*\(?\s*["']([\w.-]+)["']\s*\)?\s*version\s*\(?\s*["']([^"']+)["']""", text):
         out.append(Declared(MAVEN, m.group(1), m.group(2), path, False))  # a Gradle plugin, not a library
@@ -258,7 +258,7 @@ def _gradle_lock(text: str, path: str) -> list[Declared]:
 
 def _gemfile(text: str, path: str) -> list[Declared]:
     out = []
-    for m in re.finditer(r"""(?m)^\s*gem\s+["']([\w.-]+)["']\s*(?:,\s*["']([^"']+)["'])?""", text):
+    for m in re.finditer(r"""(?m)^[ \t]*gem\s+["']([\w.-]+)["']\s*(?:,\s*["']([^"']+)["'])?""", text):
         spec = m.group(2) or ""
         out.append(Declared(GEMS, m.group(1), spec_version(spec), path, _exact(spec.lstrip("= "))))
     return out
@@ -333,16 +333,20 @@ def _packages_config(text: str, path: str) -> list[Declared]:
     ]
 
 
+# host.tld[/path]: dot-separated segments that cannot overlap, so a long dotted line is matched in linear time.
+GO_MODULE = r"[\w\-]+(?:\.[\w\-]+)+(?:/[\w.\-/]*)?"
+
+
 def _go_mod(text: str, path: str) -> list[Declared]:
     return [
         Declared(GO, m.group(1), m.group(2), path, True)
-        for m in re.finditer(r"(?m)^\s*(?:require\s+)?([\w.\-]+\.[\w.\-/]+)\s+v([0-9][^\s]*)", text)
+        for m in re.finditer(rf"(?m)^[ \t]*(?:require[ \t]+)?({GO_MODULE})\s+v([0-9][^\s]*)", text)
     ]
 
 
 def _go_sum(text: str, path: str) -> list[Declared]:
     latest: dict[str, str] = {}
-    for m in re.finditer(r"(?m)^([\w.\-]+\.[\w.\-/]+)\s+v([0-9][^\s/]*)\s+h1:", text):
+    for m in re.finditer(rf"(?m)^({GO_MODULE})\s+v([0-9][^\s/]*)\s+h1:", text):
         latest[m.group(1)] = m.group(2)  # go.sum lists versions in ascending order
     return [Declared(GO, n, v, path, True) for n, v in latest.items()]
 

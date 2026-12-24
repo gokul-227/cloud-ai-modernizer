@@ -797,7 +797,7 @@ GENERIC_TECH = ("Application container", "Container image", "Procfile process", 
 
 def _base_language(dockerfile: str) -> str | None:
     stages: set[str] = set()
-    for m in re.finditer(r"(?mi)^\s*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", dockerfile):
+    for m in re.finditer(r"(?mi)^[ \t]*FROM\s+(?:--\S+\s+)*(\S+)(?:\s+AS\s+(\S+))?", dockerfile):
         image = m.group(1).lower()
         if image not in stages:
             for pat, lang in BASE_IMAGE_LANG:
@@ -842,7 +842,7 @@ def _dockerfiles(g: _Graph, snap: Snapshot) -> None:
             continue
         root = _dirname(f.path)
         text = f.text or ""
-        ports = [int(p) for p in re.findall(r"(?mi)^\s*EXPOSE\s+(\d+)", text)]
+        ports = [int(p) for p in re.findall(r"(?mi)^[ \t]*EXPOSE\s+(\d+)", text)]
         targets = [n for n in g.apps() if n.get("root") == root]
         if not targets:
             targets = [g.nodes[o] for o in _owner(g, f.path) if g.nodes[o].get("root") not in (None, ".")]
@@ -856,7 +856,7 @@ def _dockerfiles(g: _Graph, snap: Snapshot) -> None:
             target["ports"] = sorted({*target["ports"], *ports})
             if lang and not target.get("language"):
                 target["language"] = lang
-            if re.search(r"(?mi)^\s*HEALTHCHECK\s+(?!NONE)", text):
+            if re.search(r"(?mi)^[ \t]*HEALTHCHECK\s+(?!NONE)", text):
                 target["healthcheck"] = True
             elif target.get("healthcheck") is None:
                 target["healthcheck"] = False
@@ -896,9 +896,9 @@ def _tech_of(manifest: str) -> str:
         (r"[\"']react[\"']", "React"),
         (r"[\"']vue[\"']", "Vue"),
         (r"@angular/core", "Angular"),
-        (r"(?m)^\s*\"?fastapi", "FastAPI"),
-        (r"(?m)^\s*\"?django", "Django"),
-        (r"(?m)^\s*\"?flask", "Flask"),
+        (r"(?m)^[ \t]*\"?fastapi", "FastAPI"),
+        (r"(?m)^[ \t]*\"?django", "Django"),
+        (r"(?m)^[ \t]*\"?flask", "Flask"),
         (r"spring-boot", "Spring Boot"),
         (r"gin-gonic", "Gin"),
         (r"Microsoft\.AspNetCore|Grpc\.AspNetCore|Sdk=\"Microsoft\.NET\.Sdk\.Web\"", "ASP.NET Core"),
@@ -993,7 +993,7 @@ def dependency_names(path: str, text: str) -> list[str]:
     elif base in ("pyproject.toml", "cargo.toml"):
         names = _toml_names(text)
     elif base == "go.mod":
-        for m in re.finditer(r"(?m)^(?:require\s+)?\s*([a-z0-9.-]+\.[a-z]{2,}/[\w./-]+)\s+v\d", text):
+        for m in re.finditer(r"(?m)^(?:require[ \t]+)?[ \t]*([a-z0-9.-]+\.[a-z]{2,}/[\w./-]+)\s+v\d", text):
             names.append(m.group(1))
     elif base == "pom.xml":
         for dep in re.findall(r"<dependency>(.*?)</dependency>", text, re.S):
@@ -1003,13 +1003,13 @@ def dependency_names(path: str, text: str) -> list[str]:
                 names.append(f"{gid.group(1) if gid else ''}:{aid.group(1)}".lstrip(":"))
     elif base.startswith("build.gradle"):
         for m in re.finditer(
-            r"(?m)^\s*(?:implementation|api|compileOnly|runtimeOnly|testImplementation|compile|annotationProcessor)"
+            r"(?m)^[ \t]*(?:implementation|api|compileOnly|runtimeOnly|testImplementation|compile|annotationProcessor)"
             r"\s*\(?\s*[\"']([\w.-]+):([\w.-]+)",
             text,
         ):
             names.append(f"{m.group(1)}:{m.group(2)}")
     elif base == "gemfile":
-        names = re.findall(r"""(?m)^\s*gem\s+["']([\w.-]+)["']""", text)
+        names = re.findall(r"""(?m)^[ \t]*gem\s+["']([\w.-]+)["']""", text)
     elif base.endswith(".csproj"):
         names = re.findall(r"""<PackageReference\s+Include=["']([\w.-]+)["']""", text)
     return [n.lower() for n in names if n][:500]
@@ -1088,7 +1088,7 @@ def _env_files(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]]) 
         if not ENV_EXAMPLES.search(f.path):
             continue
         owners = _owner(g, f.path) or ([primary] if primary else [])
-        for m in re.finditer(r"(?m)^\s*(?:export\s+)?([A-Z][A-Z0-9_]{2,})\s*=", f.text or ""):
+        for m in re.finditer(r"(?m)^[ \t]*(?:export\s+)?([A-Z][A-Z0-9_]{2,})\s*=", f.text or ""):
             for o in owners:
                 env_refs.append((o, m.group(1), f.path))
     for src, env, path in env_refs:
@@ -1217,7 +1217,7 @@ def _command_tokens(text: str) -> set[str]:
 def _dockerfile_cmd(snap: Snapshot, root: str) -> str:
     path = "Dockerfile" if root in (".", "") else f"{root}/Dockerfile"
     text = snap.get(path) or ""
-    return " ".join(m.group(1) for m in re.finditer(r"(?mi)^\s*(?:CMD|ENTRYPOINT)\s+(.+)$", text))
+    return " ".join(m.group(1) for m in re.finditer(r"(?mi)^[ \t]*(?:CMD|ENTRYPOINT)\s+(.+)$", text))
 
 
 def _merge_procfile(g: _Graph, snap: Snapshot, procs: dict[str, str]) -> None:
@@ -1276,7 +1276,7 @@ def _spring_profiles(g: _Graph, snap: Snapshot, env_vals: list[EnvVal]) -> None:
         urls = [
             m.group(1).lower()
             for f in defaults
-            if (m := re.search(r"(?m)^\s*(?:spring\.datasource\.url|url)\s*[=:]\s*(.+)$", f.text or ""))
+            if (m := re.search(r"(?m)^[ \t]*(?:spring\.datasource\.url|url)\s*[=:]\s*(.+)$", f.text or ""))
         ]
         if defaults and (not urls or any("h2" in u for u in urls)):
             h2["profile"] = "default"
@@ -1286,7 +1286,7 @@ def _spring_profiles(g: _Graph, snap: Snapshot, env_vals: list[EnvVal]) -> None:
         m = SPRING_PROFILE.search(f.path)
         if not m or "/test/" in f"/{f.path}":
             continue
-        url = re.search(r"(?m)^\s*(?:spring\.datasource\.url|url)\s*[=:]\s*(.+)$", f.text or "")
+        url = re.search(r"(?m)^[ \t]*(?:spring\.datasource\.url|url)\s*[=:]\s*(.+)$", f.text or "")
         hay = f"{m.group(2)} {url.group(1) if url else ''}".lower()
         tech = next((t for pat, t in PROFILE_TECH if re.search(pat, hay)), None)
         if tech:

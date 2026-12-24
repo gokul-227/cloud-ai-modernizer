@@ -16,14 +16,14 @@ from acf.domains.review.analyzers.base import RawFinding, Snapshot, line_of, sni
 NONPROD_PATH = re.compile(
     r"(^|[/_.\-])(dev|develop|development|staging|stage|stg|test|testing|qa|sandbox|nonprod)([/_.\-]|$)", re.I
 )
-TF_RES = re.compile(r'(?m)^\s*resource\s+"(\w+)"\s+"([\w-]+)"\s*\{')
+TF_RES = re.compile(r'(?m)^[ \t]*resource\s+"(\w+)"\s+"([\w-]+)"\s*\{')
 YAML_DOC_SPLIT = re.compile(r"(?m)^---[^\n]*$")
 K8S_KIND = re.compile(r"(?m)^kind:\s*(\w+)")
 SCHEDULER = re.compile(
     r"aws_autoscaling_schedule|instance[_-]?scheduler|aws_scheduler_schedule|stop[_-]?start|downscaler", re.I
 )
 BUILD_STEP = re.compile(
-    r"(?mi)^\s*RUN\s+.*\b(npm (ci|install)|yarn( install)?\b|pnpm install|pip install|poetry install|go build|mvn |gradle |cargo build|dotnet (build|publish)|apt-get install)"
+    r"(?mi)^[ \t]*RUN\s+.*\b(npm (ci|install)|yarn( install)?\b|pnpm install|pip install|poetry install|go build|mvn |gradle |cargo build|dotnet (build|publish)|apt-get install)"
 )
 SLIM_BASE = re.compile(r"(?i)(alpine|slim|distroless|scratch|chiseled|-minimal|ubi-micro|busybox)")
 CRON_CMD = re.compile(r"(?i)\b(cron|crond|crontab|schedule:run|celery\s+beat|while\s+true.*sleep|sleep\s+\d{3,})")
@@ -352,7 +352,7 @@ def _k8s(snap: Snapshot, hit) -> None:
             if m:
                 kind = m.group(1)
                 if kind in ("HorizontalPodAutoscaler", "ScaledObject"):
-                    for t in re.finditer(r"(?m)^\s+name:\s*[\"']?([\w.-]+)", part):
+                    for t in re.finditer(r"(?m)^[ \t]+name:\s*[\"']?([\w.-]+)", part):
                         hpa_targets.add(t.group(1))
                 elif kind in ("Deployment", "StatefulSet"):
                     docs.append((f.path, f.text, offset, part))
@@ -360,7 +360,7 @@ def _k8s(snap: Snapshot, hit) -> None:
     for path, text, offset, doc in docs:
         name = re.search(r"(?m)^metadata:\s*\n(?:\s+.*\n)*?\s+name:\s*[\"']?([\w.-]+)", doc)
         nm = name.group(1) if name else ""
-        rep = re.search(r"(?m)^\s+replicas:\s*(\d+)", doc)
+        rep = re.search(r"(?m)^[ \t]+replicas:\s*(\d+)", doc)
         if rep and int(rep.group(1)) >= 3 and nm not in hpa_targets:
             hit("cost.k8s-fixed-replicas", path, text, max(0, text.find(rep.group(0), offset)))
         for m in re.finditer(r"(?m)^(\s+)requests:\s*\n((?:\1\s+.*\n?)+)", doc):
@@ -383,7 +383,7 @@ def _terraform(snap: Snapshot, hit, drivers: list[dict[str, object]]) -> None:
     for f in tf:
         t = f.text or ""
         nonprod = bool(NONPROD_PATH.search(f.path))
-        for m in re.finditer(r'(?m)^\s*(region|location)\s*=\s*"([a-z]{2,}-?[a-z]+-?\d?[a-z]*\d?)"', t):
+        for m in re.finditer(r'(?m)^[ \t]*(region|location)\s*=\s*"([a-z]{2,}-?[a-z]+-?\d?[a-z]*\d?)"', t):
             regions.add(m.group(2))
         for m in TF_RES.finditer(t):
             rtype = m.group(1)
@@ -472,7 +472,7 @@ def _serverless(snap: Snapshot, hit) -> None:
             "template.yml",
         ):
             continue
-        for m in re.finditer(r"(?m)^\s*(memorySize|MemorySize|timeout|Timeout):\s*(\d+)", f.text):
+        for m in re.finditer(r"(?m)^[ \t]*(memorySize|MemorySize|timeout|Timeout):\s*(\d+)", f.text):
             key, val = m.group(1).lower(), int(m.group(2))
             if (key == "memorysize" and val >= 3008) or (key == "timeout" and val >= 600):
                 hit("cost.lambda-extremes", f.path, f.text, m.start())
@@ -483,17 +483,17 @@ def _containers(snap: Snapshot, hit) -> None:
         t = f.text or ""
         base = posixpath.basename(f.path).lower()
         if base == "dockerfile" or base.startswith("dockerfile.") or base.endswith(".dockerfile"):
-            froms = re.findall(r"(?mi)^\s*FROM\s+(\S+)", t)
+            froms = re.findall(r"(?mi)^[ \t]*FROM\s+(\S+)", t)
             if len(froms) == 1 and not SLIM_BASE.search(froms[0]) and BUILD_STEP.search(t):
-                hit("cost.docker-single-stage", f.path, t, re.search(r"(?mi)^\s*FROM", t).start())  # type: ignore[union-attr]
+                hit("cost.docker-single-stage", f.path, t, re.search(r"(?mi)^[ \t]*FROM", t).start())  # type: ignore[union-attr]
         elif base in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"):
-            for m in re.finditer(r"(?m)^\s+(command|entrypoint):\s*(.+)$", t):
+            for m in re.finditer(r"(?m)^[ \t]+(command|entrypoint):\s*(.+)$", t):
                 if CRON_CMD.search(m.group(2)):
                     hit("cost.always-on-scheduled", f.path, t, m.start())
         elif f.path.endswith((".yml", ".yaml")):
             for part in YAML_DOC_SPLIT.split(t):
                 if re.search(r"(?m)^kind:\s*Deployment\b", part):
-                    for m in re.finditer(r"(?m)^\s+(command|args):\s*(.+)$", part):
+                    for m in re.finditer(r"(?m)^[ \t]+(command|args):\s*(.+)$", part):
                         if CRON_CMD.search(m.group(2)):
                             hit("cost.always-on-scheduled", f.path, t, max(0, t.find(m.group(0))))
 

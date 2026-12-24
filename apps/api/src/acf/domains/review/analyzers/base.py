@@ -458,7 +458,7 @@ def suppressed_at(text: str, line: int) -> bool:
 
 
 # --- licence headers ---------------------------------------------------------------------------------
-_COMMENT_LINE = re.compile(r"^\s*(//|#|/\*|\*|<!--|-->|--|;;)|^\s*$")
+_COMMENT_LINE = re.compile(r"^[ \t]*(//|#|/\*|\*|<!--|-->|--|;;)|^[ \t]*$")
 
 
 def leading_header_end(lines: list[str]) -> int:
@@ -482,7 +482,7 @@ _ENV_SECRET_NAME = re.compile(
     r"(?i)secret|passw(?:or)?d|pwd|token|api[_-]?key|apikey|private[_-]?key|access[_-]?key|credential"
     r"|conn(?:ection)?[_-]?str|signing[_-]?key"
 )
-_ENV_LINE = re.compile(r"""^\s*(?:export\s+)?(?P<key>[A-Za-z_][\w.-]*)\s*=\s*(?P<val>.*?)\s*$""")
+_ENV_LINE = re.compile(r"""^[ \t]*(?:export\s+)?(?P<key>[A-Za-z_][\w.-]*)\s*=\s*(?P<val>.*?)\s*$""")
 _URL_PASSWORD = re.compile(r"://[^/\s:@]+:(?P<pw>[^@\s/]+)@")
 
 

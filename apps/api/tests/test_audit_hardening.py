@@ -226,3 +226,31 @@ def test_report_pages_run_in_an_opaque_origin():
     assert report.csp(True).endswith("; sandbox allow-scripts")
     assert report.csp(False).endswith("; sandbox")
     assert "allow-same-origin" not in report.csp(True)
+
+
+def test_analyzers_stay_linear_on_pathological_files():
+    import time
+
+    from acf.domains.review.analyzers import architecture, infra, inventory, quality, security, security_flow
+
+    blank = "\n" * 60_000
+    cases = {
+        "docker-compose.yml": blank,
+        "template.yaml": blank,
+        "pom.xml": blank,
+        "package.json": blank,
+        "Dockerfile": blank,
+        "main.tf": blank,
+        "app.py": blank,
+        "go.mod": "a." * 40_000,
+    }
+    started = time.monotonic()
+    for name, body in cases.items():
+        snap = _snap({name: body})
+        for analyze in (inventory.profile, architecture.extract, security.scan, security_flow.scan, infra.scan):
+            analyze(snap)
+    assert time.monotonic() - started < 15
+    # Python too complex for the parser is skipped, not a failed review.
+    deep = _snap({"app.py": "- " * 20_000})
+    architecture.extract(deep)
+    quality.scan(deep)

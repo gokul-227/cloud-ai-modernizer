@@ -955,7 +955,7 @@ _TARGET = re.compile(
     re.I,
 )
 _TODO = re.compile(
-    r"^\s*(implement|establish|define|add|configure|deploy|upgrade|replace|document|ensure|set ?up|introduce|"
+    r"^[ \t]*(implement|establish|define|add|configure|deploy|upgrade|replace|document|ensure|set ?up|introduce|"
     r"adopt|migrate|enable|integrate|automate|refactor|harden|remove|fix|patch|containeri[sz]e)\b",
     re.I,
 )

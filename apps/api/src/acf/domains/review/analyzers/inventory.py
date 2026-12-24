@@ -188,16 +188,16 @@ def terraform_profile(snap: Snapshot) -> dict[str, object]:
     text = "\n".join(f.text or "" for f in tf)
     root = [f for f in tf if "/" not in f.path]
     root_text = "\n".join(f.text or "" for f in root)
-    has_backend = bool(re.search(r"(?m)^\s*backend\s+\"\w+\"|^\s*cloud\s*\{", text))
-    has_vars = bool(re.search(r"(?m)^\s*variable\s+\"", root_text or text))
-    has_outputs = bool(re.search(r"(?m)^\s*output\s+\"", root_text or text))
+    has_backend = bool(re.search(r"(?m)^[ \t]*backend\s+\"\w+\"|^[ \t]*cloud\s*\{", text))
+    has_vars = bool(re.search(r"(?m)^[ \t]*variable\s+\"", root_text or text))
+    has_outputs = bool(re.search(r"(?m)^[ \t]*output\s+\"", root_text or text))
     examples = any(re.match(r"(examples?|test|tests)/", f.path) for f in tf)
-    configures_provider = bool(re.search(r"(?m)^\s*provider\s+\"", root_text))
+    configures_provider = bool(re.search(r"(?m)^[ \t]*provider\s+\"", root_text))
     return {
         "present": True,
         "is_module": not has_backend and has_vars and has_outputs and (examples or not configures_provider),
         "version_constraints": bool(
-            re.search(r"(?m)^\s*required_version\s*=", text)
+            re.search(r"(?m)^[ \t]*required_version\s*=", text)
             or re.search(r"required_providers\s*\{[^}]*version\s*=", text, re.S)
         ),
         "lockfile": any(posixpath.basename(p) == ".terraform.lock.hcl" for p in snap.files),
@@ -354,7 +354,7 @@ def profile(snap: Snapshot) -> dict[str, object]:
         "has_compose": any(COMPOSE_FILE.search(p) for p in paths),
         "iac_tools": iac,
         "has_kubernetes": any(
-            re.search(r"^\s*kind:\s*(Deployment|StatefulSet|Service)\b", f.text or "", re.M)
+            re.search(r"^[ \t]*kind:\s*(Deployment|StatefulSet|Service)\b", f.text or "", re.M)
             for f in snap.text_files()
             if f.path.endswith((".yml", ".yaml"))
         ),

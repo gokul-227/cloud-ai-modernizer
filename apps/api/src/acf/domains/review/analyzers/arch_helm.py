@@ -374,7 +374,7 @@ def extract_into(
 def _infra_flags(text: str) -> set[str]:
     """Mirror infra.py's text rules so the same template is not reported twice."""
     out: set[str] = set()
-    if re.search(r"(?m)^\s*kind:\s*(Deployment|StatefulSet|DaemonSet|Pod)\b", text) and "containers:" in text:
+    if re.search(r"(?m)^[ \t]*kind:\s*(Deployment|StatefulSet|DaemonSet|Pod)\b", text) and "containers:" in text:
         if "resources:" not in text:
             out.add("limits")
         if not re.search(r"(readiness|liveness)Probe", text):
