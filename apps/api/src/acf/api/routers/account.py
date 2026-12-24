@@ -5,33 +5,43 @@ person. Deleting an account is refused while the person is the only owner of an 
 (transfer ownership or delete the organization first), so a deletion never orphans a customer's data.
 On deletion the person leaves every organization exactly like `DELETE /members/me` (role assignments,
 Slack links, audit event per organization), then the user row is pseudonymized: email, name and the
-sign-in subject are replaced, so the person can no longer be identified or sign in to this account.
-Audit events keep the opaque user id (tamper-evident chain; legitimate interest in security records).
+sign-in subject are replaced, invitations addressed to the person's email in their organizations get
+the placeholder address, memberships in deleted organizations are removed, and (in WorkOS mode) the
+person's identity at WorkOS is deleted so every session ends and a later sign-in starts a new account
+deliberately. Audit events are append-only (tamper-evident chain; legitimate interest in security records):
+they keep the opaque user id, the IP addresses used and, for invitation events, the invited email.
+Platform staff close their staff role in the staff console first.
 """
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from acf.api.deps import IdentityDep, SessionDep, member_context
+from acf.api.deps import IdentityDep, SessionDep, SettingsDep, member_context
 from acf.auth import Identity
+from acf.config import Settings
 from acf.db import set_tenant_context
 from acf.domains.audit.models import AuditEvent
 from acf.domains.audit.service import record
 from acf.domains.identity.models import ApiKey, User
 from acf.domains.integrations import slack_links
+from acf.domains.integrations.models import SlackUserLink
+from acf.domains.platform import service as platform
 from acf.domains.tenancy.models import Invitation, Membership, Organization, RoleAssignment
 from acf.errors import Conflict, ProblemError
 
 router = APIRouter(prefix="/api/v1", tags=["account"])
+log = logging.getLogger(__name__)
 
 EXPORT_AUDIT_LIMIT = 5000
 CONFIRM_PHRASE = "DELETE"
@@ -53,6 +63,37 @@ async def _active_memberships(session: AsyncSession, user_id: uuid.UUID) -> list
         )
     ).all()
     return [(m, o) for m, o in rows]
+
+
+async def _memberships_in_deleted_orgs(session: AsyncSession, user_id: uuid.UUID) -> list[Membership]:
+    rows = await session.execute(
+        select(Membership)
+        .join(Organization, Organization.id == Membership.organization_id)
+        .where(Membership.user_id == user_id, Organization.deleted_at.is_not(None))
+    )
+    return list(rows.scalars())
+
+
+async def forget_at_identity_provider(settings: Settings, identity: Identity) -> None:
+    """Delete the person's WorkOS user: ends every session on every device and drops the email there.
+    Without it the old session could sign in again and silently provision a fresh account."""
+    if settings.auth_mode != "workos" or not settings.workos_api_key:
+        return
+    subject = str(identity.claims.get("sub") or "")
+    if not subject.startswith("user_"):
+        return
+    url = f"{settings.workos_issuer}/user_management/users/{subject}"
+    headers = {"Authorization": "Bearer " + settings.workos_api_key.get_secret_value()}
+    async with httpx.AsyncClient(timeout=12) as client:
+        response = await client.delete(url, headers=headers)
+    if response.status_code not in (200, 202, 204, 404):
+        log.error("workos user delete failed", extra={"status": response.status_code})
+        raise ProblemError(
+            502,
+            "identity_provider_unavailable",
+            "Sign-in provider unavailable",
+            "Your account was not deleted because the sign-in provider did not respond. Try again in a few minutes.",
+        )
 
 
 @router.get("/me/export")
@@ -78,6 +119,11 @@ async def export_my_data(session: SessionDep, identity: IdentityDep) -> JSONResp
                 .where(AuditEvent.actor_id == str(user_id))
                 .order_by(AuditEvent.occurred_at.desc())
                 .limit(EXPORT_AUDIT_LIMIT)
+            )
+        ).scalars()
+        slack = (
+            await session.execute(
+                select(SlackUserLink).where(SlackUserLink.organization_id == org.id, SlackUserLink.user_id == user_id)
             )
         ).scalars()
         organizations.append(
@@ -110,8 +156,13 @@ async def export_my_data(session: SessionDep, identity: IdentityDep) -> JSONResp
                     }
                     for e in events
                 ],
+                "slack_accounts_linked": [
+                    {"slack_user_id": link.slack_user_id, "linked_at": link.created_at.isoformat()} for link in slack
+                ],
             }
         )
+    await set_tenant_context(session, org_id=None, user_id=user_id)
+    staff_role = await platform.role(session)
     body = {
         "exported_at": datetime.now(UTC).isoformat(),
         "account": {
@@ -121,6 +172,7 @@ async def export_my_data(session: SessionDep, identity: IdentityDep) -> JSONResp
             "created_at": user.created_at.isoformat(),
             "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
             "mfa_enabled": user.mfa_enabled,
+            "platform_staff_role": staff_role,
         },
         "organizations": organizations,
         "notes": (
@@ -144,7 +196,7 @@ class SoleOwnerOut(BaseModel):
 
 @router.delete("/me", status_code=204)
 async def delete_my_account(
-    body: DeleteAccountIn, request: Request, session: SessionDep, identity: IdentityDep
+    body: DeleteAccountIn, request: Request, session: SessionDep, identity: IdentityDep, settings: SettingsDep
 ) -> None:
     user_id = _user_id(identity)
     if body.confirmation != CONFIRM_PHRASE:
@@ -152,6 +204,13 @@ async def delete_my_account(
             422, "confirmation_required", "Confirmation required", f'Send {{"confirmation": "{CONFIRM_PHRASE}"}}'
         )
     ip = request.client.host if request.client else None
+    await set_tenant_context(session, org_id=None, user_id=user_id)
+    if await platform.role(session):
+        raise Conflict(
+            "You are platform staff. Ask another staff owner to close your staff role in the staff console, "
+            "then delete your account."
+        )
+    old_email = (await session.execute(select(User.email).where(User.id == user_id))).scalar_one()
     memberships = await _active_memberships(session, user_id)
     # Refuse before changing anything if the person is the only owner anywhere.
     blocking: list[dict[str, str]] = []
@@ -197,12 +256,31 @@ async def delete_my_account(
             details={"reason": "account_deleted"},
             ip_address=ip,
         )
+    tag = uuid.uuid4().hex
+    placeholder = f"deleted-{tag}@deleted.invalid"
+    for _m, org in memberships:
+        await set_tenant_context(session, org_id=org.id, user_id=user_id)
+        await session.execute(
+            update(Invitation)
+            .where(Invitation.organization_id == org.id, func.lower(Invitation.email) == old_email.lower())
+            .values(email=placeholder)
+        )
+    for gone in await _memberships_in_deleted_orgs(session, user_id):
+        await set_tenant_context(session, org_id=gone.organization_id, user_id=user_id)
+        await session.execute(
+            delete(RoleAssignment).where(
+                RoleAssignment.organization_id == gone.organization_id, RoleAssignment.user_id == user_id
+            )
+        )
+        await session.delete(gone)
     await set_tenant_context(session, org_id=None, user_id=user_id)
     user = (await session.execute(select(User).where(User.id == user_id))).scalar_one()
-    tag = uuid.uuid4().hex
-    user.email = f"deleted-{tag}@deleted.invalid"
+    user.email = placeholder
     user.display_name = "Deleted user"
     user.external_subject = f"deleted:{tag}"
     user.mfa_enabled = False
     user.is_platform_admin = False
     user.last_login_at = None
+    await session.flush()
+    # Last: if the provider call fails the transaction rolls back and nothing was deleted.
+    await forget_at_identity_provider(settings, identity)

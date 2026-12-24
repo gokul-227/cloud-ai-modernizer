@@ -80,3 +80,79 @@ async def test_co_owner_can_delete(client, make_user):
     members = (await client.get("/api/v1/members", headers=a.h(org))).json()
     emails = [m["email"] for m in (members["items"] if isinstance(members, dict) else members)]
     assert emails == [a.email]
+
+
+async def test_export_lists_slack_links_and_staff_role(client, make_user):
+    u = await make_user()
+    await u.create_org()
+    body = (await client.get("/api/v1/me/export", headers=u.h())).json()
+    assert body["account"]["platform_staff_role"] is None
+    assert body["organizations"][0]["slack_accounts_linked"] == []
+
+
+async def test_deletion_scrubs_invitation_email_and_deleted_org_memberships(client, make_user, owner_db):
+    owner, member = await make_user("own"), await make_user("mem")
+    org = await owner.create_org()
+    await _invite(client, owner, member, "read_only")
+    second = await owner.create_org("Second Co")
+    r = await client.post(
+        "/api/v1/invitations", json={"email": member.email, "role_key": "read_only"}, headers=owner.h(second)
+    )
+    acc = await client.post("/api/v1/invitations/accept", json={"token": r.json()["accept_token"]}, headers=member.h())
+    assert acc.status_code == 200, acc.text
+    assert (await client.delete("/api/v1/organizations/current", headers=owner.h(second))).status_code == 204
+    uid = await owner_db.fetchval("SELECT id FROM users WHERE email = $1", member.email)
+    r = await client.request("DELETE", "/api/v1/me", json={"confirmation": "DELETE"}, headers=member.h(org))
+    assert r.status_code == 204, r.text
+    assert (
+        await owner_db.fetchval(
+            "SELECT count(*) FROM invitations WHERE lower(email) = lower($1) AND organization_id = $2",
+            member.email,
+            org,
+        )
+        == 0
+    )
+    assert await owner_db.fetchval("SELECT count(*) FROM memberships WHERE user_id = $1", uid) == 0
+
+
+async def test_staff_must_close_staff_role_first(client, make_user, owner_db):
+    u = await make_user("staffer")
+    await u.create_org()
+    uid = await owner_db.fetchval("SELECT id FROM users WHERE email = $1", u.email)
+    await owner_db.execute("INSERT INTO acf.staff(user_id,role,created_by) VALUES($1,'support',$1)", uid)
+    try:
+        r = await client.request("DELETE", "/api/v1/me", json={"confirmation": "DELETE"}, headers=u.h())
+        assert r.status_code == 409, r.text
+        assert "staff" in r.json()["detail"]
+        assert await owner_db.fetchval("SELECT email FROM users WHERE id = $1", uid) == u.email
+    finally:
+        await owner_db.execute("DELETE FROM acf.staff WHERE user_id = $1", uid)
+
+
+async def test_identity_provider_is_told_and_its_failure_rolls_back(client, make_user, monkeypatch, owner_db):
+    from acf.api.routers import account
+    from acf.errors import ProblemError
+
+    owner, member = await make_user("o"), await make_user("m")
+    org = await owner.create_org()
+    await _invite(client, owner, member, "read_only")
+
+    async def unavailable(settings, identity):
+        raise ProblemError(502, "identity_provider_unavailable", "Sign-in provider unavailable")
+
+    monkeypatch.setattr(account, "forget_at_identity_provider", unavailable)
+    r = await client.request("DELETE", "/api/v1/me", json={"confirmation": "DELETE"}, headers=member.h(org))
+    assert r.status_code == 502
+    assert await owner_db.fetchval("SELECT count(*) FROM users WHERE email = $1", member.email) == 1
+    members = (await client.get("/api/v1/members", headers=owner.h(org))).json()
+    assert member.email in str(members)
+
+    told: list[str] = []
+
+    async def record_call(settings, identity):
+        told.append(str(identity.user_id))
+
+    monkeypatch.setattr(account, "forget_at_identity_provider", record_call)
+    r = await client.request("DELETE", "/api/v1/me", json={"confirmation": "DELETE"}, headers=member.h(org))
+    assert r.status_code == 204, r.text
+    assert len(told) == 1
