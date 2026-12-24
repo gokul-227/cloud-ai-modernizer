@@ -31,8 +31,13 @@ export function usePages<T>(queryKey: unknown[], path: string, { poll, ...option
 /** Every row of a cursor list, for menus that must offer all of them. */
 export async function allPages<T>(path: string, expectedOrg: string | null = session.org()): Promise<Page<T>> {
   const items: T[] = [];
+  const seen = new Set<string>();
   let cursor: string | null = "";
   while (cursor !== null) {
+    if (seen.has(cursor)) {
+      throw new Error("The service repeated a page. Reload to try again.");
+    }
+    seen.add(cursor);
     const page: Page<T> = await api<Page<T>>(withCursor(path, cursor), { expectedOrg });
     items.push(...page.items);
     cursor = page.next_cursor ?? null;

@@ -55,3 +55,13 @@ it("steps through a loaded list and starts again for a new search", () => {
   render(<ListFooter {...result.current.footer} />);
   expect(screen.getByRole("status").textContent).toBe("Showing 50 of 120");
 });
+
+it("stops a cursor cycle before requesting a duplicate page", async () => {
+  const fetchPage = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ items: [1], next_cursor: "a" }))
+    .mockResolvedValueOnce(Response.json({ items: [2], next_cursor: "b" }))
+    .mockResolvedValueOnce(Response.json({ items: [3], next_cursor: "a" }))
+    .mockResolvedValueOnce(Response.json({ items: [2], next_cursor: null }));
+  await expect(allPages("/api/v1/workspaces")).rejects.toThrow("repeated a page");
+  expect(fetchPage).toHaveBeenCalledTimes(3);
+});
