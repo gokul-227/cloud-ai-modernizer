@@ -68,7 +68,7 @@ async def oauth_access(settings: Settings, code: str) -> dict[str, Any]:
             },
         )
     r.raise_for_status()
-    d = r.json()
+    d: dict[str, Any] = r.json()
     if not d.get("ok"):
         raise SlackError(str(d.get("error", "oauth_failed")))
     return d

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, cast
 from urllib.parse import urlencode
 
 import httpx
@@ -121,7 +121,7 @@ async def _token_request(settings: Settings, provider: Provider, grant: dict[str
     if r.status_code in (400, 401, 403):
         raise ReauthRequired(f"{provider} rejected the authorization grant")
     r.raise_for_status()
-    return r.json()
+    return cast(dict[str, Any], r.json())
 
 
 async def exchange_code(settings: Settings, provider: Provider, code: str) -> dict[str, Any]:

@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import time
-from typing import Any
+from typing import Any, cast
 
 import httpx
 import jwt
@@ -62,7 +62,7 @@ async def installation(settings: Settings, installation_id: int) -> dict[str, An
     async with _client(settings, app_jwt(settings)) as c:
         r = await c.get(f"/app/installations/{installation_id}")
         r.raise_for_status()
-        return r.json()
+        return cast(dict[str, Any], r.json())
 
 
 async def installation_token(settings: Settings, installation_id: int) -> str:
