@@ -418,7 +418,10 @@ def csp(diagrams: bool) -> str:
     script = f"'{MERMAID_HASH}' {MERMAID_BASE}" if diagrams else "'none'"
     return (
         f"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; "
-        f"script-src {script}; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        f"script-src {script}; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; "
+        # Opaque origin: the shared report is served on the app's origin, and nothing in it may reach the
+        # signed-in app's storage there.
+        f"sandbox{' allow-scripts' if diagrams else ''}"
     )
 
 

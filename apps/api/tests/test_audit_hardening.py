@@ -218,3 +218,11 @@ async def test_github_webhooks_are_ignored_for_deleted_organizations(client, mak
         assert events == 0
     finally:
         await owner_db.execute("DELETE FROM integrations WHERE id=$1", __import__("uuid").UUID(integ["id"]))
+
+
+def test_report_pages_run_in_an_opaque_origin():
+    from acf.domains.review import report
+
+    assert report.csp(True).endswith("; sandbox allow-scripts")
+    assert report.csp(False).endswith("; sandbox")
+    assert "allow-same-origin" not in report.csp(True)
