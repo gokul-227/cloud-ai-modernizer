@@ -1,4 +1,4 @@
-STATUS: COMPLETE
+STATUS: REOPENED 2026-12-24 by coordinator (was COMPLETE): do the "Added 2026-12-24" section of the product brief (account self-service UI, imprint, security.txt), merge origin/main first; write STATUS: COMPLETE again only when that is done and tested
 
 # v4 redesign — progress
 
