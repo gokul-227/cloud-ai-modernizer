@@ -24,6 +24,7 @@ from typing import Any
 
 import yaml
 
+from acf.domains.review.analyzers import yamlsafe
 from acf.domains.review.analyzers.base import Snapshot
 
 MAX_RESOURCES = 30  # the architecture graph is capped at 40 nodes; IaC must not crowd everything out
@@ -440,8 +441,8 @@ def _cfn_doc(text: str, path: str) -> dict[str, Any] | None:
     if "Resources" not in text or not re.search(r"AWS::|Microsoft\.", text):
         return None
     try:
-        doc = json.loads(text) if path.endswith(".json") else yaml.load(text, Loader=_CfnLoader)  # noqa: S506
-    except (ValueError, yaml.YAMLError):
+        doc = json.loads(text) if path.endswith(".json") else yamlsafe.load(text, _CfnLoader)
+    except (ValueError, RecursionError, yaml.YAMLError):
         return None
     if not isinstance(doc, dict) or not isinstance(doc.get("Resources"), dict):
         return None

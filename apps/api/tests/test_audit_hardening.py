@@ -78,3 +78,53 @@ def test_report_csp_pins_the_diagram_library():
     assert report.MERMAID_SRC.startswith(report.MERMAID_BASE)
     lock = json.loads((Path(__file__).resolve().parents[2] / "web" / "package-lock.json").read_text())
     assert lock["packages"]["node_modules/mermaid"]["version"] == report.MERMAID_VERSION
+
+
+def _bomb(levels: int = 9, width: int = 10) -> str:
+    lines = [
+        "AWSTemplateFormatVersion: '2010-09-09'",
+        "Resources:",
+        "  Fn:",
+        "    Type: AWS::Lambda::Function",
+        "    Properties:",
+        "      a0: &a0 [x, x, x, x, x, x, x, x, x, x]",
+    ]
+    lines += [f"      a{i}: &a{i} [" + ", ".join([f"*a{i - 1}"] * width) + "]" for i in range(1, levels)]
+    return "\n".join(lines) + "\n"
+
+
+def _snap(files: dict[str, str]):
+    from acf.domains.review.analyzers.base import FileEntry, Snapshot
+
+    return Snapshot(files={p: FileEntry(p, len(t), t) for p, t in files.items()})
+
+
+def test_yaml_alias_expansion_is_refused_quickly():
+    import time
+
+    from acf.domains.review.analyzers import arch_helm, arch_iac, architecture
+
+    started = time.monotonic()
+    assert arch_iac.parse(_snap({"template.yaml": _bomb()})) == []
+    k8s = _bomb().replace("AWSTemplateFormatVersion: '2010-09-09'", "apiVersion: v1\nkind: ConfigMap")
+    architecture.extract(_snap({"k8s/cm.yaml": k8s}))
+    assert arch_helm._load(_bomb()) is None
+    cyclic = "Resources: &r\n  Fn:\n    Type: AWS::Lambda::Function\n    Properties: {Self: *r}\n"
+    assert arch_iac.parse(_snap({"template.yaml": cyclic})) == []
+    deep = "Resources: {Fn: {Type: AWS::Lambda::Function, P: " + "[" * 5000 + "]" * 5000 + "}}\n"
+    assert arch_iac.parse(_snap({"template.yaml": deep})) == []
+    assert (
+        arch_iac.parse(_snap({"template.json": '{"Resources": {"AWS::": ' + "[" * 100000 + "]" * 100000 + "}}"})) == []
+    )
+    assert time.monotonic() - started < 10
+
+
+def test_yaml_ordinary_anchors_still_parse():
+    from acf.domains.review.analyzers import arch_iac, yamlsafe
+
+    text = (
+        "Resources:\n  Q:\n    Type: AWS::SQS::Queue\n    Properties: &p {VisibilityTimeout: 30}\n"
+        "  Q2:\n    Type: AWS::SQS::Queue\n    Properties: *p\n"
+    )
+    assert {r.name for r in arch_iac.parse(_snap({"template.yaml": text}))} >= {"Q", "Q2"}
+    assert list(yamlsafe.load_all("a: 1\n---\nb: &x [1]\nc: *x\n")) == [{"a": 1}, {"b": [1], "c": [1]}]

@@ -16,6 +16,7 @@ from typing import Any
 
 import yaml
 
+from acf.domains.review.analyzers import yamlsafe
 from acf.domains.review.analyzers.base import RawFinding, Snapshot
 
 MAX_CHARTS = 10
@@ -37,7 +38,7 @@ _DEFAULT = re.compile(
 
 def _load(text: str) -> Any:
     try:
-        return yaml.safe_load(text)
+        return yamlsafe.load(text)
     except yaml.YAMLError:
         return None
 

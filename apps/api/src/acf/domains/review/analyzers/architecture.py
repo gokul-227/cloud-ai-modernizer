@@ -25,7 +25,7 @@ from typing import Any
 
 import yaml
 
-from acf.domains.review.analyzers import arch_iac
+from acf.domains.review.analyzers import arch_iac, yamlsafe
 from acf.domains.review.analyzers.base import RawFinding, Snapshot, env_file_has_secrets
 
 MAX_NODES = 40  # shown in the report; extraction keeps more and prunes by connectivity in ``_Graph.out``
@@ -233,7 +233,7 @@ def _slug(text: str) -> str:
 
 def _load_yaml_docs(text: str) -> list[Any]:
     try:
-        return [d for d in yaml.safe_load_all(text) if d is not None]
+        return [d for d in yamlsafe.load_all(text) if d is not None]
     except yaml.YAMLError:
         return []
 
