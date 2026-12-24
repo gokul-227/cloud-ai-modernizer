@@ -218,7 +218,7 @@ def extract_into(
         chart_path = _join(root, "Chart.yaml")
         values = _load(snap.get(_join(root, "values.yaml")) or snap.get(_join(root, "values.yml")) or "")
         values = values if isinstance(values, dict) else {}
-        deps = meta.get("dependencies") if isinstance(meta.get("dependencies"), list) else []
+        deps = meta["dependencies"] if isinstance(meta.get("dependencies"), list) else []
         req = _load(snap.get(_join(root, "requirements.yaml")) or "")
         if isinstance(req, dict) and isinstance(req.get("dependencies"), list):
             deps = deps + req["dependencies"]

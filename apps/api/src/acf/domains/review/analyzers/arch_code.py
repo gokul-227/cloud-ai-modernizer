@@ -213,7 +213,7 @@ def _python(text: str) -> list[Signal]:
         if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             for dec in node.decorator_list:
                 call = dec if isinstance(dec, ast.Call) else None
-                name = _dotted(dec.func if call else dec)
+                name = _dotted(call.func if call else dec)
                 last = name.rsplit(".", 1)[-1]
                 if last in ("task", "shared_task") and (has("celery") or name.startswith(("app.", "celery"))):
                     q = (_kw(call, "queue") if call else None) or "celery"
