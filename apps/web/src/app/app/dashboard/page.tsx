@@ -154,7 +154,7 @@ export default function Dashboard() {
                   return (
                     <li key={w.id} className="flex items-center gap-3">
                       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-pressed font-bold" aria-hidden>{w.name.slice(0, 1).toUpperCase()}</span>
-                      <span className="min-w-0 flex-1 truncate font-semibold">{w.name}</span>
+                      <span className="min-w-0 flex-1 line-clamp-2 font-semibold">{w.name}</span>
                       {total != null && <span className="shrink-0 text-xs text-fg-muted tabular-nums">{total} {total === 1 ? "project" : "projects"}</span>}
                     </li>
                   );

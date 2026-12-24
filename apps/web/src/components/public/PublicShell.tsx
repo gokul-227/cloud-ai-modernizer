@@ -205,7 +205,7 @@ export function PublicShell({
           <span className="sm:ml-auto">© {new Date().getFullYear()} {BRAND}</span>
         </div>
       </footer> :
-      <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs">
+      <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs sm:px-6">
         {!account && <div className="mx-auto mb-7 max-w-[1232px] rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
         <div className="mx-auto grid max-w-[1232px] grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
           <div>

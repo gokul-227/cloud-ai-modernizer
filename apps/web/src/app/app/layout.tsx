@@ -164,7 +164,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     return <>
       <button type="button" className="round-control md:hidden" aria-label="Search pages and projects" onClick={start}><Search size={20} /></button>
       <button type="button" aria-hidden tabIndex={-1} onClick={start}
-        className="hidden h-10 w-60 items-center gap-2 rounded-full bg-field px-3 text-left text-fg-muted hover:brightness-95 md:flex dark:hover:brightness-125">
+        className="hidden h-10 w-60 min-w-0 shrink items-center gap-2 rounded-full bg-field px-3 text-left text-fg-muted hover:brightness-95 md:flex dark:hover:brightness-125">
         <Search size={16} aria-hidden /><span className="truncate">Search {BRAND}</span>
       </button>
     </>;
@@ -190,7 +190,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <a href="#app-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3 focus:shadow-menu">Skip to content</a>
       <header className="sticky top-0 z-30 grid h-12 grid-cols-[1fr_auto] items-center gap-2 bg-surface px-2 shadow-card sm:h-14 sm:px-4 lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex min-w-0 items-center gap-2">
-          <Link href="/app/dashboard/" aria-label={`${BRAND} home`} className="rounded-full"><span className="sm:hidden"><Mark size={36} /></span><span className="max-sm:hidden"><Mark /></span></Link>
+          <Link href="/app/dashboard/" aria-label={`${BRAND} home`} className="shrink-0 rounded-full"><span className="sm:hidden"><Mark size={36} /></span><span className="max-sm:hidden"><Mark /></span></Link>
           <Dialog title="Search" placement="search" trigger={searchTrigger}>
             {close => <>
               <Input type="search" aria-label="Page or project name" placeholder="Search pages and projects" value={query} autoFocus
