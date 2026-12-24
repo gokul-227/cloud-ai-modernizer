@@ -64,3 +64,17 @@ async def test_api_key_records_last_use(client, make_user):
 async def _me(client, u) -> str:
     members = (await client.get("/api/v1/members", headers=u.h())).json()
     return next(m["user_id"] for m in members if m["email"] == u.email)
+
+
+def test_report_csp_pins_the_diagram_library():
+    import json
+    from pathlib import Path
+
+    from acf.domains.review import report
+
+    policy = report.csp(True)
+    assert "https://cdn.jsdelivr.net " not in policy + " "
+    assert f"https://cdn.jsdelivr.net/npm/mermaid@{report.MERMAID_VERSION}/dist/" in policy
+    assert report.MERMAID_SRC.startswith(report.MERMAID_BASE)
+    lock = json.loads((Path(__file__).resolve().parents[2] / "web" / "package-lock.json").read_text())
+    assert lock["packages"]["node_modules/mermaid"]["version"] == report.MERMAID_VERSION
