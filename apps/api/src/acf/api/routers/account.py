@@ -177,7 +177,8 @@ async def export_my_data(session: SessionDep, identity: IdentityDep) -> JSONResp
         "organizations": organizations,
         "notes": (
             "Organization content (projects, reviews, reports) belongs to each organization; its owners can "
-            f"export it. Activity lists at most {EXPORT_AUDIT_LIMIT} recent events per organization."
+            f"export it. Activity lists at most {EXPORT_AUDIT_LIMIT} recent events per organization. "
+            "Only organizations that still exist are included; memberships in deleted organizations are not exported."
         ),
     }
     return JSONResponse(
