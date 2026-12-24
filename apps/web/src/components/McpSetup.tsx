@@ -34,6 +34,10 @@ export function McpSetup() {
         Claude, Cursor, VS Code and other MCP clients can list projects, start reviews and work through findings. Create an{" "}
         <Link className="text-link hover:underline" href="/app/api-keys/">API key</Link> (its role limits what the agent can do), then add:
       </p>
+      <p className="mb-3 text-xs text-fg-muted">
+        The server reports its name as <code>ai-software-modernizer</code>. Before 24 December 2026 it was{" "}
+        <code>cloud-ai-modernizer</code>; update any client allow-list that uses the old name.
+      </p>
       <CopyBlock text={snippet} label="configuration" />
     </Card>
   );

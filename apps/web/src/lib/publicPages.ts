@@ -63,8 +63,8 @@ export const publicPageEntries = [
   },
   {
     path: "/impressum/",
-    title: "Imprint",
-    description: "Imprint (Impressum) for AI Software Modernizer: the operator and how to contact them by email, including security reports.",
+    title: "Contact and legal notice",
+    description: "Who runs AI Software Modernizer and how to contact them by email, including security reports.",
     lastModified: "2026-12-24",
     changeFrequency: "yearly",
     priority: 0.3,

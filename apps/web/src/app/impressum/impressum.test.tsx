@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 it("names the operator and the contact email only", () => {
   const { container } = render(<Impressum />);
-  expect(screen.getByRole("heading", { level: 1, name: "Imprint" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Contact and legal notice" })).toBeTruthy();
   expect(screen.getAllByText("AI Software Modernizer").length).toBeGreaterThan(0);
   const article = container.querySelector("article")!;
   expect(article.querySelector('a[href="mailto:contact@ai-software-modernizer.com"]')).toBeTruthy();
@@ -21,7 +21,7 @@ it("names the operator and the contact email only", () => {
 
 it("keeps the older legal notice address with the same content", () => {
   render(<Legal />);
-  expect(screen.getByRole("heading", { level: 1, name: "Imprint" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Contact and legal notice" })).toBeTruthy();
   expect(legalMetadata.alternates?.canonical).toBe("https://ai-software-modernizer.com/impressum/");
 });
 

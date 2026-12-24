@@ -146,7 +146,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   });
   const legal = (
     <p className="px-2 text-xs leading-5 text-fg-muted">
-      <Link href="/privacy/" className="hover:underline">Privacy</Link> · <Link href="/terms/" className="hover:underline">Terms</Link> · <Link href="/impressum/" className="hover:underline">Imprint</Link> · <Link href="/security/" className="hover:underline">Security</Link> · <Link href="/guides/" className="hover:underline">Guides</Link><br />{BRAND} © {new Date().getFullYear()}
+      <Link href="/privacy/" className="hover:underline">Privacy</Link> · <Link href="/terms/" className="hover:underline">Terms</Link> · <Link href="/impressum/" className="hover:underline">Contact and legal notice</Link> · <Link href="/security/" className="hover:underline">Security</Link> · <Link href="/guides/" className="hover:underline">Guides</Link><br />{BRAND} © {new Date().getFullYear()}
     </p>
   );
   // The mobile menu sheet carries every section, since phones have no left rail.
