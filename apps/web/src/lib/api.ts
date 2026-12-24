@@ -102,7 +102,15 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
     return {};
   });
   if (!res.ok) {
-    throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
+    const problem = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    const text = (value: unknown) => typeof value === "string" && value.trim() ? value : undefined;
+    throw new ApiError(
+      res.status,
+      text(problem.code) ?? `http_${res.status}`,
+      text(problem.title) ?? text(res.statusText) ?? `Request failed (HTTP ${res.status}).`,
+      text(problem.detail),
+      problem,
+    );
   }
   // Legacy array routes now return bounded slices. Keep complete lists for search, counts and pickers.
   if (!opts.method && opts.body === undefined && Array.isArray(data) && data.length === 200 &&

@@ -39,6 +39,16 @@ describe("api client", () => {
     expect(err.body?.permission).toBe("workspace:create");
   });
 
+  it.each([null, { code: 42, title: {}, detail: [{ msg: "invalid" }] }])(
+    "keeps malformed HTTP errors safe to display (%j)",
+    async (body) => {
+      respond(502, body);
+      await expect(api("/api/v1/me")).rejects.toMatchObject({
+        status: 502, code: "http_502", title: "Request failed (HTTP 502).", detail: undefined,
+      });
+    },
+  );
+
   it("returns undefined for 204", async () => {
     respond(204, null);
     expect(await api("/api/v1/api-keys/1", { method: "DELETE" })).toBeUndefined();
