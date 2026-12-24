@@ -47,7 +47,7 @@ function EventDetails({ details }: { details: AuditEvent["details"] }) {
   if (!entries.length) return <span className="text-slate-500">None</span>;
   return (
     <details>
-      <summary className="font-semibold text-link">View details</summary>
+      <summary className="cursor-pointer whitespace-nowrap font-semibold text-link">View details</summary>
       <dl className="mt-1 space-y-1">
         {entries.map(([key, value]) => (
           <div key={key}><dt className="inline text-slate-500">{sentence(key)}: </dt><dd className="inline">{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd></div>
@@ -126,7 +126,7 @@ export default function Audit() {
       <Card
         title="Organization events"
         actions={<div className="grid w-full gap-2 sm:grid-cols-3">
-          <Input aria-label="Filter by action" placeholder="Action, for example review.started" list="audit-actions" value={action} onChange={e => setAction(e.target.value)} />
+          <Input aria-label="Filter by action" placeholder="Action, e.g. review.started" list="audit-actions" value={action} onChange={e => setAction(e.target.value)} />
           <Input aria-label="Filter by actor ID" placeholder="Member or actor ID" list="audit-actors" value={actor} onChange={e => setActor(e.target.value)} />
           <Input aria-label="Filter by resource type" placeholder="Resource type" list="audit-resources" value={resource} onChange={e => setResource(e.target.value)} />
           {/* Suggestions come from the events already in the list; the fields still accept any value. */}
@@ -147,10 +147,10 @@ export default function Audit() {
               {items.map((e) => (
                 <tr key={e.id}>
                   <Td label="Time" className="text-slate-500 xl:whitespace-nowrap">{fmtDate(e.occurred_at)}<span className="block text-xs">Event #{e.id}</span></Td>
-                  <Td label="Actor">
+                  <Td label="Actor" className="xl:whitespace-nowrap">
                     {nameOf(e.actor_id) ? <span title={e.actor_id}>{nameOf(e.actor_id)}</span> : <><Badge>{e.actor_type}</Badge> <span className="font-mono text-xs">{e.actor_id.slice(0, 8)}</span></>}
                   </Td>
-                  <Td label="Action"><span title={e.action} className="font-semibold">{sentence(e.action)}</span></Td>
+                  <Td label="Action"><span title={e.action} className="font-semibold xl:whitespace-nowrap">{sentence(e.action)}</span></Td>
                   <Td label="Resource" className="[overflow-wrap:anywhere]">
                     {sentence(e.resource_type)} <span className="text-xs text-slate-500">{auditTarget(e) ?? e.resource_id?.slice(0, 8)}</span>
                   </Td>

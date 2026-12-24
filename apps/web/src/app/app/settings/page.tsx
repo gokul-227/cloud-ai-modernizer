@@ -11,9 +11,9 @@ import { api, session, type Member, type Org, type Page, type Role } from "@/lib
 import { pageTotal, useRecentProjects, useWorkspaces } from "@/lib/lists";
 import { useCurrentMembership } from "@/lib/hooks";
 import { leaveErrorMessage, leaveOrganization } from "@/lib/membership";
-import { Building2, ChevronRight, ClipboardList, Folder, KeyRound, Layers, Sparkles, Users } from "lucide-react";
+import { ChevronRight, ClipboardList, KeyRound, Layers, Sparkles, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
-import { IconTile, StatTiles, type Tone } from "@/components/StatTiles";
+import { IconTile, type Tone } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 
 /** Once the organization is left or deleted, its page must be gone before the cache is cleared, or every query refetches. */
@@ -76,15 +76,9 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
   return (
     <>
       <PageHeader title="Organization settings" description="Name, ownership and the people in charge of this organization." />
-      <StatTiles items={[
-        { icon: Users, tone: "slate", label: "Members", value: members.data?.length ?? "–" },
-        { icon: Layers, tone: "slate", label: "Workspaces", value: total(workspaces.data) },
-        { icon: Folder, tone: "slate", label: "Projects", value: total(projects.data) },
-        { icon: Building2, tone: "slate", label: "Your role", value: membership?.role_name ?? "–" },
-      ]} />
       <div className="page-grid">
         <div>
-        <section className="grid gap-3 sm:grid-cols-2" aria-label="Organization shortcuts">
+        <section className="mb-3 grid gap-3 sm:grid-cols-2 min-[1100px]:hidden" aria-label="Organization shortcuts">
           {shortcuts.map(({ href, icon, tone, title, text }) => (
             <Link key={href} href={href} className="panel flex items-center gap-3 p-3 hover:bg-hover">
               <IconTile icon={icon} tone={tone} />

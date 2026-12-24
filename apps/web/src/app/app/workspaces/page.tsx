@@ -68,7 +68,7 @@ export default function Workspaces() {
               {submitted && name.trim().length < 2 && <span className="text-sm text-red-700 dark:text-red-300" role="alert">Enter a name with at least 2 characters.</span>}
             </Field>
             <Field label="Slug" hint="Lowercase letters, numbers and dashes.">
-              <Input aria-invalid={submitted && invalidSlug(slug)} value={slug} placeholder={slugify(name)} onChange={(e) => setSlug(e.target.value)} />
+              <Input aria-invalid={submitted && invalidSlug(slug)} value={slug} placeholder={name.trim() ? slugify(name) : "platform-team"} onChange={(e) => setSlug(e.target.value)} />
               {submitted && invalidSlug(slug) && <span className="text-sm text-red-700 dark:text-red-300" role="alert">Use 3–63 lowercase letters, numbers and single dashes.</span>}
             </Field>
             <Button type="submit" disabled={create.isPending} loading={create.isPending}>
@@ -130,7 +130,7 @@ export default function Workspaces() {
         </Card>
         </div>
         <div>
-          <Card title="Projects in each workspace" actions={<Link className="font-semibold text-link" href="/app/projects/">Projects</Link>}>
+          <Card title="Projects by workspace" actions={<Link className="font-semibold text-link" href="/app/projects/">View all</Link>}>
             {projects.isLoading || list.isLoading ? <Loading /> : projects.error ? <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} /> : list.error && !list.items ? <ErrorNotice error={list.error} onRetry={() => list.refetch()} /> : !items.length ? (
               <p className="text-slate-500">Add a workspace to start grouping projects.</p>
             ) : (

@@ -13,8 +13,8 @@ const ICONS: Record<IllustrationScene, LucideIcon> = {
 /** Empty state: icon for the subject, a title and the next useful action. `tone` is accepted for older callers and ignored. */
 export function IllustratedEmpty({ title, children, scene = "overview" }: { title: string; children: ReactNode; tone?: Tone; scene?: IllustrationScene }) {
   const Icon = ICONS[scene];
-  return <div className="flex flex-col items-center rounded-lg px-4 py-5 text-center">
-    <span className="grid size-12 place-items-center rounded-full bg-pressed text-fg-muted"><Icon size={22} aria-hidden /></span>
+  return <div className="flex flex-col items-center rounded-lg px-4 py-3 text-center">
+    <span className="grid size-10 place-items-center rounded-full bg-pressed text-fg-muted"><Icon size={20} aria-hidden /></span>
     <h3 className="mt-2 text-[17px] font-semibold">{title}</h3><div className="mx-auto mt-1 max-w-md text-sm text-fg-muted">{children}</div>
   </div>;
 }
