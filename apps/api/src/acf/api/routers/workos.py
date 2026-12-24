@@ -2,8 +2,9 @@
 
 import secrets
 import time
-from typing import Literal
+from typing import Any, Literal, cast
 from urllib.parse import urlencode
+from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Request, Response
@@ -42,7 +43,7 @@ def redirects(settings: SettingsDep) -> list[str]:
 
 
 @router.get("/config")
-async def config(settings: SettingsDep):
+async def config(settings: SettingsDep) -> dict[str, object]:
     key(settings)
     return {"providers": enabled(settings), "redirect_uri": redirects(settings)[0]}
 
@@ -55,7 +56,7 @@ class Authorization(BaseModel):
 
 
 @router.post("/authorize")
-async def authorize(body: Authorization, settings: SettingsDep):
+async def authorize(body: Authorization, settings: SettingsDep) -> dict[str, str]:
     if body.provider not in enabled(settings):
         raise ProblemError(400, "invalid_provider", "This sign-in option is not available")
     key(settings)
@@ -71,7 +72,7 @@ async def authorize(body: Authorization, settings: SettingsDep):
     return {"url": settings.workos_issuer + "/user_management/authorize?" + urlencode(params)}
 
 
-async def post(settings: SettingsDep, path: str, data: dict):
+async def post(settings: SettingsDep, path: str, data: dict[str, Any]) -> dict[str, Any]:
     secret = key(settings)
     headers = {}
     if path == "authenticate":
@@ -104,8 +105,8 @@ class Email(BaseModel):
     email: EmailStr
 
 
-@router.post("/magic-auth/send", status_code=204)
-async def send(body: Email, request: Request, settings: SettingsDep):
+@router.post("/magic-auth/send", status_code=204, response_model=None)
+async def send(body: Email, request: Request, settings: SettingsDep) -> Response | None:
     key(settings)
     email = body.email.lower()
     for kind, value, limit in [("ip", request.client.host if request.client else "unknown", 10), ("email", email, 1)]:
@@ -113,11 +114,12 @@ async def send(body: Email, request: Request, settings: SettingsDep):
             f"acf:magic:{kind}:{hash_secret(value)}:{int(time.time() // 60)}", limit, required=True
         )
         if result is not None:
-            return result
+            return cast(Response, result)
     await post(settings, "magic_auth", {"email": email})
+    return None
 
 
-async def provision(session: SessionDep, user: dict):
+async def provision(session: SessionDep, user: dict[str, Any]) -> UUID | None:
     subject = user["id"]
     email = user["email"].lower()
     local, domain = email.rsplit("@", 1)
@@ -151,7 +153,7 @@ async def provision(session: SessionDep, user: dict):
     return org.id
 
 
-async def exchange(settings: SettingsDep, session: SessionDep, data: dict):
+async def exchange(settings: SettingsDep, session: SessionDep, data: dict[str, Any]) -> Response:
     result = await post(settings, "authenticate", data)
     user = result.get("user") or {}
     if (
@@ -172,7 +174,7 @@ class ResponseTokens(BaseModel):
     refresh_token: str
     new_org: str | None
 
-    def response(self):
+    def response(self) -> Response:
         return Response(
             content=self.model_dump_json(), media_type="application/json", headers={"Cache-Control": "no-store"}
         )
@@ -183,7 +185,7 @@ class Verify(Email):
 
 
 @router.post("/magic-auth/verify")
-async def verify(body: Verify, settings: SettingsDep, session: SessionDep):
+async def verify(body: Verify, settings: SettingsDep, session: SessionDep) -> Response:
     return await exchange(
         settings,
         session,
@@ -197,7 +199,7 @@ class Callback(BaseModel):
 
 
 @router.post("/callback")
-async def callback(body: Callback, settings: SettingsDep, session: SessionDep):
+async def callback(body: Callback, settings: SettingsDep, session: SessionDep) -> Response:
     return await exchange(
         settings,
         session,
@@ -214,7 +216,7 @@ class Refresh(BaseModel):
 
 
 @router.post("/refresh")
-async def refresh(body: Refresh, settings: SettingsDep):
+async def refresh(body: Refresh, settings: SettingsDep) -> Response:
     result = await post(
         settings,
         "authenticate",
@@ -226,7 +228,7 @@ async def refresh(body: Refresh, settings: SettingsDep):
 
 
 @router.post("/logout", status_code=204)
-async def logout(settings: SettingsDep, identity: IdentityDep):
+async def logout(settings: SettingsDep, identity: IdentityDep) -> None:
     sid = identity.claims.get("sid")
     if not sid:
         raise Unauthorized()
