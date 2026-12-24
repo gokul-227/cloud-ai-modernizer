@@ -78,10 +78,30 @@ async def test_a_person_owns_at_most_the_configured_number_of_organizations(clie
 async def test_parallel_creations_cannot_pass_the_organization_limit(client, make_user, monkeypatch):
     monkeypatch.setattr(get_settings(), "max_owned_organizations", 2)
     person = await make_user()
-    assert (await client.get("/api/v1/me", headers=person.h())).status_code == 200  # provision the account first
     results = await asyncio.gather(
         *(client.post("/api/v1/organizations", json={"name": f"Parallel {i}"}, headers=person.h()) for i in range(5))
     )
     assert sorted(r.status_code for r in results) == [201, 201, 409, 409, 409]
     me = (await client.get("/api/v1/me", headers=person.h())).json()
     assert len(me["memberships"]) == 2
+
+
+async def test_parallel_first_requests_provision_one_account(client, make_user):
+    person = await make_user()
+    results = await asyncio.gather(*(client.get("/api/v1/me", headers=person.h()) for _ in range(6)))
+    assert [r.status_code for r in results] == [200] * 6
+    assert len({r.json()["id"] for r in results}) == 1
+
+
+async def test_an_email_of_another_sign_in_is_still_refused(app_db):
+    import uuid
+
+    import asyncpg
+    import pytest
+
+    email = f"taken-{uuid.uuid4().hex[:8]}@example.com"
+    subject = f"dev|{uuid.uuid4().hex}"
+    first = await app_db.fetchval("SELECT acf.resolve_user($1, $2, 'A')", subject, email)
+    assert first == await app_db.fetchval("SELECT acf.resolve_user($1, $2, 'A')", subject, email)
+    with pytest.raises(asyncpg.UniqueViolationError):
+        await app_db.fetchval("SELECT acf.resolve_user($1, $2, 'B')", f"dev|{uuid.uuid4().hex}", email)
