@@ -163,3 +163,17 @@ it("stops when a legacy endpoint ignores offsets and repeats a full page", async
   await expect(api("/api/v1/members")).rejects.toMatchObject({ code: "repeated_page" });
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
+
+it.each([
+  ["account", downloadMyData],
+  ["report", () => downloadExport("r1", "json")],
+] as const)("releases a stalled %s download with a retry message", async (_, download) => {
+  const controller = new AbortController();
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    controller.abort();
+    init?.signal?.throwIfAborted();
+    throw new Error("Missing deadline");
+  });
+  await expect(download()).rejects.toThrow("Download timed out. Please try again.");
+});

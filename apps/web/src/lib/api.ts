@@ -443,3 +443,19 @@ export function skippedSites(params: URLSearchParams | null): string[] {
   const raw = params?.get("skipped");
   return raw ? raw.split(",").map((s) => s.trim()).filter(Boolean) : [];
 }
+
+/** Allow large exports two minutes, including the response body. */
+export async function fetchDownload(url: string, headers: Record<string, string>) {
+  const signal = AbortSignal.timeout(120_000);
+  try {
+    const res = await fetch(url, { headers, signal });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw responseError(res, data);
+    }
+    return { blob: await res.blob(), headers: res.headers };
+  } catch (error) {
+    if (signal.aborted) throw new Error("Download timed out. Please try again.");
+    throw error;
+  }
+}
