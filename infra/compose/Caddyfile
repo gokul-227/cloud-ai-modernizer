@@ -35,9 +35,20 @@
 		host admin.ai-software-modernizer.com
 		path /robots.txt
 	}
-	respond @adminRobots "User-agent: *
+	# respond runs after handle in Caddy's directive order, so these must be handle blocks to take effect.
+	handle @adminRobots {
+		respond "User-agent: *
 Disallow: /
 " 200
+	}
+	# The staff console needs the API, not its public reference docs (those live on the main host).
+	@adminDocs {
+		host admin.ai-software-modernizer.com
+		path /api/docs /api/docs/* /api/v1/openapi.json /docs /openapi.json /redoc
+	}
+	handle @adminDocs {
+		respond 404
+	}
 	redir /signup /login/ 308
 	redir /signup/ /login/ 308
 	redir /register /login/ 308

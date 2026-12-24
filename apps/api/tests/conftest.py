@@ -28,13 +28,14 @@ def _load_dev_env() -> None:
 _load_dev_env()
 _OWNER_PW = os.environ["ACF_OWNER_DB_PASSWORD"]
 APP_PW = os.environ["ACF_APP_DB_PASSWORD"]
-OWNER_DSN = os.environ.get("ACF_TEST_OWNER_DSN", f"postgresql://acf_owner:{_OWNER_PW}@127.0.0.1:55450")
+PG_PORT = os.environ.get("ACF_TEST_PG_PORT", "55450")  # another port lets two checkouts test side by side
+OWNER_DSN = os.environ.get("ACF_TEST_OWNER_DSN", f"postgresql://acf_owner:{_OWNER_PW}@127.0.0.1:{PG_PORT}")
 TEST_DB = os.environ.get("ACF_TEST_DB", "acf_test")
 os.environ.update(
     {
         "ACF_ENVIRONMENT": "test",
         "ACF_AUTH_MODE": "dev",
-        "ACF_DATABASE_URL": f"postgresql+asyncpg://acf_app:{APP_PW}@127.0.0.1:55450/{TEST_DB}",
+        "ACF_DATABASE_URL": f"postgresql+asyncpg://acf_app:{APP_PW}@127.0.0.1:{PG_PORT}/{TEST_DB}",
         "ACF_MIGRATION_DATABASE_URL": OWNER_DSN.replace("postgresql://", "postgresql+asyncpg://") + f"/{TEST_DB}",
         "ACF_RATE_LIMIT_PER_MINUTE": "100000",
         "ACF_AUTH_RATE_LIMIT_PER_MINUTE": "100000",
