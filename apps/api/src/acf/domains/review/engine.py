@@ -374,7 +374,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
             ai_findings, extra, model = await ai.review(settings, snap, reqs, profile, found, stage, cloud, mapping)
             found += ai_findings
             analysed |= ai_areas(snap is not None, ai_findings, bool(reqs))
-            coverage["ai"] = {
+            ai_status: dict[str, Any] = {
                 "used": True,
                 "model": model,
                 "models": extra.pop("models", None) or {"summary": model},
@@ -382,13 +382,13 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
             }
             cloud_retry = extra.pop("cloud_retry", None)
             if extra.get("partial"):
-                coverage["ai"] = {**coverage["ai"], "partial": True, "partial_reason": extra.pop("partial")}
+                ai_status = {**ai_status, "partial": True, "partial_reason": extra.pop("partial")}
             if isinstance(cloud_retry, dict):
-                coverage["ai"]["cloud_retry"] = _retry_state(
+                ai_status["cloud_retry"] = _retry_state(
                     0, len(ai.CLOUD_RETRY_DELAYS), ai.CLOUD_RETRY_DELAYS, str(cloud_retry["error"])
                 )
         except NoModelAvailable as exc:
-            coverage["ai"] = {
+            ai_status = {
                 "used": False,
                 "reason": f"Ask an admin to add or check an AI key in Settings. Model providers failed: {exc}",
             }
@@ -396,29 +396,30 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
                 # Summary/findings, cloud options and narrative all re-run in the background.
                 review_retry = True
                 state = _retry_state(0, len(ai.REVIEW_RETRY_DELAYS), ai.REVIEW_RETRY_DELAYS, str(exc))
-                coverage["ai"]["review_retry"] = state
+                ai_status["review_retry"] = state
         graph_now, _ = ai.narrative_input(profile)
-        if graph_now is not None and coverage["ai"].get("used"):
+        if graph_now is not None and ai_status.get("used"):
             narrative, nstate = await _narrative_once(settings, profile, cloud)
             profile["architecture_narrative"] = narrative
-            _record_model(coverage["ai"], "narrative", narrative.get("model"))
+            _record_model(ai_status, "narrative", narrative.get("model"))
             if nstate is not None:
                 narrative_retry = True
-                coverage["ai"]["narrative_retry"] = nstate
+                ai_status["narrative_retry"] = nstate
     else:
-        coverage["ai"] = {
+        ai_status = {
             "used": False,
             "reason": "No model provider configured. Ask an admin to add an AI key in Settings."
             if snap or reqs
             else "no sources",
         }
     if settings._trial_exhausted:
-        coverage["ai"] = {"used": False, "reason": "not analysed — add your AI key"}
+        ai_status = {"used": False, "reason": "not analysed — add your AI key"}
+    coverage["ai"] = ai_status
     coverage["not_analysed"] = [a for a in AREAS if a not in analysed]
     coverage["files_analysed"] = len(snap.files) if snap else 0
     if snap is not None:
         coverage["excluded"] = snap.exclusion_stats()
-    tf = profile.get("terraform") if isinstance(profile.get("terraform"), dict) else {}
+    tf = _object(profile.get("terraform"))
     found = dedup(found, {"tf-version-constraints"} if tf.get("version_constraints") else set())
     found, suggestions = postprocess(found, snap)
     suggestions = merge_suggestions(
@@ -426,7 +427,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         engineering_suggestions(profile, suggestions),
         found,
         decided_cloud(cloud, profile),
-        profile.get("datastores") or [],
+        _strings(profile.get("datastores")),
     )
     if suggestions:
         profile["suggestions"] = suggestions
@@ -442,8 +443,8 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         ):
             await finish_trial(s, org_id, review_id, False)
             return False
-        platform = bool(coverage["ai"].get("used") and settings._platform_used)
-        coverage["ai"]["platform"] = platform
+        platform = bool(ai_status.get("used") and settings._platform_used)
+        ai_status["platform"] = platform
         await finish_trial(s, org_id, review_id, platform)
         for f in found:
             s.add(
@@ -512,7 +513,7 @@ async def _narrative_once(
 def _record_model(ai_cov: dict[str, Any], stage: str, model: object) -> None:
     """Per-stage model (coverage.ai.models: summary, cloud_options, narrative) so fallbacks are visible."""
     if model:
-        ai_cov["models"] = {**dict(ai_cov.get("models") or {}), stage: str(model)}
+        ai_cov["models"] = {**_object(ai_cov.get("models")), stage: str(model)}
 
 
 def _spawn(coro: Coroutine[Any, Any, None]) -> None:
@@ -539,7 +540,7 @@ async def _update_retry(
         if rv is None:
             return
         coverage = dict(rv.coverage or {})
-        ai_cov = dict(coverage.get("ai") or {})
+        ai_cov = dict(_object(coverage.get("ai")))
         if key == "review_retry" and not retry.get("succeeded"):
             if ai_cov.get("used"):
                 return
@@ -561,9 +562,8 @@ async def _update_cloud_retry(
         ai_cov.pop("partial_reason", None)
         new = dict(opts or {})
         _record_model(ai_cov, "cloud_options", new.pop("model", None))
-        mapping = profile.get("cloud_mapping") if isinstance(profile.get("cloud_mapping"), dict) else {}
-        new = enforce_target_cloud(new, mapping.get("rows") if isinstance(mapping.get("rows"), list) else None)
-        profile["ai"] = {**dict(profile.get("ai") or {}), **new}
+        new = enforce_target_cloud(new, _cloud_rows(profile) or None)
+        profile["ai"] = {**_object(profile.get("ai")), **new}
 
     await _update_retry(org_id, review_id, "cloud_retry", retry, apply if opts is not None else None)
 
@@ -687,10 +687,23 @@ async def _rebuild_cloud_digest(org_id: uuid.UUID, review_id: uuid.UUID) -> tupl
         stage, cloud, summary = rv.product_stage, rv.target_cloud, rv.summary
     reqs = [(src.name, src.content) for src in sources if src.kind == "requirements" and src.content]
     findings = [RawFinding(f.area, f.severity, f.title, f.description, f.recommendation, f.rule_id) for f in rows]
-    mapping = (profile.get("cloud_mapping") or {}).get("rows") or []
+    mapping = _cloud_rows(profile)
     digest = ai.cloud_digest(profile, mapping, reqs, summary, findings, stage, cloud)
     preferred = cloud if cloud in cloud_map.CLOUDS else None
     return digest, preferred, int(retry.get("attempts") or 0)
+
+
+def _object(value: object) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _strings(value: object) -> list[str]:
+    return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []
+
+
+def _cloud_rows(profile: dict[str, object]) -> list[dict[str, Any]]:
+    rows = _object(profile.get("cloud_mapping")).get("rows")
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
 
 
 def _pending(rv_coverage: object, key: str) -> dict[str, Any] | None:
@@ -729,7 +742,7 @@ async def _apply_ai_review(
                 select(Review).where(Review.id == review_id, Review.status == "completed").with_for_update()
             )
         ).scalar_one_or_none()
-        if rv is None or (rv.coverage.get("ai") or {}).get("used"):
+        if rv is None or _object(rv.coverage.get("ai")).get("used"):
             await finish_trial(s, org_id, review_id, False)
             return None, None, None
         await finish_trial(s, org_id, review_id, platform)
@@ -778,12 +791,12 @@ async def _apply_ai_review(
             engineering_suggestions(profile, suggestions),
             merged,
             decided_cloud(rv.target_cloud, profile),
-            profile.get("datastores") or [],
+            _strings(profile.get("datastores")),
         )
         if suggestions:
             profile["suggestions"] = suggestions
         has_snapshot = bool(coverage.get("files_analysed"))
-        analysed = {a for a in AREAS if a not in (coverage.get("not_analysed") or [])}
+        analysed = {a for a in AREAS if a not in _strings(coverage.get("not_analysed"))}
         analysed |= ai_areas(has_snapshot, ai_findings, "requirements" in analysed)
         all_findings = [
             RawFinding(
@@ -800,9 +813,9 @@ async def _apply_ai_review(
             for f in rows
         ]
         scores, overall = score(all_findings, analysed)
-        ai_cov = dict(coverage.get("ai") or {})
+        ai_cov = dict(_object(coverage.get("ai")))
         ai_cov.update(used=True, model=model, platform=platform)
-        ai_cov["models"] = {**dict(ai_cov.get("models") or {}), **models}
+        ai_cov["models"] = {**_object(ai_cov.get("models")), **models}
         if dropped:
             ai_cov["dropped_ai"] = dropped
         ai_cov.pop("reason", None)
@@ -842,7 +855,7 @@ async def retry_ai_review(org_id: uuid.UUID, review_id: uuid.UUID, done: int = 0
             profile = dict(rv.profile or {})
             rows = (await s.execute(select(Finding).where(Finding.review_id == review_id))).scalars().all()
         prior = [RawFinding(f.area, f.severity, f.title, f.description, f.recommendation, f.rule_id) for f in rows]
-        mapping = (profile.get("cloud_mapping") or {}).get("rows") or []
+        mapping = _cloud_rows(profile)
         ai_profile = {k: v for k, v in profile.items() if k not in ("ai", "architecture_narrative")}
         findings, extra, model = await ai.review(settings, snap, reqs, ai_profile, prior, stage, cloud, mapping)
         return {"findings": findings, "extra": extra, "model": model, "platform": settings._platform_used}

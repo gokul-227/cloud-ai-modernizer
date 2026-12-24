@@ -191,3 +191,14 @@ def test_pending_retry_ignores_malformed_coverage():
         assert _pending(coverage, "review_retry") is None
     retry = {"pending": True, "attempts": 2}
     assert _pending({"ai": {"review_retry": retry}}, "review_retry") == retry
+
+
+def test_retry_profile_filters_invalid_entries():
+    from acf.domains.review.engine import _cloud_rows, _strings
+
+    assert _cloud_rows({"cloud_mapping": True}) == []
+    assert _cloud_rows({"cloud_mapping": {"rows": "invalid"}}) == []
+    row = {"service": "storage"}
+    assert _cloud_rows({"cloud_mapping": {"rows": [None, row]}}) == [row]
+    assert _strings(["requirements", False]) == ["requirements"]
+    assert _strings("requirements") == []
