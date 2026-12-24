@@ -116,7 +116,6 @@ export default function Members() {
   );
   const [, updateExpiry] = useReducer((tick: number) => tick + 1, 0);
   useEffect(() => watchExpiry(nextExpiry, updateExpiry), [nextExpiry]);
-  const pendingCount = invites.data ? figure(pending.length, pendingTotal) + " pending" : invites.error ? "Invitations unavailable" : "Invitations loading";
 
   const [search, setSearch] = useState("");
   const visible = members.data?.filter(item =>
@@ -134,7 +133,6 @@ export default function Members() {
   return (
     <>
       <PageHeader title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
-      <section className="panel mb-3 px-4 py-3" aria-label="Access overview"><div><p className="text-xs font-semibold text-fg-muted">Organization access</p><h2 className="mt-0.5 text-[17px] font-semibold">Manage people and permissions</h2><p className="mt-1 max-w-2xl text-sm text-fg-muted">Invite teammates with the least access they need. Role changes and membership removals are scoped to this organization.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : "Members loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{pendingCount}</span></div></div></section>
       <StatTiles items={[
         { icon: UserRound, tone: "blue", label: "Organization members", value: members.data ? members.data.length : members.error ? "–" : "…" },
         { icon: Mail, tone: "amber", label: "Pending invitations", value: invites.data ? figure(pending.length, pendingTotal) : invites.error ? "–" : "…" },
@@ -142,7 +140,7 @@ export default function Members() {
       ]} />
       <div className="space-y-3">
         <div id="invite" className="scroll-mt-20">
-        {canInvite && <div className="rounded-xl border-t-4 border-violet-500">
+        {canInvite && <div>
         <Card title="Invite a teammate">
           <p className="mb-3 text-sm">Create a private link for one email address. Send it yourself to the teammate who will sign in with that address.</p>
           <form

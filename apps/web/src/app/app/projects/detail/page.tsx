@@ -15,9 +15,14 @@ import { ListFooter } from "@/components/ListFooter";
 import { useProjectReviews, useSteps, useWorkspaces } from "@/lib/lists";
 import { useAccess } from "@/lib/access";
 import { highRisk } from "@/lib/reviewDetails";
-import { StatTiles } from "@/components/StatTiles";
-import { FileSearch, Gauge, Layers3, TriangleAlert } from "lucide-react";
+import { TabBar, useHashTab } from "@/components/Tabs";
+import { ScoreRing } from "@/components/review/Score";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
+
+const PROJECT_TABS = [
+  { key: "repository", label: "Repository" }, { key: "review", label: "Review" }, { key: "migration", label: "Migration plan" },
+  { key: "connections", label: "Connections" }, { key: "environments", label: "Environments" },
+] as const;
 
 function Detail() {
   const id = useSearchParams().get("id") ?? "";
@@ -32,6 +37,7 @@ function Detail() {
   const reviews = useProjectReviews(id);
   const workspaces = useWorkspaces();
   const access = useAccess();
+  const tab = useHashTab(PROJECT_TABS, "repository");
   const [env, setEnv] = useState({ key: "", name: "", tier: "non_production" });
   const addEnv = useMutation({
     mutationFn: () => api<Environment>(`/api/v1/projects/${id}/environments`, { body: env }),
@@ -68,23 +74,33 @@ function Detail() {
           </Dialog>
         )}
       />
-      <section className="panel mb-3 px-4 py-3" aria-label="Project overview"><div><p className="text-xs font-semibold text-fg-muted">Project overview</p><h2 className="mt-0.5 text-[17px] font-semibold">{p.description || "Add code or requirements, then run a review"}</h2><p className="mt-1 text-sm text-fg-muted">{workspace ? `In ${workspace} · ` : ""}Created {fmtDate(p.created_at)}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{p.slug}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{p.archived_at ? "Archived" : "Active"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{envs.data ? `${envs.data.length} environments` : "Environments loading"}</span></div></div></section>
-      <StatTiles items={[
-        { icon: Gauge, tone: "green", label: "Latest score", value: figure(latest?.overall_score == null ? "–" : `${Math.round(latest.overall_score)} / 100`, reviews) },
-        { icon: TriangleAlert, tone: "red", label: "High risks", value: figure(latest ? highRisk(latest) : "–", reviews) },
-        { icon: FileSearch, tone: "purple", label: "Reviews", value: figure(reviews.total, reviews) },
-        { icon: Layers3, tone: "blue", label: "Environments", value: figure(envs.data?.length, envs) },
-      ]} />
+      <section className="panel mb-3 overflow-hidden" aria-label="Project overview">
+        <div className="flex flex-wrap items-center gap-4 p-4">
+          <ScoreRing score={latest?.overall_score} size={56} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[17px] font-semibold">{p.description || "Add code or requirements, then run a review"}</p>
+            <p className="text-sm text-fg-muted">{workspace ? `In ${workspace} · ` : ""}Created {fmtDate(p.created_at)}</p>
+            <div className="mt-2 flex flex-wrap gap-2"><Badge><span className="font-mono">{p.slug}</span></Badge><Badge tone={p.archived_at ? "amber" : "green"}>{p.archived_at ? "Archived" : "Active"}</Badge></div>
+          </div>
+          <dl className="grid grid-cols-3 gap-x-6 text-sm">
+            <div><dt className="text-xs text-fg-muted">High risks</dt><dd className="text-xl font-bold tabular-nums">{figure(latest ? highRisk(latest) : "–", reviews)}</dd></div>
+            <div><dt className="text-xs text-fg-muted">Reviews</dt><dd className="text-xl font-bold tabular-nums">{figure(reviews.total, reviews)}</dd></div>
+            <div><dt className="text-xs text-fg-muted">Environments</dt><dd className="text-xl font-bold tabular-nums">{figure(envs.data?.length, envs)}</dd></div>
+          </dl>
+        </div>
+        <TabBar label="Project sections" active={tab} items={PROJECT_TABS} />
+      </section>
+      
       <ErrorNotice error={archive.error} />
-      <nav className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-5 [&>:last-child]:max-sm:col-span-2" aria-label="Project sections">{[["#repository", "Repository", "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"], ["#review", "Review", "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200"], ["#migration", "Migration plan", "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200"], ["#connections", "Connections", "bg-teal-100 text-teal-900 dark:bg-teal-950 dark:text-teal-200"], ["#environments", "Environments", "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"]].map(([href, label, tone]) => <a key={href} href={href} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition hover:brightness-95 dark:hover:brightness-125 ${tone}`}><span className="size-2 rounded-full bg-current" aria-hidden/>{label}</a>)}</nav>
-      <section id="repository" className="scroll-mt-20"><Repository projectId={id} /></section>
-      <section id="review" className="mt-3 scroll-mt-20"><ProductReview projectId={id} canRun={can("repository:analyze")} /></section>
-      <section id="migration" className="mt-3 scroll-mt-20"><MigrationPlan key={id} projectId={id} /></section>
-      <div id="connections" className="my-3 grid scroll-mt-20 items-start gap-3 lg:grid-cols-2">
+      
+      {tab === "repository" && <section id="repository"><Repository projectId={id} /></section>}
+      {tab === "review" && <section id="review"><ProductReview projectId={id} canRun={can("repository:analyze")} /></section>}
+      {tab === "migration" && <section id="migration"><MigrationPlan key={id} projectId={id} /></section>}
+      {tab === "connections" && <div id="connections" className="grid items-start gap-3 lg:grid-cols-2">
         <ProjectCloud projectId={id} canEdit={can("project:update")} />
         <GitHubLinkCard project={p} canEdit={can("project:update")} />
-      </div>
-      <div id="environments" className="grid scroll-mt-20 items-start gap-3 xl:grid-cols-3">
+      </div>}
+      {tab === "environments" && <div id="environments" className="grid items-start gap-3 xl:grid-cols-3">
         <Card title="Environments" className={can("environment:manage") ? "xl:col-span-2" : "xl:col-span-3"}>
           {envs.isLoading ? (
             <Loading />
@@ -137,7 +153,7 @@ function Detail() {
             </Button>
           </form>
         </Card>}
-      </div>
+      </div>}
     </>
   );
 }

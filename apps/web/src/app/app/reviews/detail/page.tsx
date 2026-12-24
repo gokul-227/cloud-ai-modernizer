@@ -7,7 +7,8 @@ import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
-import { StatTiles } from "@/components/StatTiles";
+import { TabBar, useHashTab } from "@/components/Tabs";
+import { ScoreRing, SeverityBadges } from "@/components/review/Score";
 import { cloudLabel, stageLabel } from "@/components/review/ReviewRow";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
@@ -20,7 +21,7 @@ import { CoveragePanel } from "@/components/review/CoveragePanel";
 import { statusTone } from "@/components/review/ProductReview";
 import { ReportExport } from "@/components/review/ReportExport";
 import { TicketControl } from "@/components/review/TicketControl";
-import { Gauge, ListChecks, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
 import {
@@ -78,7 +79,7 @@ function FindingCard({
     onSuccess: () => qc.invalidateQueries({ queryKey: ["findings", f.review_id] }),
   });
   return (
-    <li className={clsx("rounded-lg border border-l-4 border-slate-200 p-3 dark:border-slate-800", SEV_EDGE[f.severity])}>
+    <li className={clsx("border-l-[3px] py-2.5 pr-1 pl-3 hover:bg-hover", SEV_EDGE[f.severity])}>
       <button className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left sm:flex-nowrap" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Badge tone={SEV_TONE[f.severity]}>{sentence(f.severity)}</Badge>
         <span className="flex-1 font-semibold max-sm:basis-full">{f.title}</span>
@@ -200,6 +201,11 @@ function FindingCard({
   );
 }
 
+const REPORT_TABS = [
+  { key: "overview", label: "Overview" }, { key: "findings", label: "Findings" }, { key: "architecture", label: "Architecture" },
+  { key: "pipelines", label: "Data pipelines" }, { key: "cloud", label: "Cloud options" }, { key: "cost", label: "Cost" }, { key: "export", label: "Export and share" },
+] as const;
+
 function Report() {
   const qc = useQueryClient();
   const id = useSearchParams().get("id") ?? "";
@@ -253,6 +259,7 @@ function Report() {
     [findings.data, area, status],
   );
   const groups = useSteps(useMemo(() => groupFindings(shown), [shown]), `${area} ${status}`);
+  const tab = useHashTab(REPORT_TABS, "overview");
 
   if (review.isLoading) return <Loading />;
   if (review.error || !review.data) return <ErrorNotice error={review.error ?? new Error("Review not found")} onRetry={() => review.refetch()} />;
@@ -275,13 +282,27 @@ function Report() {
         description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
         actions={project.data && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>}
       />
-      <section className="panel mb-3 px-4 py-3" aria-label="Review overview"><div><p className="text-xs font-semibold text-fg-muted">Evidence-based assessment</p><h2 className="mt-0.5 text-[17px] font-semibold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</h2><p className="mt-1 text-sm text-fg-muted">{done ? "Start with the highest risks. Every finding shows the file and line it came from." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{sentence(r.status)}</span>{r.finished_at && <span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{done ? "Finished" : "Stopped"} {fmtDate(r.finished_at)}</span>}</div></div></section>
-      {done && <StatTiles items={[
-        { icon: Gauge, tone: "green", label: "Overall score", value: r.overall_score == null ? "–" : `${Math.round(r.overall_score)} / 100` },
-        { icon: TriangleAlert, tone: "red", label: "High risks", value: highRisk(r) },
-        { icon: ListChecks, tone: "amber", label: "Open findings", value: findings.data ? findings.data.filter((f) => f.status === "open").length : findings.error ? "–" : "…" },
-        { icon: ShieldCheck, tone: "purple", label: "Areas checked", value: r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} of ${r.coverage.score_coverage.total}` : "–" },
-      ]} />}
+      <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
+        <div className="flex flex-wrap items-center gap-4 p-4">
+          <ScoreRing score={done ? r.overall_score : null} size={64} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[17px] font-semibold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</p>
+            <p className="text-sm text-fg-muted">{done ? "Start with the highest risks. Every finding shows the file and line it came from." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge tone={statusTone(r.status)}>{sentence(r.status)}</Badge>
+              {r.finished_at && <span className="text-xs text-fg-muted">{done ? "Finished" : "Stopped"} {fmtDate(r.finished_at)}</span>}
+              {done && <SeverityBadges counts={r.finding_counts} empty="No findings" />}
+            </div>
+          </div>
+          {done && <dl className="grid grid-cols-3 gap-x-6 gap-y-1 text-sm">
+            <div><dt className="text-xs text-fg-muted">High risks</dt><dd className="text-xl font-bold tabular-nums">{highRisk(r)}</dd></div>
+            <div><dt className="text-xs text-fg-muted">Open findings</dt><dd className="text-xl font-bold tabular-nums">{findings.data ? findings.data.filter((f) => f.status === "open").length : findings.error ? "–" : "…"}</dd></div>
+            <div><dt className="text-xs text-fg-muted">Areas checked</dt><dd className="text-xl font-bold tabular-nums">{r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} of ${r.coverage.score_coverage.total}` : "–"}</dd></div>
+          </dl>}
+        </div>
+        {done && <TabBar label="Report sections" active={tab} items={REPORT_TABS.filter((t) => t.key !== "pipelines" || r.profile.pipelines).map((t) => t.key === "findings" ? { ...t, count: findings.data?.filter((f) => f.status === "open").length } : t)} />}
+      </section>
+      
       {pr && (
         <p className="mb-4 text-sm">
           <a className="text-link hover:underline" href={pr.url} target="_blank" rel="noreferrer">
@@ -312,7 +333,7 @@ function Report() {
             <Card title="What the report covers">
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {AREAS.map((a) => (
-                  <li key={a} className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 font-semibold dark:bg-slate-800">
+                  <li key={a} className="flex items-center gap-2.5 rounded-lg bg-app p-2.5 font-semibold">
                     <span className={clsx("size-2.5 shrink-0 rounded-full", "bg-brand-600")} aria-hidden />{AREA_LABEL[a]}
                   </li>
                 ))}
@@ -336,7 +357,7 @@ function Report() {
       )}
       {done && (
         <div className="space-y-3">
-          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Review sections">{[["#review-health", "Health", "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200"], ["#review-scores", "Area scores", "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-200"], ["#review-architecture", "Architecture", "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-200"], ["#review-findings", "Findings", "bg-orange-100 text-orange-900 dark:bg-orange-950 dark:text-orange-200"]].map(([href, label, tone]) => <a key={href} href={href} className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:brightness-95 dark:hover:brightness-125 ${tone}`}><span className="size-2 rounded-full bg-current" aria-hidden/>{label}</a>)}</nav>
+          {tab === "overview" && <>
           <div className="grid items-start gap-3 xl:grid-cols-3">
             <div id="review-health" className="scroll-mt-20"><Card title="Overall health">
               <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>
@@ -389,11 +410,11 @@ function Report() {
                     key={a}
                     onClick={() => {
                       setArea(area === a ? "all" : a);
-                      if (area !== a) document.getElementById("review-findings")?.scrollIntoView({ behavior: "smooth" });
+                      if (area !== a) location.hash = "findings";
                     }}
                     title={`Show ${AREA_LABEL[a]} findings`}
                     aria-pressed={area === a}
-                    className={clsx("rounded-md p-3 text-left", area === a ? "bg-brand-50 text-link dark:bg-brand-700/20" : "bg-app")}
+                    className={clsx("rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
                   >
                     <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
                     <div className={clsx("text-2xl font-semibold", v != null ? scoreColor(v) : "text-slate-500")}>{v ?? "—"}</div>
@@ -405,16 +426,6 @@ function Report() {
           </Card></div>
 
           <CoveragePanel coverage={r.coverage} />
-
-          {archView && <div id="review-architecture" className="scroll-mt-20"><Architecture view={archView} narrativePending={narrativePending(review.data)} /></div>}
-
-          {r.profile.pipelines && (
-            <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} />
-          )}
-
-          <CloudOptions view={cloudView(prof, r.target_cloud)} aiReason={r.coverage.ai?.used ? r.coverage.ai.partial_reason : r.coverage.ai?.reason} />
-
-          <CostEfficiency view={costView(prof)} />
 
           {!!ai?.requirements_refined?.length && (
             <Card title={ai.requirements_basis === "inferred_from_code" ? "Inferred product capabilities" : "Refined requirements"}>
@@ -445,18 +456,33 @@ function Report() {
             </Card>
           )}
 
+          </>}
+
+          {tab === "architecture" && (archView ? <div id="review-architecture"><Architecture view={archView} narrativePending={narrativePending(review.data)} /></div>
+            : <Card><IllustratedEmpty title="No architecture map for this review" scene="reviews"><p>Add code or infrastructure files to the project and run the review again to map components.</p></IllustratedEmpty></Card>)}
+
+          {tab === "pipelines" && r.profile.pipelines && (
+            <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} />
+          )}
+
+          {tab === "cloud" && <CloudOptions view={cloudView(prof, r.target_cloud)} aiReason={r.coverage.ai?.used ? r.coverage.ai.partial_reason : r.coverage.ai?.reason} />}
+
+          {tab === "cost" && <CostEfficiency view={costView(prof)} />}
+
+          {tab === "export" && <>
           <ReportExport reviewId={r.id} canShare={canRun} />
           <InviteTeam review />
+          </>}
 
-          <div id="review-findings" className="scroll-mt-20"><Card
+          {tab === "findings" && <div id="review-findings"><Card
             title={`Findings (${shown.length})`}
             actions={
               <div className="flex flex-wrap gap-2">
-                <Select value={area} onChange={(e) => setArea(e.target.value as Area | "all")} aria-label="Area">
+                <Select className="w-auto" value={area} onChange={(e) => setArea(e.target.value as Area | "all")} aria-label="Area">
                   <option value="all">All areas</option>
                   {areas.map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
                 </Select>
-                <Select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+                <Select className="w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
                   <option value="open">Open</option>
                   <option value="accepted">Accepted</option>
                   <option value="fixed">Fixed</option>
@@ -467,7 +493,7 @@ function Report() {
             }
           >
             {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
-              <ul className="space-y-2">{groups.items?.map(({ finding: f, children }) => (
+              <ul className="-mx-4 divide-y divide-divider border-y border-divider">{groups.items?.map(({ finding: f, children }) => (
                 <FindingCard
                   key={f.id}
                   f={f}
@@ -481,7 +507,7 @@ function Report() {
             )}
             <ListFooter {...groups.footer} />
             <ErrorNotice error={integrations.error ?? tickets.error} onRetry={integrations.error ? () => integrations.refetch() : () => tickets.refetch()} />
-          </Card></div>
+          </Card></div>}
         </div>
       )}
     </>

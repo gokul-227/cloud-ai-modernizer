@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { Boxes, FileSearch, Folder, Route } from "lucide-react";
+import {  Folder } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, fmtDate } from "@/components/ui";
@@ -10,7 +10,6 @@ import { ScoreRing } from "@/components/review/Score";
 import { PagesFooter } from "@/components/ListFooter";
 import { api, type Page, type Project, type Review } from "@/lib/api";
 import { pageTotal, useDebounced, usePages, useReviewSummary, useWorkspaces } from "@/lib/lists";
-import { InfoTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
@@ -79,12 +78,7 @@ export default function Projects() {
     <>
       <PageHeader title="Projects" description="A project is one application or system you want to understand, modernize or migrate."
         actions={canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
-      <section className="panel mb-3 px-4 py-3" aria-label="Project portfolio overview"><div><p className="text-xs font-semibold text-fg-muted">Project portfolio</p><h2 className="mt-0.5 text-[17px] font-semibold">Applications you can modernize</h2><p className="mt-1 max-w-2xl text-sm text-fg-muted">Keep project context, source connections and review history together. Use search and workspace filters to find an application quickly.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span></div></div></section>
-      <InfoTiles items={[
-        { icon: Boxes, tone: "blue", title: "Organize applications", text: "Group related services in workspaces." },
-        { icon: FileSearch, tone: "purple", title: "Review with evidence", text: "See findings connected to files and lines." },
-        { icon: Route, tone: "green", title: "Plan modernization", text: "Use review results to guide the next step." },
-      ]} />
+      <div className="mb-3 flex flex-wrap gap-2" aria-label="Project portfolio overview"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span></div>
       <div className="page-grid">
         <div><section className="panel p-4" aria-label="Project list">
           {reviews.error && <div className="mb-3"><ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /></div>}

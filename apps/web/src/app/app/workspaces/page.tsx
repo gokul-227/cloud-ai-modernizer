@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { Archive, ShieldCheck, Users } from "lucide-react";
+import {  Users } from "lucide-react";
 import { useState } from "react";
 import { RecentChanges } from "@/components/RecentChanges";
 import { Dialog } from "@/components/Dialog";
@@ -10,7 +10,6 @@ import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Su
 import { PagesFooter } from "@/components/ListFooter";
 import { api, type Workspace } from "@/lib/api";
 import { pageTotal, useDebounced, usePages, useRecentProjects } from "@/lib/lists";
-import { InfoTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
@@ -51,12 +50,7 @@ export default function Workspaces() {
   return (
     <>
       <PageHeader title="Workspaces" description="Group projects by team, product or client." />
-      <section className="panel mb-3 px-4 py-3" aria-label="Workspace overview"><div><p className="text-xs font-semibold text-fg-muted">Organization structure</p><h2 className="mt-0.5 text-[17px] font-semibold">Group work around your teams</h2><p className="mt-1 max-w-2xl text-sm text-fg-muted">Workspaces keep related projects together. Archive a workspace when it is no longer active; projects remain available.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{list.total ?? "…"} {term ? "found" : archived ? "archived and active" : "active"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.data ? `${pageTotal(projects.data)} projects` : "Projects loading"}</span></div></div></section>
-      <InfoTiles items={[
-        { icon: Users, tone: "purple", title: "Team structure", text: "Keep projects grouped by product or team." },
-        { icon: ShieldCheck, tone: "blue", title: "Project access", text: "Members work within their organization role, plus any role given on a workspace." },
-        { icon: Archive, tone: "green", title: "Flexible lifecycle", text: "Archive and restore workspaces as needs change." },
-      ]} />
+      <div className="mb-3 flex flex-wrap gap-2" aria-label="Workspace overview"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{list.total ?? "…"} {term ? "found" : archived ? "archived and active" : "active"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.data ? `${pageTotal(projects.data)} projects` : "Projects loading"}</span></div>
       <div className="page-grid">
         <div>
         {canCreate && <Card title="New workspace">

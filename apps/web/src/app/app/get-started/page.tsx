@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch, Lock, Network, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch,  Network, ShieldCheck,  Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -28,7 +28,6 @@ import {
 import { newIdempotencyKey } from "@/lib/hooks";
 import { useAccess } from "@/lib/access";
 import { NoAccess } from "@/components/NoAccess";
-import { InfoTiles } from "@/components/StatTiles";
 
 const STEP_HEADING: Record<Step, string> = {
   project: "What do you want to review?",
@@ -380,11 +379,6 @@ export default function GetStarted() {
           </div>
         </form>
       </div>
-      <InfoTiles items={[
-        { icon: Lock, tone: "blue", title: "Read, never run", text: "We read your code to find problems. Nothing in it is executed." },
-        { icon: FileText, tone: "purple", title: "Only what matters", text: "Build output, node_modules and .git are left out." },
-        { icon: Trash2, tone: "green", title: "Yours to remove", text: "Delete a source from its project at any time." },
-      ]} />
       </div>
       <div>
         <Card title="What you get">
