@@ -8,7 +8,6 @@ import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHea
 import { api, session, type Invitation, type Member, type Page } from "@/lib/api";
 import { useInviteAccess } from "@/components/InviteTeam";
 import { invitationPath, pendingInvitation } from "@/lib/invitations";
-import {  ShieldCheck } from "lucide-react";
 import { PermissionList } from "@/components/PermissionList";
 import { Avatar } from "@/components/Avatar";
 import { useAccess } from "@/lib/access";

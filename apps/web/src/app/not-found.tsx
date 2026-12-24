@@ -1,6 +1,23 @@
 import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
 import type { Metadata } from "next";
-import { CloudOff, Home, Search } from "lucide-react";
+import { FileQuestion, Home } from "lucide-react";
 export const metadata: Metadata = { title: "Page not found", robots: { index: false, follow: false } };
-export default function NotFound() { return <PublicShell><section className="public-hero mx-auto my-8 grid max-w-5xl items-center gap-6 rounded-2xl p-6 sm:grid-cols-2 sm:p-10"><div><span className="color-tile grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-500 text-white"><CloudOff size={28}/></span><p className="mt-5 font-semibold text-link">404 · Page not found</p><h1 className="mt-2 text-3xl font-bold">This page has moved out of reach.</h1><p className="mt-3 text-fg-muted">Try a popular destination or return to the homepage.</p><nav className="mt-5 flex flex-wrap gap-3"><Link className="action bg-brand-600 text-white" href="/"><Home size={18}/>Home</Link><Link className="action bg-white" href="/product/"><Search size={18}/>Explore product</Link><Link className="action bg-white" href="/guides/">Read guides</Link></nav></div><div className="rounded-2xl bg-white/70 p-6 text-center dark:bg-slate-900/40"><div className="mx-auto grid size-40 place-items-center rounded-full bg-gradient-to-br from-blue-200 via-violet-200 to-pink-200 text-7xl">☁️</div><p className="mt-4 font-semibold">Your cloud plan is still here</p><Link className="mt-3 inline-block text-link underline" href="/login/">Sign in to continue</Link></div></section></PublicShell>; }
+export default function NotFound() {
+  return (
+    <PublicShell>
+      <section className="panel mx-auto my-10 max-w-xl p-6 text-center sm:p-8">
+        <span className="mx-auto grid size-14 place-items-center rounded-full bg-pressed text-fg-muted"><FileQuestion size={28} aria-hidden /></span>
+        <p className="mt-4 text-sm font-semibold text-fg-muted">404 · Page not found</p>
+        <h1 className="mt-1 text-2xl font-bold">This page isn’t available</h1>
+        <p className="mt-2 text-fg-muted">The link may be broken or the page may have moved. Use search in the top bar, or go to one of these pages.</p>
+        <nav aria-label="Popular pages" className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link className="action bg-brand-600 text-white hover:bg-brand-700" href="/"><Home size={18} aria-hidden />Home</Link>
+          <Link className="action bg-pressed hover:brightness-95" href="/product/">Product</Link>
+          <Link className="action bg-pressed hover:brightness-95" href="/guides/">Guides</Link>
+          <Link className="action bg-pressed hover:brightness-95" href="/login/">Sign in</Link>
+        </nav>
+      </section>
+    </PublicShell>
+  );
+}

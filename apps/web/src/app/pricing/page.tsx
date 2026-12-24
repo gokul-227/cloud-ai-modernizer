@@ -40,7 +40,7 @@ export default function Page() {
       <JsonLd data={productJsonLd()} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing/" }])} />
       <div className="mx-auto max-w-7xl space-y-4 px-3 py-5 sm:px-6 lg:px-8">
-        <section className="public-hero grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10">
+        <section className="panel grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10">
           <div>
             <p className="font-semibold text-link">Simple launch pricing</p>
             <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Start modernising for free.</h1>
@@ -55,8 +55,8 @@ export default function Page() {
             <p className="text-sm text-slate-500">No payment card needed</p>
             <hr className="my-4 border-divider" />
             <ul className="space-y-3">
-              {planPoints.map(({ icon: Icon, label, tile }) => (
-                <li key={label} className="flex items-center gap-3"><span className={`color-tile grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={18} aria-hidden /></span>{label}</li>
+              {planPoints.map(({ icon: Icon, label}) => (
+                <li key={label} className="flex items-center gap-3"><span className={`grid size-9 shrink-0 place-items-center rounded-full bg-tint text-link`}><Icon size={18} aria-hidden /></span>{label}</li>
               ))}
             </ul>
           </div>
@@ -65,9 +65,9 @@ export default function Page() {
         <section aria-labelledby="ways">
           <h2 id="ways" className="mb-3 text-xl font-bold">Three ways to use it</h2>
           <div className="grid gap-3 md:grid-cols-3">
-            {ways.map(({ icon: Icon, title, text, tile }) => (
+            {ways.map(({ icon: Icon, title, text}) => (
               <div key={title} className="panel flex gap-3 p-4">
-                <span className={`color-tile grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${tile} text-white`}><Icon size={21} aria-hidden /></span>
+                <span className={`grid size-11 shrink-0 place-items-center rounded-xl bg-tint text-link`}><Icon size={21} aria-hidden /></span>
                 <div><h3 className="text-[17px] font-semibold">{title}</h3><p className="mt-1 text-fg-muted">{text}</p></div>
               </div>
             ))}
@@ -99,8 +99,8 @@ export default function Page() {
             { href: "/product/bring-your-own-ai-key/", icon: KeyRound, title: "How your AI key is protected", tile: "from-pink-500 to-fuchsia-500" },
             { href: "/product/code-review/", icon: Workflow, title: "How code review works", tile: "from-amber-500 to-orange-400" },
             { href: "/product/migration-plans/", icon: Network, title: "What a migration plan includes", tile: "from-sky-500 to-blue-500" },
-          ].map(({ href, icon: Icon, title, tile }) => (
-            <Link key={href} href={href} className="panel flex items-center gap-3 p-4 font-semibold hover:bg-hover"><span className={`color-tile grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
+          ].map(({ href, icon: Icon, title}) => (
+            <Link key={href} href={href} className="panel flex items-center gap-3 p-4 font-semibold hover:bg-hover"><span className={`grid size-10 shrink-0 place-items-center rounded-full bg-tint text-link`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
           ))}
         </div>
       </div>

@@ -1,10 +1,8 @@
-import { GUIDES } from "@/lib/guides";
 import Link from "next/link";
 import { ArrowRight, CheckSquare } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { type Guide, getGuide } from "@/lib/guides";
 import { BRAND_NAME, articleJsonLd, faqJsonLd } from "@/lib/publicPages";
-import { GuideCover } from "@/components/public/GuideCover";
 
 export function GuideView({ guide }: { guide: Guide }) {
   const relatedGuides = guide.relatedGuideSlugs.map((slug) => getGuide(slug));
@@ -30,7 +28,6 @@ export function GuideView({ guide }: { guide: Guide }) {
     >
       <article className="space-y-5">
         <header className="panel p-6 sm:p-8">
-          <GuideCover variant={GUIDES.findIndex((item) => item.slug === guide.slug)} />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-link">
             <span>{guide.category}</span>
             <span aria-hidden className="text-slate-400">·</span>

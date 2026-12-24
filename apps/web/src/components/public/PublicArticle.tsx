@@ -6,7 +6,6 @@ import { Breadcrumbs } from "@/components/public/Breadcrumbs";
 import { JsonLd } from "@/components/public/JsonLd";
 import { PublicShell } from "@/components/public/PublicShell";
 import { type BreadcrumbItem, breadcrumbJsonLd } from "@/lib/publicPages";
-import { ProductJourneyArt } from "@/components/public/ProductJourneyArt";
 import { GUIDES } from "@/lib/guides";
 
 export function StartFreeButton({ className = "", onColour = false }: { className?: string; onColour?: boolean }) {
@@ -29,12 +28,12 @@ export function PublicCta({
   body?: string;
 }) {
   return (
-    <section className="public-cta flex flex-wrap items-center justify-between gap-4 rounded-xl p-5 sm:p-7">
+    <section className="panel flex flex-wrap items-center justify-between gap-4 p-5">
       <div className="max-w-xl">
         <h2 className="text-xl font-bold">{title}</h2>
         <p className="mt-1 text-fg-muted">{body}</p>
       </div>
-      <StartFreeButton onColour />
+      <StartFreeButton />
     </section>
   );
 }
@@ -58,18 +57,17 @@ export function PublicPageFrame({
       ))}
       <div className={`mx-auto w-full ${maxWidth} px-3 py-6 sm:px-6 lg:px-8`}>
         <Breadcrumbs items={breadcrumbs} />
-        {breadcrumbs.some((item) => item.path.startsWith("/product/") && item.path !== "/product/") && <ProductJourneyArt title={breadcrumbs.at(-1)?.name ?? "Product workflow"} />}
-        <div className="public-layout mt-3">
+                <div className="public-layout mt-3">
           <aside className="public-rail hidden xl:block" aria-label="Explore AI Software Modernizer">
             <div className="sticky top-[4.5rem] space-y-3"><nav className="panel space-y-0.5 p-2">
               {[
                 ["/product/", "Product", Layers, "from-violet-500 to-indigo-500"], ["/guides/", "Guides", BookOpen, "from-emerald-500 to-teal-400"], ["/security/", "Security", ShieldCheck, "from-rose-500 to-orange-400"], ["/faq/", "FAQ", HelpCircle, "from-amber-500 to-orange-400"], ["/pricing/", "Pricing", Tag, "from-pink-500 to-fuchsia-500"],
-              ].map(([href, label, Icon, tile]) => {
+              ].map(([href, label, Icon]) => {
                 const ItemIcon = Icon as typeof Layers;
-                return <Link key={href as string} href={href as string} className="flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-hover"><span className={`color-tile grid size-9 place-items-center rounded-full bg-gradient-to-br ${tile as string} text-white`}><ItemIcon size={18}/></span>{label as string}</Link>;
+                return <Link key={href as string} href={href as string} className="flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-hover"><span className={`grid size-9 place-items-center rounded-full bg-tint text-link`}><ItemIcon size={18}/></span>{label as string}</Link>;
               })}
             </nav>
-            <section className="public-rail-promo rounded-xl p-4 text-white"><FileSearch size={22}/><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-white">Review a repository without running its code.</p><StartFreeButton className="mt-3" onColour /></section>
+            <section className="panel p-4"><FileSearch size={22} className="text-link" aria-hidden /><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-fg-muted">Review a repository without running its code.</p><StartFreeButton className="mt-3" /></section>
             <section className="panel p-4"><h2 className="font-bold">Featured guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section></div>
           </aside>
           <div className="public-content space-y-5">{children}</div>

@@ -17,11 +17,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   return new ImageResponse(
     <div style={{
       width: "100%", height: "100%", display: "flex", padding: 68, alignItems: "center",
-      background: "linear-gradient(120deg, #073ea6, #4528a6)", color: "white",
+      background: "#0E7C74", color: "white",
     }}>
       <div style={{ display: "flex", flexDirection: "column", width: 720 }}>
         <div style={{ fontSize: 36 }}>{BRAND_NAME}</div>
-        <div style={{ marginTop: 64, color: "#99f6e4", fontSize: 24, letterSpacing: 4 }}>{topic}</div>
+        <div style={{ marginTop: 64, color: "#C3E6E2", fontSize: 24, letterSpacing: 4 }}>{topic}</div>
         <div style={{ fontSize: 64, lineHeight: 1.08, marginTop: 20, letterSpacing: -2 }}>{title}</div>
         <div style={{ marginTop: 60, fontSize: 27, color: "#daeaff" }}>ai-software-modernizer.com</div>
       </div>

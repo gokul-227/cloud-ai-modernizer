@@ -104,6 +104,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.public-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
+@media (width >= 1100px) { .public-layout { grid-template-columns: 220px minmax(0,1fr); } .public-layout > .public-rail:first-child { display: block; } }
+@media (width >= 1536px) { .public-layout { grid-template-columns: 220px minmax(0,1fr) 240px; } }
+.public-content > section.panel h2:first-child { margin-bottom: .25rem; }
 @utility action {
   @apply inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
 }

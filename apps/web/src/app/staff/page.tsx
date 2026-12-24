@@ -251,7 +251,7 @@ export default function StaffPage() {
     <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
       className={rail ? "flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-panel aria-[current=page]:bg-panel aria-[current=page]:text-link" :
         "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-[3px] border-transparent text-slate-500 aria-[current=page]:border-brand-600 aria-[current=page]:text-link"}>
-      <span className={`grid shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm ${rail ? "size-9" : "size-7"} ${tileColors[index % tileColors.length]}`}><Icon size={rail ? 18 : 16} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
+      <span className={`grid shrink-0 place-items-center rounded-full bg-tint text-link ${tileColors[index % tileColors.length]}`}><Icon size={rail ? 18 : 16} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
     </a>);
   const rail = (close?: () => void) => <nav aria-label={close ? "All sections" : "Staff sections"}>{links(true,close)}
     <p className="p-3 text-sm text-slate-500">Billing is switched off during launch</p>

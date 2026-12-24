@@ -66,7 +66,7 @@ function Board({plan, editable, save, busy}: {
   const items = new Map(plan.components.map(c=>[c.id,c]));
   return <div className="space-y-4">
     {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
-      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-full bg-gradient-to-r from-orange-600 to-amber-700 px-3 py-1 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span></h3>
+      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span></h3>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
         <div className="space-y-2">
           <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
@@ -131,8 +131,8 @@ export function MigrationPlan({projectId}:{projectId:string}) {
   return <section className="min-w-0 space-y-3" aria-label="Migration plan">
     <Card title="Migration plan">
       {result.error ? <ErrorNotice error={result.error}/> : !data ? <Loading/> : <div className="space-y-3">
-        {!plan && <div className="flex items-center gap-4 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 p-4 dark:from-orange-950/60 dark:to-amber-950/40">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white"><Route size={20} aria-hidden/></span>
+        {!plan && <div className="flex items-center gap-4 rounded-lg bg-app p-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-link"><Route size={20} aria-hidden/></span>
           <div><p className="font-semibold">{reviewed ? data.can_edit ? "Ready to plan" : "No plan yet" : "Run a review first"}</p>
             <p className="text-fg-muted">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "Choose a cloud. You get components in waves, a strategy and risk for each, and starter Terraform." : "Someone who can run reviews on this project can create one."}</p></div>
         </div>}

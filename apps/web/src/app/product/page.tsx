@@ -6,7 +6,6 @@ import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/");
 const capabilityIcons = [Code2, Network, GitBranch, Workflow, Layers3, Sparkles];
-const capabilityColours = ["from-blue-500 to-cyan-400", "from-violet-500 to-indigo-500", "from-emerald-500 to-teal-400", "from-orange-500 to-amber-400", "from-rose-500 to-pink-400", "from-sky-500 to-blue-400"];
 
 export default function ProductPage() {
   return (
@@ -47,7 +46,7 @@ export default function ProductPage() {
           {PRODUCT_CAPABILITIES.map((cap, index) => {
             const Icon = capabilityIcons[index % capabilityIcons.length];
             return <article key={cap.path} className="panel flex flex-col overflow-hidden p-5 transition hover:-translate-y-0.5">
-              <span className={`color-tile mb-3 grid size-12 place-items-center rounded-2xl bg-gradient-to-br ${capabilityColours[index % capabilityColours.length]} text-white`}><Icon size={23} aria-hidden /></span>
+              <span className={`mb-3 grid size-12 place-items-center rounded-2xl bg-tint text-link`}><Icon size={23} aria-hidden /></span>
               <p className="text-xs font-semibold text-link">{cap.label}</p>
               <h3 className="mt-1 text-[17px] font-semibold">{cap.shortTitle}</h3>
               <p className="mt-2 text-fg-muted">{cap.summary}</p>

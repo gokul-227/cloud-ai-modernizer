@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { PublicShell } from "@/components/public/PublicShell";
 
 export type Step = [LucideIcon, string, string];
-const TILES = ["from-blue-500 to-cyan-500", "from-violet-500 to-indigo-500", "from-emerald-500 to-teal-500"];
 
 export function Setup({ title, children, signedOut = false, invite = false, create = false, steps: given, active: current }: {
   title: string;
@@ -29,10 +28,10 @@ export function Setup({ title, children, signedOut = false, invite = false, crea
     <PublicShell account={!signedOut}>
       <div className="mx-auto grid max-w-5xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[320px_1fr] md:gap-6 md:py-10">
         <aside aria-label="Account setup" className="panel overflow-hidden">
-          <div className="hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-violet-700 p-4 text-white md:block">
+          <div className="hidden border-b border-divider p-4 md:block">
             
-            <p className="mt-2 font-semibold">{invite ? "Work on reviews together" : "From legacy code to a clear plan"}</p>
-            <p className="mt-1 text-xs text-blue-50">Reviews, findings, architecture and cloud options in one place.</p>
+            <p className="font-semibold">{invite ? "Work on reviews together" : "From legacy code to a clear plan"}</p>
+            <p className="mt-1 text-xs text-fg-muted">Reviews, findings, architecture and cloud options in one place.</p>
           </div>
           <div className="p-3 md:p-4">
           <p className="mb-3 text-xs font-semibold text-fg-muted">
@@ -42,12 +41,12 @@ export function Setup({ title, children, signedOut = false, invite = false, crea
             {steps.map(([Icon, label, detail], index) => (
               <li key={label} aria-current={index === active ? "step" : undefined}
                 className="flex flex-col items-center gap-2 rounded-lg p-2 text-center aria-[current=step]:soft md:flex-row md:gap-3 md:p-3 md:text-left">
-                <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white ${TILES[index % 3]}`}>
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-tint text-link`}>
                   <Icon size={20} aria-hidden />
                 </span>
                 <div>
                   <p className="text-xs font-semibold md:text-sm">{label}</p>
-                  <p className="hidden text-xs text-slate-600 md:block dark:text-slate-400">{detail}</p>
+                  <p className="hidden text-xs text-fg-muted md:block">{detail}</p>
                 </div>
               </li>
             ))}

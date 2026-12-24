@@ -6,7 +6,6 @@ import { faqJsonLd, publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/faq/");
 const faqIcons = [CircleHelp, Cloud, KeyRound, ShieldCheck, WalletCards];
-const faqTones = ["from-blue-500 to-cyan-400", "from-violet-500 to-indigo-500", "from-emerald-500 to-teal-400", "from-rose-500 to-orange-400", "from-amber-500 to-orange-400"];
 
 export default function FaqPage() {
   return (
@@ -34,7 +33,7 @@ export default function FaqPage() {
           const Icon = faqIcons[index % faqIcons.length];
           return (
           <section key={group.title} className="panel px-5 py-2 sm:px-6">
-            <h2 className="flex items-center gap-3 py-3 text-xl font-bold"><span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${faqTones[index % faqTones.length]} text-white`}><Icon size={20} aria-hidden /></span>{group.title}</h2>
+            <h2 className="flex items-center gap-3 py-3 text-xl font-bold"><span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-tint text-link`}><Icon size={20} aria-hidden /></span>{group.title}</h2>
             <div className="divide-y divide-divider">
               {group.items.map((item) => (
                 <details key={item.question} className="py-3">

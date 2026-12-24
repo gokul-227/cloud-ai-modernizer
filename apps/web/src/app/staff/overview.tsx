@@ -40,7 +40,7 @@ function Feed({ view, title, empty, actor }: { view: string; title: string; empt
       !data ? <Loading/> : !data.length ? <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800"><p className="font-medium">{empty}</p><p className="mt-1 text-xs text-slate-500">New platform records will appear here as they are created.</p></div> :
       <ul className="divide-y divide-divider">
         {data.map(row => <li key={row.id} className="flex items-start gap-2 py-2">
-          <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white ${view === "jobs" ? "from-rose-500 to-red-500" : view === "audit" ? "from-teal-500 to-cyan-500" : "from-amber-500 to-orange-500"}`}>{view === "jobs" ? <TriangleAlert size={18}/> :
+          <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-tint text-link`}>{view === "jobs" ? <TriangleAlert size={18}/> :
             view === "audit" ? <ClipboardList size={18}/> : <Building2 size={18}/>}</span>
           <div>
             {view === "organizations" ? <a className="font-semibold text-link" href={"#organizations/"+row.id}>{row.name}</a> :
