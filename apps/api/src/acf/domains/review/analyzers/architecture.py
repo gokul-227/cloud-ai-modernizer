@@ -435,8 +435,8 @@ def _env_pairs(value: Any) -> list[tuple[str, str | None]]:
                 k, _, v = item.partition("=")
                 out.append((k.strip(), v.strip() if v else None))
             elif isinstance(item, dict) and item.get("name"):
-                v = item.get("value")
-                out.append((str(item["name"]), str(v) if isinstance(v, str | int) else None))
+                raw_value = item.get("value")
+                out.append((str(item["name"]), str(raw_value) if isinstance(raw_value, str | int) else None))
     return out
 
 
@@ -660,8 +660,8 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
                 break
     # A workload mounting / reading a Secret or ConfigMap that names another component (service binding,
     # DB host) depends on that component.
-    for src, ref, path in config_refs:
-        for host in {_slug(ref), *config_hosts.get(_slug(ref), set())}:
+    for src, config_name, path in config_refs:
+        for host in {_slug(config_name), *config_hosts.get(_slug(config_name), set())}:
             dst = g.k8s_services.get(host) or (host if host in g.nodes else None)
             if dst and dst != src and src in g.nodes and g.nodes[dst]["kind"] in DATA_KINDS:
                 g.edge(src, dst, "uses", "declared", path)
@@ -687,7 +687,8 @@ def _serverless(g: _Graph, snap: Snapshot) -> None:
             for fname, fn in functions.items():
                 if not isinstance(fn, dict):
                     continue
-                events = fn.get("events") if isinstance(fn.get("events"), list) else []
+                raw_events = fn.get("events")
+                events = raw_events if isinstance(raw_events, list) else []
                 nid = g.node(
                     str(fname), "function", "Serverless function", f.path, origin="serverless", root=_dirname(f.path)
                 )
@@ -1326,10 +1327,10 @@ def _spring_profiles(g: _Graph, snap: Snapshot, env_vals: list[EnvVal]) -> None:
                 continue
             path = str((n.get("evidence") or [{}])[0].get("path") or "")
             g.edge(s, n["id"], "alternative", "inferred", path)
-            e = g.edges.get((s, n["id"]))
-            if e is not None:
-                e["profile"] = n["profile"]
-                e["alternative"] = not (chosen and n["tech"] in chosen)
+            alternative_edge = g.edges.get((s, n["id"]))
+            if alternative_edge is not None:
+                alternative_edge["profile"] = n["profile"]
+                alternative_edge["alternative"] = not (chosen and n["tech"] in chosen)
     for n in data:
         n["profile_active"] = any(t == n["id"] and not e.get("alternative") for (_, t), e in g.edges.items())
 
@@ -1373,13 +1374,13 @@ def _finalize_data(g: _Graph) -> None:
     for e in g.edges.values():
         if e.get("protocol"):
             continue
-        t = g.nodes[e["target"]]
-        if t["kind"] in DATA_KINDS:
-            hay = f"{t['tech']} {t['kind']}".lower()
+        target_node = g.nodes[e["target"]]
+        if target_node["kind"] in DATA_KINDS:
+            hay = f"{target_node['tech']} {target_node['kind']}".lower()
             proto = next((p for pat, p in EDGE_PROTOCOL if re.search(pat, hay)), None)
-            if proto and t["kind"] != "storage":
+            if proto and target_node["kind"] != "storage":
                 e["protocol"] = proto
-        elif e["kind"] in ("calls", "routes") and t["kind"] in ("service", "frontend", "external", "ai"):
+        elif e["kind"] in ("calls", "routes") and target_node["kind"] in ("service", "frontend", "external", "ai"):
             e["protocol"] = "http"
 
 
@@ -1442,12 +1443,12 @@ def _hide_demo(g: _Graph) -> dict[str, Any] | None:
     gone = set(g.nodes)
     for k in [k for k in g.edges if k[0] not in gone or k[1] not in gone]:
         del g.edges[k]
-    n = len(paths)
+    manifest_count = len(paths)
     return {
         "hidden": len(hidden),
-        "manifests": n,
+        "manifests": manifest_count,
         "nodes": hidden[:30],
-        "label": f"{n} demo manifest{'s' if n != 1 else ''} hidden",
+        "label": f"{manifest_count} demo manifest{'s' if manifest_count != 1 else ''} hidden",
     }
 
 
