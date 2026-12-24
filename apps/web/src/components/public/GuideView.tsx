@@ -55,7 +55,7 @@ export function GuideView({ guide }: { guide: Guide }) {
           </div>
         </header>
 
-        <nav aria-label="On this page" className="panel p-5">
+        <nav aria-label="On this page" className="panel p-5 min-[1100px]:hidden">
           <h2 className="text-base font-bold">On this page</h2>
           <ol className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
             {guide.sections.map((section, index) => (

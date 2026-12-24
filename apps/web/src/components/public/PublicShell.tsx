@@ -196,7 +196,7 @@ export function PublicShell({
       <main id="main" className="flex-1">{children}</main>
 
       {compact ? <footer className="border-t border-divider bg-surface px-4 py-4 text-xs text-fg-muted">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 sm:px-6">
           <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
             {[["/privacy/", "Privacy"], ["/terms/", "Terms"], ["/legal/", "Legal notice"], ["/security/", "Security"], ["/faq/", "FAQ"]].map(([href, label]) =>
               <Link key={href} href={href} className="hover:underline">{label}</Link>)}
@@ -206,8 +206,8 @@ export function PublicShell({
         </div>
       </footer> :
       <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs">
-        {!account && <div className="mx-auto mb-7 max-w-7xl rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
+        {!account && <div className="mx-auto mb-7 max-w-[1232px] rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
+        <div className="mx-auto grid max-w-[1232px] grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
           <div>
             <p className="font-bold text-fg">Product</p>
             <ul className="mt-2 space-y-1.5 text-link">
@@ -275,7 +275,7 @@ export function PublicShell({
             </ul>
           </div>
         </div>
-        <p className="mx-auto mt-8 max-w-7xl border-t border-divider pt-4 text-fg-muted">© {new Date().getFullYear()} {BRAND}</p>
+        <p className="mx-auto mt-8 max-w-[1232px] border-t border-divider pt-4 text-fg-muted">© {new Date().getFullYear()} {BRAND}</p>
       </footer>}
     </div>
   );

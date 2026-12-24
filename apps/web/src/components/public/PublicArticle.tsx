@@ -1,5 +1,4 @@
 import { ArrowRight } from "lucide-react";
-import { BookOpen, FileSearch, HelpCircle, Layers, ShieldCheck, Tag } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Breadcrumbs } from "@/components/public/Breadcrumbs";
@@ -7,6 +6,17 @@ import { JsonLd } from "@/components/public/JsonLd";
 import { PublicShell } from "@/components/public/PublicShell";
 import { type BreadcrumbItem, breadcrumbJsonLd } from "@/lib/publicPages";
 import { GUIDES } from "@/lib/guides";
+import { OnThisPage } from "@/components/public/OnThisPage";
+
+const PRODUCT_PAGES = [
+  ["/product/", "Overview"],
+  ["/product/repository-intelligence/", "Repository intelligence"],
+  ["/product/code-review/", "Code review"],
+  ["/product/migration-plans/", "Migration plans"],
+  ["/product/data-pipelines/", "Data pipelines"],
+  ["/product/integrations/", "Integrations"],
+  ["/product/bring-your-own-ai-key/", "Bring your own AI key"],
+] as const;
 
 export function StartFreeButton({ className = "", onColour = false }: { className?: string; onColour?: boolean }) {
   const colours = onColour ? "bg-white text-link hover:bg-app" : "bg-brand-600 text-white hover:bg-brand-700";
@@ -49,8 +59,9 @@ export function PublicPageFrame({
   children: ReactNode;
   maxWidth?: string;
 }) {
+  const current = breadcrumbs.at(-1)?.path;
   return (
-    <PublicShell currentPath={breadcrumbs.at(-1)?.path}>
+    <PublicShell currentPath={current}>
       <JsonLd data={breadcrumbJsonLd(breadcrumbs)} />
       {extraJsonLd?.map((data, index) => (
         <JsonLd key={index} data={data} />
@@ -58,22 +69,17 @@ export function PublicPageFrame({
       <div className={`mx-auto w-full ${maxWidth} px-3 py-6 sm:px-6 lg:px-8`}>
         <Breadcrumbs items={breadcrumbs} />
                 <div className="public-layout mt-3">
-          <aside className="public-rail hidden xl:block" aria-label="Explore AI Software Modernizer">
-            <div className="sticky top-[4.5rem] space-y-3"><nav className="panel space-y-0.5 p-2">
-              {[
-                ["/product/", "Product", Layers, "from-violet-500 to-indigo-500"], ["/guides/", "Guides", BookOpen, "from-emerald-500 to-teal-400"], ["/security/", "Security", ShieldCheck, "from-rose-500 to-orange-400"], ["/faq/", "FAQ", HelpCircle, "from-amber-500 to-orange-400"], ["/pricing/", "Pricing", Tag, "from-pink-500 to-fuchsia-500"],
-              ].map(([href, label, Icon]) => {
-                const ItemIcon = Icon as typeof Layers;
-                return <Link key={href as string} href={href as string} className="flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-hover"><span className={`grid size-9 place-items-center rounded-full bg-tint text-link`}><ItemIcon size={18}/></span>{label as string}</Link>;
-              })}
-            </nav>
-            <section className="panel p-4"><FileSearch size={22} className="text-link" aria-hidden /><h2 className="mt-2 font-bold">Start with evidence</h2><p className="mt-1 text-sm text-fg-muted">Review a repository without running its code.</p><StartFreeButton className="mt-3" /></section>
-            <section className="panel p-4"><h2 className="font-bold">Featured guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section></div>
+          <aside className="public-rail hidden xl:block" aria-label="Article navigation">
+            <div className="sticky top-[4.5rem] space-y-3">
+              {current?.startsWith("/product/") && <nav aria-label="Product pages" className="panel p-3">
+                <h2 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Product</h2>
+                <ul className="space-y-0.5 text-sm">{PRODUCT_PAGES.map(([href, label]) => <li key={href}><Link href={href} aria-current={current === href ? "page" : undefined} className={`block rounded-md px-2 py-1.5 hover:bg-hover ${current === href ? "bg-tint font-semibold text-link" : "text-fg"}`}>{label}</Link></li>)}</ul>
+              </nav>}
+              <OnThisPage />
+              <section className="panel p-4"><h2 className="font-bold">Featured guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section>
+            </div>
           </aside>
           <div className="public-content space-y-5">{children}</div>
-          <aside className="public-rail hidden 2xl:block" aria-label="Helpful links">
-            <section className="panel sticky top-20 p-4"><h2 className="font-bold">Plan your next step</h2><p className="mt-2 text-sm text-fg-muted">Explore practical migration guidance and product security details.</p><Link className="mt-3 block rounded-lg bg-app p-3 font-semibold text-link dark:bg-violet-950 dark:text-violet-200" href="/guides/">Browse guides →</Link><Link className="mt-2 block rounded-lg bg-emerald-50 p-3 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" href="/security/">Security controls →</Link></section>
-          </aside>
         </div>
       </div>
     </PublicShell>
