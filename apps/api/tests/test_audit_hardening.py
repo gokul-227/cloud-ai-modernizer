@@ -254,3 +254,29 @@ def test_analyzers_stay_linear_on_pathological_files():
     deep = _snap({"app.py": "- " * 20_000})
     architecture.extract(deep)
     quality.scan(deep)
+
+
+async def test_request_bodies_are_bounded(client, make_user):
+    u = await make_user("big")
+    await u.create_org()
+    huge = b'{"name": "x", "content": "' + b"a" * 3_000_000 + b'"}'
+    r = await client.post("/api/v1/workspaces", content=huge, headers={**u.h(), "Content-Type": "application/json"})
+    assert r.status_code == 413 and r.json()["code"] == "too_large"
+    unsigned = await client.post("/webhooks/slack/events", content=huge, headers={"Content-Type": "application/json"})
+    assert unsigned.status_code == 413
+
+    async def chunked():
+        for _ in range(30):
+            yield b"a" * 100_000
+
+    streamed = await client.post("/mcp", content=chunked(), headers={**u.h(), "Content-Type": "application/json"})
+    assert streamed.status_code == 413
+    small = await client.post("/api/v1/workspaces", json={"name": "Main", "slug": "main"}, headers=u.h())
+    assert small.status_code == 201, small.text
+
+    async def small_chunks():
+        yield b'{"jsonrpc": "2.0", "id": 1, '
+        yield b'"method": "ping"}'
+
+    ok = await client.post("/mcp", content=small_chunks(), headers={**u.h(), "Content-Type": "application/json"})
+    assert ok.status_code == 200 and ok.json()["result"] == {}

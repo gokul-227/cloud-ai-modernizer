@@ -31,6 +31,7 @@ from acf.api.routers import (
     workos,
     workspaces,
 )
+from acf.bodylimit import BodyLimit
 from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
 from acf.errors import install_error_handlers
@@ -78,6 +79,9 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Organization-Id", "X-Request-ID"],
         expose_headers=["Content-Disposition", "X-Request-ID", "Retry-After", "Idempotent-Replayed"],
     )
+
+    # Added after the others, so it is the outermost: bodies are bounded before any of them read one.
+    app.add_middleware(BodyLimit, upload_limit=settings.max_upload_bytes)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
