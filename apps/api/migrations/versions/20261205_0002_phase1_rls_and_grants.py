@@ -6,19 +6,16 @@ Create Date: 2026-12-05 22:27:31.570356
 
 """
 
-from typing import Sequence, Union
-
 import os
+from collections.abc import Sequence
 
 from alembic import op
-import sqlalchemy as sa
-
 
 # revision identifiers, used by Alembic.
 revision: str = "0002"
-down_revision: Union[str, Sequence[str], None] = "0001"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "0001"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 TENANT_TABLES = ["api_keys", "roles", "role_assignments", "invitations", "workspaces", "projects", "environments"]
@@ -79,7 +76,7 @@ def upgrade() -> None:
       $$ SELECT NULLIF(current_setting('app.principal', true), '') $$;
     """)
 
-    for t in CRUD_TABLES + ["audit_events"]:
+    for t in [*CRUD_TABLES, "audit_events"]:
         _run(f"ALTER TABLE {t} ENABLE ROW LEVEL SECURITY")
         _run(f"ALTER TABLE {t} FORCE ROW LEVEL SECURITY")
 
@@ -154,7 +151,7 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("REVOKE ALL ON ALL TABLES IN SCHEMA public FROM acf_app")
     op.execute("REVOKE ALL ON SCHEMA public, acf FROM acf_app")
-    for t in CRUD_TABLES + ["audit_events"]:
+    for t in [*CRUD_TABLES, "audit_events"]:
         op.execute(f"ALTER TABLE {t} DISABLE ROW LEVEL SECURITY")
         op.execute(f"DROP POLICY IF EXISTS tenant_isolation ON {t}")
     for pol, t in [

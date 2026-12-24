@@ -1,11 +1,14 @@
 import asyncio
 from logging.config import fileConfig
 
+from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from alembic import context
+import acf.models  # noqa: F401
+from acf.config import get_settings
+from acf.db import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -15,14 +18,6 @@ config = context.config
 # This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-import acf.models  # noqa: F401
-from acf.config import get_settings
-from acf.db import Base
 
 config.set_main_option("sqlalchemy.url", get_settings().migration_database_url)
 target_metadata = Base.metadata

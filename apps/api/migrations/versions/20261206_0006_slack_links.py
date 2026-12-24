@@ -37,7 +37,9 @@ def upgrade() -> None:
             name="fk_slack_user_links_integration",
             ondelete="CASCADE",
         ),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name="fk_slack_user_links_user_id_users", ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["user_id"], ["users.id"], name="fk_slack_user_links_user_id_users", ondelete="CASCADE"
+        ),
         sa.UniqueConstraint("integration_id", "slack_user_id", name="uq_slack_user_links_slack_user"),
     )
     op.create_index("ix_slack_user_links_organization_id", "slack_user_links", ["organization_id"])
