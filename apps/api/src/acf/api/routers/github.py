@@ -25,6 +25,7 @@ from acf.domains.audit.service import Actor, record
 from acf.domains.integrations import github as gh
 from acf.domains.integrations import pr_review
 from acf.domains.integrations.models import Integration
+from acf.domains.tenancy.models import Organization
 from acf.domains.workspace.models import Project
 from acf.errors import Forbidden, NotFound, ProblemError
 from acf.rbac import P
@@ -190,6 +191,8 @@ async def webhook(
         return Response(status_code=204)  # not connected to any organization (yet)
     integration_id, org = row
     await _bind(session, org=org, user=None, principal="system:github")
+    if await session.scalar(select(Organization.deleted_at).where(Organization.id == org)) is not None:
+        return Response(status_code=204)  # deleted organization: no reviews, comments or records
     i = (await session.execute(select(Integration).where(Integration.id == integration_id))).scalar_one()
     action = payload.get("action")
     i.last_event_at = datetime.now(UTC)

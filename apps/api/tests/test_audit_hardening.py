@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pytest
+
+from tests.test_github import github_app  # noqa: F401  (fixture)
 from tests.test_integrations_mcp import api_key, rpc
 from tests.test_reviews_api import setup_project
 
@@ -185,3 +188,33 @@ async def test_reviews_across_organizations_share_a_process_wide_limit(monkeypat
     monkeypatch.setattr(engine, "_review_slots", asyncio.Semaphore(2))
     await asyncio.gather(*(engine.run_review(uuid.uuid4(), uuid.uuid4()) for _ in range(6)))
     assert peak == 2
+
+
+@pytest.mark.usefixtures("github_app")
+async def test_github_webhooks_are_ignored_for_deleted_organizations(client, make_user, owner_db):
+    import json
+
+    from tests.test_github import INSTALL, connect, sign
+
+    u = await make_user("ghdel")
+    await setup_project(u)
+    integ = await connect(client, u)
+    try:
+        assert (await client.delete("/api/v1/organizations/current", headers=u.h())).status_code == 204
+        body = json.dumps(
+            {"action": "opened", "installation": {"id": INSTALL}, "repository": {"full_name": "acme/shop"},
+             "pull_request": {"number": 9}}
+        ).encode()  # fmt: skip
+        r = await client.post(
+            "/webhooks/github",
+            content=body,
+            headers={"X-GitHub-Event": "pull_request", "X-Hub-Signature-256": sign(body)},
+        )
+        assert r.status_code == 204
+        events = await owner_db.fetchval(
+            "SELECT count(*) FROM audit_events WHERE organization_id=$1 AND action='github.pull_request'",
+            __import__("uuid").UUID(u.org),
+        )
+        assert events == 0
+    finally:
+        await owner_db.execute("DELETE FROM integrations WHERE id=$1", __import__("uuid").UUID(integ["id"]))
