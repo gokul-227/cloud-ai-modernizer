@@ -22,10 +22,17 @@ rsync -az --delete -e "ssh -i $KEY" \
   --exclude '.next' --exclude 'out' --exclude '.claude' --exclude '__pycache__' \
   "$ROOT/" "$VM:$REMOTE/repo/"
 
-echo "==> secrets (Infisical -> 0600 env file)"
-infisical export --projectId "$PROJECT_ID" --env "$ENV_NAME" --format dotenv 2>/dev/null \
-  | grep -E '^(ACF_[A-Z0-9_]+|GROQ_API_KEY|CLOUDFLARE_ACCOUNT_ID)=' \
-  | "${SSH[@]}" "umask 077 && cat > $REMOTE/secrets.env.new && mv $REMOTE/secrets.env.new $REMOTE/secrets.env"
+echo "==> secrets (Infisical -> 0600 env file, merged, never dropping a key)"
+# Infisical wins for every key it has; keys that exist only on the VM are kept (a missing key once
+# emptied the tunnel token, 2026-12-24). The previous file is kept as secrets.env.prev. An empty
+# export (logged-out CLI, wrong project) aborts instead of wiping the file.
+EXPORT=$(infisical export --projectId "$PROJECT_ID" --env "$ENV_NAME" --format dotenv 2>/dev/null \
+  | grep -E '^(ACF_[A-Z0-9_]+|GROQ_API_KEY|CLOUDFLARE_ACCOUNT_ID)=' || true)
+[ "$(printf '%s\n' "$EXPORT" | grep -c '^ACF_')" -ge 5 ] || { echo "Infisical export looks empty; not touching secrets" >&2; exit 1; }
+printf '%s\n' "$EXPORT" | "${SSH[@]}" "umask 077 && cd $REMOTE && cat > secrets.env.infisical && cp -p secrets.env secrets.env.prev \
+  && awk -F= 'NR==FNR { seen[\$1]=1; print; next } /^[A-Z0-9_]+=/ && !seen[\$1]' secrets.env.infisical secrets.env > secrets.env.new \
+  && mv secrets.env.new secrets.env && rm -f secrets.env.infisical"
+"${SSH[@]}" "$COMPOSE config -q" || { echo "compose cannot resolve its variables; restore with: cp $REMOTE/secrets.env.prev $REMOTE/secrets.env" >&2; exit 1; }
 
 echo "==> keep the running images as :previous (rollback target)"
 "${SSH[@]}" "for i in acf-api acf-caddy; do docker image inspect \$i:local >/dev/null 2>&1 && docker tag \$i:local \$i:previous; done; true"
