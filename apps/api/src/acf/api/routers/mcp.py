@@ -86,7 +86,7 @@ def _dump(obj: Any) -> Any:
     return obj
 
 
-async def _call(name: str, a: dict[str, Any], ctx: OrgDep) -> Any:
+async def _call(name: object, a: dict[str, Any], ctx: OrgDep) -> Any:
     if name == "list_projects":
         return await workspaces.list_projects(
             ctx, workspace_id=None, cursor=None, limit=200, include_archived=False, q=a.get("q")

@@ -7,13 +7,15 @@ import hashlib
 import logging
 import time
 import uuid
+from collections.abc import Coroutine
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Select, case, func, select, text, update
+from sqlalchemy import CursorResult, Select, case, func, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import OrgDep, SettingsDep, _bind
@@ -54,7 +56,7 @@ async def _project(ctx: OrgDep, project_id: uuid.UUID) -> Project:
 
 
 async def _store_archive(
-    ctx: OrgDep, settings, project: Project, name: str, data: bytes, origin: str | None, kind: str
+    ctx: OrgDep, settings: SettingsDep, project: Project, name: str, data: bytes, origin: str | None, kind: str
 ) -> SourceOut:
     try:
         snap = await asyncio.to_thread(load_zip, data)
@@ -163,24 +165,24 @@ def _status(src: ProductSource) -> str:
 
 def _source_out(src: ProductSource) -> SourceOut:
     out = SourceOut.model_validate(src)
-    out.status = _status(src)
+    out.status = cast(Literal["pending", "ready", "failed"], _status(src))
     return out
 
 
-async def _system_session(org_id: uuid.UUID):
+async def _system_session(org_id: uuid.UUID) -> AsyncSession:
     s = sessionmaker()()
     await s.begin()
     await _bind(s, org=org_id, user=None, principal="system:source-import")
     return s
 
 
-async def _finish_import(org_id: uuid.UUID, source_id: uuid.UUID, stats: dict, **values: object) -> None:
+async def _finish_import(org_id: uuid.UUID, source_id: uuid.UUID, stats: dict[str, Any], **values: object) -> None:
     async with await _system_session(org_id) as s:
         await s.execute(update(ProductSource).where(ProductSource.id == source_id).values(stats=stats, **values))
         await s.commit()
 
 
-async def run_git_import(settings, org_id: uuid.UUID, source_id: uuid.UUID, ref: fetch.RepoRef) -> None:
+async def run_git_import(settings: SettingsDep, org_id: uuid.UUID, source_id: uuid.UUID, ref: fetch.RepoRef) -> None:
     """Background: fetch the snapshot, store the blob, flip the source to ready (or failed)."""
     for _ in range(50):  # the row becomes visible once the request transaction commits
         async with await _system_session(org_id) as s:
@@ -221,7 +223,7 @@ async def run_git_import(settings, org_id: uuid.UUID, source_id: uuid.UUID, ref:
             .values(storage_key=key, sha256=hashlib.sha256(data).hexdigest(), size_bytes=len(data), stats=stats)
         )
         await s.commit()
-    if not res.rowcount:  # deleted while importing
+    if not cast(CursorResult[Any], res).rowcount:  # deleted while importing
         await asyncio.to_thread(path.unlink, missing_ok=True)
 
 
@@ -258,7 +260,7 @@ async def _fail_review(org_id: uuid.UUID, review_id: uuid.UUID, error: str) -> N
         await s.commit()
 
 
-def _spawn(coro) -> None:
+def _spawn(coro: Coroutine[Any, Any, None]) -> None:
     task = asyncio.get_running_loop().create_task(coro)
     _import_tasks.add(task)
     task.add_done_callback(_import_tasks.discard)
@@ -447,7 +449,7 @@ SEVERITY_KEYS = ("critical", "high", "medium", "low", "info")
 ACTIVE = ("queued", "running")
 
 
-def _newest_per_project(status: str | None = None) -> Select[tuple[uuid.UUID]]:
+def _newest_per_project(status: str | None = None) -> Select[uuid.UUID]:
     stmt = select(Review.id).ext(distinct_on(Review.project_id))
     if status:
         stmt = stmt.where(Review.status == status)
@@ -524,7 +526,7 @@ async def _with_counts(ctx: OrgDep, reviews: list[Review]) -> list[ReviewOut]:
 @router.get("/projects/{project_id}/reviews", response_model=Page[ReviewOut])
 async def list_reviews(
     project_id: uuid.UUID, ctx: OrgDep, cursor: str | None = None, limit: int = Query(20, ge=1, le=100)
-):
+) -> Page[ReviewOut]:
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.PROJECT_READ, workspace_id=p.workspace_id, project_id=p.id)
     stmt = select(Review).where(Review.project_id == p.id)
@@ -554,7 +556,7 @@ async def list_all_reviews(
     q: Annotated[str | None, Query(max_length=200, description="Part of the project name")] = None,
     project_id: Annotated[list[uuid.UUID] | None, Query(max_length=100)] = None,
     latest: Annotated[bool, Query(description="Only the newest review of each project")] = False,
-):
+) -> Page[ReviewOut]:
     ctx.require(P.PROJECT_READ)
     stmt = select(Review)
     if project_id:
