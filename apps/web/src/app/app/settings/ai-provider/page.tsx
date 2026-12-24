@@ -207,7 +207,7 @@ export default function AIProviders() {
           ) : (
             <section aria-label="Configured providers" className="space-y-3">
               {items.map((entry, index) => <ProviderRow expectedOrg={expectedOrg} key={JSON.stringify(entry)} entry={entry} index={index} count={items.length} />)}
-              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-purple-500 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-fg-muted">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></div>}
+              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-brand-600 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-fg-muted">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></div>}
             </section>
           )}
           <Card title="Providers you can use">

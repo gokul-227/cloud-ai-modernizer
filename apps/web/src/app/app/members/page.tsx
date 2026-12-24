@@ -8,9 +8,8 @@ import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHea
 import { api, session, type Invitation, type Member, type Page } from "@/lib/api";
 import { useInviteAccess } from "@/components/InviteTeam";
 import { invitationPath, pendingInvitation } from "@/lib/invitations";
-import { UserRound, Mail, ShieldCheck } from "lucide-react";
+import {  ShieldCheck } from "lucide-react";
 import { PermissionList } from "@/components/PermissionList";
-import { StatTiles } from "@/components/StatTiles";
 import { Avatar } from "@/components/Avatar";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
@@ -133,11 +132,11 @@ export default function Members() {
   return (
     <>
       <PageHeader title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
-      <StatTiles items={[
-        { icon: UserRound, tone: "blue", label: "Organization members", value: members.data ? members.data.length : members.error ? "–" : "…" },
-        { icon: Mail, tone: "amber", label: "Pending invitations", value: invites.data ? figure(pending.length, pendingTotal) : invites.error ? "–" : "…" },
-        { icon: ShieldCheck, tone: "purple", label: "Available roles", value: roles.data ? roles.data.length : roles.error ? "–" : "…" },
-      ]} />
+      <div className="mb-3 flex flex-wrap gap-2" aria-label="Access overview">
+        <Badge>{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : members.error ? "Members unavailable" : "Members loading"}</Badge>
+        <Badge tone="amber">{invites.data ? `${figure(pending.length, pendingTotal)} pending` : invites.error ? "Invitations unavailable" : "Invitations loading"}</Badge>
+        <Badge>{roles.data ? `${roles.data.length} roles` : roles.error ? "Roles unavailable" : "Roles loading"}</Badge>
+      </div>
       <div className="space-y-3">
         <div id="invite" className="scroll-mt-20">
         {canInvite && <div>

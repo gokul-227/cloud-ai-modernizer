@@ -111,7 +111,7 @@ export default function Projects() {
                   <li key={p.id} className="py-1">
                     <Link href={`/app/projects/detail/?id=${p.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
                 {review ? <ScoreRing score={review.overall_score} /> :
-                        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-slate-800"><Folder size={22} aria-hidden /></span>}
+                        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-app text-link dark:bg-slate-800"><Folder size={22} aria-hidden /></span>}
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{p.name}{p.archived_at && <> <Badge tone="amber">Archived</Badge></>}</span>
                         {p.description && <span className="line-clamp-2 block text-fg-muted">{p.description}</span>}

@@ -122,7 +122,7 @@ export default function Audit() {
       <ErrorNotice error={verify.error} onRetry={() => verify.refetch()} />
       <div className="page-grid">
       <div>
-      {(action || actor || resource) && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-3 dark:bg-slate-800"><span className="text-sm font-semibold">Active filters</span>{action && <Badge tone="brand">Action: {sentence(action)}</Badge>}{actor && <Badge tone="brand">Actor: {nameOf(actor) ?? actor.slice(0, 8)}</Badge>}{resource && <Badge tone="brand">Resource: {sentence(resource)}</Badge>}<Button variant="secondary" className="ml-auto" onClick={clear}>Clear all</Button></div>}
+      {(action || actor || resource) && <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-app p-3 dark:bg-slate-800"><span className="text-sm font-semibold">Active filters</span>{action && <Badge tone="brand">Action: {sentence(action)}</Badge>}{actor && <Badge tone="brand">Actor: {nameOf(actor) ?? actor.slice(0, 8)}</Badge>}{resource && <Badge tone="brand">Resource: {sentence(resource)}</Badge>}<Button variant="secondary" className="ml-auto" onClick={clear}>Clear all</Button></div>}
       <Card
         title="Organization events"
         actions={<div className="grid w-full gap-2 sm:grid-cols-3">
@@ -180,7 +180,7 @@ export default function Audit() {
           <Tally rows={tally(items.map((e) => e.actor_id))} format={(id) => nameOf(id) ?? id.slice(0, 8)} label="Show only events by" onPick={(value) => setActor(value)} active={actor} />
           {items.length > 0 && <p className="mt-3 text-xs text-slate-500">Counted from the {items.length} events loaded in the list.</p>}
         </Card>
-        <Card title="How to use the log"><ol className="space-y-2 text-sm text-fg-muted"><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-blue-100 font-semibold text-blue-800">1</span>Filter by action, actor or resource.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-purple-100 font-semibold text-purple-800">2</span>Open event details to inspect recorded context.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-green-100 font-semibold text-green-800">3</span>Verify integrity to check the event chain.</li></ol></Card>
+        <Card title="How to use the log"><ol className="space-y-2 text-sm text-fg-muted"><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-app font-semibold text-link">1</span>Filter by action, actor or resource.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-app font-semibold text-link">2</span>Open event details to inspect recorded context.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-green-100 font-semibold text-green-800">3</span>Verify integrity to check the event chain.</li></ol></Card>
       </div>
       </div>
     </>

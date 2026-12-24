@@ -148,12 +148,12 @@ export default function IntegrationsHub() {
             return (
               <section key={key}>
                 <h2 className="mb-2 flex flex-wrap items-center gap-2 text-[17px] font-semibold">
-                  <span className="grid size-9 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-slate-700 dark:text-blue-200"><Icon className="size-5" aria-hidden /></span> {label}
+                  <span className="grid size-9 place-items-center rounded-full bg-app text-link dark:bg-slate-700 dark:text-blue-200"><Icon className="size-5" aria-hidden /></span> {label}
                 </h2>
                 <div className="flex flex-wrap gap-3">
                   {items.map((c) => (
                     <div key={c.key} className="panel relative min-w-0 flex-[1_1_18rem] overflow-hidden p-4 transition hover:-translate-y-0.5 hover:shadow-card">
-                      <span className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-brand-500 to-purple-500" aria-hidden="true"/>
+                      
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="flex items-center gap-2.5 font-semibold"><ConnectorIcon name={c.key} />{c.name}</span>
                         <span className="flex flex-wrap gap-1">

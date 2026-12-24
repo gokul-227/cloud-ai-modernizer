@@ -10,7 +10,7 @@ import { ProductJourneyArt } from "@/components/public/ProductJourneyArt";
 import { GUIDES } from "@/lib/guides";
 
 export function StartFreeButton({ className = "", onColour = false }: { className?: string; onColour?: boolean }) {
-  const colours = onColour ? "bg-white text-blue-700 hover:bg-blue-50" : "bg-brand-600 text-white hover:bg-brand-700";
+  const colours = onColour ? "bg-white text-link hover:bg-app" : "bg-brand-600 text-white hover:bg-brand-700";
   return (
     <Link
       href="/login/"
@@ -74,7 +74,7 @@ export function PublicPageFrame({
           </aside>
           <div className="public-content space-y-5">{children}</div>
           <aside className="public-rail hidden 2xl:block" aria-label="Helpful links">
-            <section className="panel sticky top-20 p-4"><h2 className="font-bold">Plan your next step</h2><p className="mt-2 text-sm text-fg-muted">Explore practical migration guidance and product security details.</p><Link className="mt-3 block rounded-lg bg-violet-50 p-3 font-semibold text-violet-800 dark:bg-violet-950 dark:text-violet-200" href="/guides/">Browse guides →</Link><Link className="mt-2 block rounded-lg bg-emerald-50 p-3 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" href="/security/">Security controls →</Link></section>
+            <section className="panel sticky top-20 p-4"><h2 className="font-bold">Plan your next step</h2><p className="mt-2 text-sm text-fg-muted">Explore practical migration guidance and product security details.</p><Link className="mt-3 block rounded-lg bg-app p-3 font-semibold text-link dark:bg-violet-950 dark:text-violet-200" href="/guides/">Browse guides →</Link><Link className="mt-2 block rounded-lg bg-emerald-50 p-3 font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200" href="/security/">Security controls →</Link></section>
           </aside>
         </div>
       </div>

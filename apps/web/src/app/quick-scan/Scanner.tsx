@@ -8,7 +8,7 @@ import { scan, summary, type Signal } from "@/lib/quickScan";
 const colours = {
   High: "bg-rose-100 text-rose-900",
   Medium: "bg-amber-100 text-amber-900",
-  Info: "bg-sky-100 text-sky-900",
+  Info: "bg-app text-link",
 };
 
 type Match = Signal & { source: string };
@@ -81,7 +81,7 @@ export function Scanner() {
         placeholder="Paste plain text here. Remove credentials first." />
       <label className="block text-sm">Or choose local text files · Up to 10 files, 500 KiB total
         <input ref={picker} type="file" multiple disabled={busy} onChange={reset}
-          className="mt-2 block w-full file:mr-2 file:cursor-pointer file:rounded-lg file:bg-indigo-100 file:p-2 file:font-semibold file:text-indigo-900" />
+          className="mt-2 block w-full file:mr-2 file:cursor-pointer file:rounded-lg file:bg-app file:p-2 file:font-semibold file:text-link" />
       </label>
       <div className="flex gap-2">
         <button className="action bg-brand-700 text-white" disabled={busy} onClick={run}><ScanSearch size={18} />{busy ? "Scanning…" : "Scan locally"}</button>

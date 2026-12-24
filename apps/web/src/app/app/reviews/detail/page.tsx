@@ -390,7 +390,7 @@ function Report() {
                 <div><dt>AI analysis</dt><dd className="font-semibold">{r.coverage.ai?.used ? r.coverage.ai.model : "Not used"}</dd></div>
               </dl>
               {cloudOptionsPending(r) && (
-                <p className="mt-2 text-xs text-sky-700 dark:text-sky-300">
+                <p className="mt-2 text-xs text-link">
                   Cloud options are being generated, check back in a few minutes.
                 </p>
               )}
