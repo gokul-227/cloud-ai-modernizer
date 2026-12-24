@@ -1,4 +1,4 @@
-import { API_URL, absoluteApiUrl, ApiError, freshToken, session } from "./api";
+import { API_URL, absoluteApiUrl, freshToken, responseError, session } from "./api";
 
 export const EXPORT_FORMATS = [
   { key: "md", label: "Markdown" },
@@ -52,7 +52,7 @@ export async function downloadExport(reviewId: string, format: ExportFormat): Pr
   const res = await fetch(`${API_URL}${exportPath(reviewId, format)}`, { headers });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
+    throw responseError(res, data);
   }
   const blob = await res.blob();
   if (org !== session.org()) throw new Error("Your organization changed. Reload before downloading.");

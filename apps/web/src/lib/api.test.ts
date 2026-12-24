@@ -1,3 +1,5 @@
+import { downloadMyData } from "./account";
+import { downloadExport } from "./reportExport";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError, session, uploadArchive } from "./api";
 
@@ -138,4 +140,16 @@ it("bounds sign-in discovery and lets the user retry after a timeout", async () 
   expect(timeout).toHaveBeenCalledWith(30000);
   expect(request).toHaveBeenCalledTimes(1);
   await expect(load()).resolves.toEqual({ mode: "dev" });
+});
+
+describe("export errors", () => {
+  it.each([
+    ["account", downloadMyData],
+    ["report", () => downloadExport("r1", "json")],
+  ] as const)("preserves HTTP status for a null %s error", async (_, download) => {
+    respond(503, null);
+    await expect(download()).rejects.toMatchObject({
+      status: 503, code: "http_503", title: "Request failed (HTTP 503).",
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import { API_URL, ApiError, api, freshToken } from "./api";
+import { API_URL, ApiError, api, freshToken, responseError } from "./api";
 
 /** The phrase the API requires before it deletes an account. */
 export const DELETE_PHRASE = "DELETE";
@@ -17,7 +17,7 @@ export async function downloadMyData(): Promise<string> {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, data.code ?? `http_${res.status}`, data.title ?? res.statusText, data.detail, data);
+    throw responseError(res, data);
   }
   const blob = await res.blob();
   const name = filename(res.headers.get("content-disposition"));

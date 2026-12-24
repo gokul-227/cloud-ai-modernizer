@@ -73,6 +73,18 @@ export async function freshToken(): Promise<string | null> {
   return refreshing;
 }
 
+export function responseError(res: Response, data: unknown): ApiError {
+  const problem = data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
+  const text = (value: unknown) => typeof value === "string" && value.trim() ? value : undefined;
+  return new ApiError(
+    res.status,
+    text(problem.code) ?? `http_${res.status}`,
+    text(problem.title) ?? text(res.statusText) ?? `Request failed (HTTP ${res.status}).`,
+    text(problem.detail),
+    problem,
+  );
+}
+
 type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
@@ -110,17 +122,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
     if (res.ok) throw new ApiError(502, "invalid_response", "The service returned an unreadable response. Try again.");
     return {};
   });
-  if (!res.ok) {
-    const problem = data && typeof data === "object" && !Array.isArray(data) ? data : {};
-    const text = (value: unknown) => typeof value === "string" && value.trim() ? value : undefined;
-    throw new ApiError(
-      res.status,
-      text(problem.code) ?? `http_${res.status}`,
-      text(problem.title) ?? text(res.statusText) ?? `Request failed (HTTP ${res.status}).`,
-      text(problem.detail),
-      problem,
-    );
-  }
+  if (!res.ok) throw responseError(res, data);
   // Legacy array routes now return bounded slices. Keep complete lists for search, counts and pickers.
   if (!opts.method && opts.body === undefined && Array.isArray(data) && data.length === 200 &&
       /^\/api\/v1\/(members|api-keys|roles|integrations|projects\/[^/]+\/(sources|environments)|reviews\/[^/]+\/(findings|shares))$/.test(path)) {
