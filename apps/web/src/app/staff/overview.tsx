@@ -70,7 +70,7 @@ export function Overview({ actor }: { actor: string }) {
             </span>
           </>;
           const look = "panel flex h-full w-full items-center gap-3 p-3 sm:p-4";
-          return <li key={key}>{view ? <a href={"#" + view} className={look + " transition hover:-translate-y-0.5"}>{body}</a> : <div className={look}>{body}</div>}</li>;
+          return <li key={key}>{view ? <a href={"#" + view} className={look + " hover:bg-hover"}>{body}</a> : <div className={look}>{body}</div>}</li>;
         })}
       </ul>}
     <div className="mt-3 grid items-start gap-3 md:grid-cols-3">

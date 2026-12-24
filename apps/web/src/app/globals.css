@@ -147,11 +147,12 @@ input[type="file"] {
     tr { @apply rounded-lg bg-app p-3; }
     td { display: block; width: auto; padding: .25rem 0; text-align: left; }
     td:empty { display: none; }
-    td[data-label] { position: relative; min-height: 1.75rem; padding-left: 6rem; }
+    /* The label floats in the gutter so a two-line label grows the row instead of overlapping the next one. */
+    td[data-label] { display: flow-root; min-height: 1.75rem; padding-left: 6rem; }
     td { overflow-wrap: anywhere; }
     td[data-label]::before {
       content: attr(data-label);
-      @apply absolute left-0 w-[5.75rem] font-sans text-xs/5 font-medium text-slate-500;
+      @apply float-left -ml-24 w-[5.5rem] font-sans text-xs/5 font-medium text-fg-muted;
     }
   }
 }

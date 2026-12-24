@@ -41,7 +41,7 @@ export default function Login() {
 
   return (
     <PublicShell>
-      <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-8 md:min-h-[calc(100dvh-12rem)] md:grid-cols-[1fr_400px] md:px-6 lg:gap-16">
+      <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-8 md:py-16 md:grid-cols-[1fr_400px] md:px-6 lg:gap-16">
         <header className="max-md:text-center">
           <h1 className="flex items-center gap-3 text-[28px] leading-8 font-bold text-link max-md:justify-center md:text-[32px] md:leading-9">
             <Mark size={48} /> {BRAND}
@@ -56,6 +56,7 @@ export default function Login() {
           </ul>
         </header>
 
+        <div className="space-y-4">
         <section aria-labelledby="sign-in" className="rounded-lg bg-surface p-4 shadow-menu sm:p-6">
           <h2 id="sign-in" className="mb-4 text-xl font-bold">{mode === "workos" ? "Sign in or sign up" : "Sign in"}</h2>
           {!mode ? <Loading label="Loading sign-in options" /> : mode === "unavailable" ? (
@@ -95,10 +96,11 @@ export default function Login() {
           </div>
         </section>
 
-        <aside aria-label="After sign-in" className="grid gap-3 text-sm md:col-start-2 md:-mt-4">
+        <aside aria-label="After sign-in" className="grid gap-3 px-1 text-sm">
           <p className="flex items-start gap-2 text-fg-muted"><Building2 size={16} className="mt-0.5 shrink-0" aria-hidden /><span><strong className="text-fg">{mode === "workos" ? "Start free" : "Choose an organization"}.</strong> {mode === "workos" ? "We’ll create your organization. Name your workspace and bring your own AI key or use our free trial." : "Open your team’s projects or create an organization for your first project."}</span></p>
           <p className="flex items-start gap-2 text-fg-muted"><FileSearch size={16} className="mt-0.5 shrink-0" aria-hidden /><span><strong className="text-fg">Review a project.</strong> Find issues in your files and see which fixes to tackle first.</span></p>
         </aside>
+        </div>
       </div>
     </PublicShell>
   );

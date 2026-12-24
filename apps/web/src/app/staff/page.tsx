@@ -12,7 +12,6 @@ import { api, ApiError, session } from "@/lib/api";
 import { CONTEXT_VIEWS, Context } from "./context";
 import { describe } from "./describe";
 import { Actions, type Actor, type Row } from "./actions";
-import type { IllustrationScene } from "@/components/CloudIllustration";
 
 const sections = [
   ["overview", "Overview", House], ["organizations", "Organizations", Building2],
@@ -29,10 +28,6 @@ const labels: Record<string, string> = {
   suspended: "Account status", model_calls: "Model calls", model_tokens: "Model tokens",
   created_at: "Created", occurred_at: "Time", role: "Role", status: "Status", reviews: "Reviews",
   actor: "Actor", target: "Target", reason: "Reason", enabled: "Enabled", error_code: "Error code",
-};
-const banners: Record<string, [string, IllustrationScene]> = {
-  organizations: ["from-orange-700 to-rose-700", "workspaces"], users: ["from-violet-700 to-blue-700", "members"], jobs: ["from-teal-700 to-cyan-700", "reviews"],
-  usage: ["from-blue-700 to-violet-700", "overview"], flags: ["from-rose-700 to-fuchsia-700", "settings"], operators: ["from-emerald-700 to-teal-700", "keys"], audit: ["from-indigo-700 to-blue-700", "audit"],
 };
 const notes: Record<string, string> = {
   organizations: "Find an organization, see its details and suspend or restore it. Every change needs a reason.",
@@ -246,20 +241,25 @@ export default function StaffPage() {
     <div className="mt-4 flex flex-wrap gap-2"><Link href="/app/dashboard/" className="action bg-brand-600 text-white">Open your dashboard</Link><Link href="/login/" className="action soft">Sign in</Link></div>
   </Card></main>;
   if (!actor) return <Loading />;
-  const tileColors = ["from-blue-500 to-cyan-400", "from-amber-500 to-orange-500", "from-violet-500 to-indigo-500", "from-teal-500 to-cyan-500", "from-yellow-500 to-amber-600", "from-rose-500 to-red-500", "from-emerald-500 to-teal-500", "from-sky-500 to-blue-600"];
-  const links = (rail: boolean, close?: () => void) => sections.slice(0, rail ? sections.length : 4).map(([key,label,Icon], index) =>
-    <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
-      className={rail ? "flex items-center gap-3 rounded-lg p-2 font-semibold hover:bg-panel aria-[current=page]:bg-panel aria-[current=page]:text-link" :
-        "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 border-b-[3px] border-transparent text-slate-500 aria-[current=page]:border-brand-600 aria-[current=page]:text-link"}>
-      <span className={`grid shrink-0 place-items-center rounded-full bg-tint text-link ${tileColors[index % tileColors.length]}`}><Icon size={rail ? 18 : 16} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
-    </a>);
-  const rail = (close?: () => void) => <nav aria-label={close ? "All sections" : "Staff sections"}>{links(true,close)}
-    <p className="p-3 text-sm text-slate-500">Billing is switched off during launch</p>
+  const groups: [string, string[]][] = [["", ["overview"]], ["People", ["organizations", "users", "operators"]], ["Operations", ["jobs", "usage", "flags"]], ["Security", ["audit"]]];
+  const entry = (key: string) => sections.find(([k]) => k === key)!;
+  const link = (key: string, rail: boolean, close?: () => void) => {
+    const [, label, Icon] = entry(key);
+    return <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
+      className={rail ? "flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-hover aria-[current=page]:bg-tint aria-[current=page]:text-link" :
+        "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted aria-[current=page]:text-link"}>
+      <span className={rail ? "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white" : "grid place-items-center"}><Icon size={rail ? 18 : 22} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
+    </a>;
+  };
+  const rail = (close?: () => void) => <nav aria-label={close ? "All sections" : "Staff sections"} className="space-y-3">
+    {groups.map(([group, keys]) => <div key={group || "top"}>{group && <h2 className="mb-1 px-2 text-xs font-semibold text-fg-muted">{group}</h2>}{keys.map(key => link(key, true, close))}</div>)}
+    <p className="border-t border-divider px-2 pt-3 text-xs text-fg-muted">Billing is switched off during launch</p>
   </nav>;
+  const quick = ["overview", "organizations", "users", "jobs"];
   return <>
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 bg-panel px-3 shadow-card">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-surface px-3 shadow-card">
       <Link href="/app/dashboard/" aria-label="Back to AI Software Modernizer" className="max-xl:[&_span]:text-[0px] max-xl:[&_span]:gap-0"><Brand /></Link>
-      <strong className="text-lg text-link">Staff</strong>
+      <strong className="whitespace-nowrap rounded-md bg-tint px-2 py-1 text-sm text-link max-sm:hidden">Staff console</strong><strong className="rounded-md bg-tint px-2 py-1 text-sm text-link sm:hidden">Staff</strong>
       <Dialog title="Find a user" trigger={open => <button onClick={open} aria-label="Find a user" className="round-control"><Search size={20} /></button>}>
         {close => <form className="space-y-3" onSubmit={event => {
           event.preventDefault();
@@ -275,8 +275,7 @@ export default function StaffPage() {
         </form>}
       </Dialog>
       <span className="flex-1"/>
-      <nav aria-label="Quick links" className="absolute left-1/2 hidden w-[440px] -translate-x-1/2 lg:flex">{links(false)}</nav>
-      <span className="ml-auto hidden capitalize sm:inline">{actor.role}</span>
+      <span className="ml-auto hidden rounded bg-pressed px-2 py-0.5 text-xs font-semibold capitalize sm:inline">{actor.role}</span>
       <span className="round-control font-bold text-link" title={actor.role} aria-label={actor.role}>{actor.role[0].toUpperCase()}</span>
       <button className="round-control" aria-label="Sign out" onClick={async () => {
         await session.logout();
@@ -287,15 +286,12 @@ export default function StaffPage() {
       <button onClick={toggleTheme} aria-label="Toggle colour theme" className="round-control"><Moon size={20} className="dark:hidden" /><Sun size={20} className="hidden dark:block" /></button>
     </header>
     <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <aside className="sticky top-16 hidden h-[calc(100dvh-6rem)] w-[300px] shrink-0 overflow-auto lg:block">{rail()}</aside>
+      <aside className="sticky top-[4.75rem] hidden h-[calc(100dvh-6rem)] w-[280px] shrink-0 overflow-auto lg:block">{rail()}</aside>
       <main className="flex min-h-[calc(100dvh-6rem)] flex-1 flex-col gap-3">
-        {view === "overview" ? <h1 className="text-2xl font-bold">{title}</h1> :
-          <section className={`grid items-center gap-3 rounded-xl bg-gradient-to-r p-4 text-white shadow-card sm:grid-cols-[1fr_auto] ${banners[view]?.[0] ?? "from-blue-700 to-indigo-700"}`}>
-            <div><p className="text-xs font-semibold uppercase tracking-wide text-white/90">Platform operations</p><h1 className="mt-1 text-2xl font-bold">{title}</h1>
-              {notes[view] && <p className="mt-1 max-w-2xl text-sm text-white/95">{notes[view]}</p>}</div>
-            
-          </section>}
-        {view === "overview" && <section className="grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-fuchsia-700 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Platform operations</p><h2 className="mt-1 text-xl font-bold">Staff control center</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Review platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit.</p><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs">Signed in as {actor.role}</span></div></section>}
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div><p className="text-xs font-semibold text-fg-muted">Platform operations</p><h1 className="text-2xl font-bold">{title}</h1>
+            <p className="mt-1 max-w-3xl text-sm text-fg-muted">{view === "overview" ? "Platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit." : notes[view]}</p></div>
+        </div>
         {view === "overview" ? <Overview actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "min-w-0"}>
           <div><Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} /></div>
           {CONTEXT_VIEWS.includes(view) && <Context view={view} actor={actor.id}/>}
@@ -303,9 +299,9 @@ export default function StaffPage() {
         {id && <Detail key={id} actor={actor} view={view} id={id}/>}
       </main>
     </div>
-    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 flex bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:hidden">
-      {links(false)}
-      <Dialog title="Staff" trigger={open => <button className={"flex h-14 flex-1 items-center justify-center border-b-[3px] " + (sections.slice(4).some(([key]) => key === view) ? "border-brand-600 text-link" : "border-transparent")} aria-label="All sections" onClick={open}><Menu /></button>}>
+    <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 flex bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,.15)] lg:hidden">
+      {quick.map(key => link(key, false))}
+      <Dialog title="Staff" trigger={open => <button className={"flex h-14 flex-1 items-center justify-center " + (quick.includes(view) ? "text-fg-muted" : "text-link")} aria-label="All sections" onClick={open}><Menu /></button>}>
         {close => rail(close)}
       </Dialog>
     </nav>

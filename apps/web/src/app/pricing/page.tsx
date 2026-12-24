@@ -49,7 +49,7 @@ export default function Page() {
             <Link href="/login/" className="action mt-5 bg-brand-600 text-white hover:bg-brand-700">Start free <ArrowRight size={18} aria-hidden /></Link>
             <p className="mt-4 text-sm text-fg-muted">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p>
           </div>
-          <div className="rounded-2xl bg-panel p-5 shadow-card">
+          <div className="rounded-lg border border-divider p-5">
             <div className="flex items-center justify-between"><span className="text-sm font-semibold">Launch plan</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Free</span></div>
             <p className="mt-4 text-4xl font-bold">€0</p>
             <p className="text-sm text-slate-500">No payment card needed</p>
@@ -72,6 +72,14 @@ export default function Page() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section aria-labelledby="paid-plans" className="panel flex flex-wrap items-center justify-between gap-3 p-5">
+          <div className="max-w-3xl">
+            <h2 id="paid-plans" className="flex flex-wrap items-center gap-2 text-xl font-bold">Team and enterprise plans <span className="rounded bg-pressed px-1.5 py-0.5 text-xs font-semibold text-fg-muted">Not on sale yet</span></h2>
+            <p className="mt-1 text-sm text-fg-muted">Paid plans are planned for later. Billing is switched off: no plan can be bought today and no payment details are collected. Everything above is free during launch.</p>
+          </div>
+          <a href="mailto:contact@ai-software-modernizer.com" className="action bg-pressed hover:brightness-95">Ask about team needs</a>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
