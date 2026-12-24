@@ -54,7 +54,7 @@ def upgrade():
           BEGIN
             IF acf.staff_role() IS NULL THEN RETURN; END IF;
             RETURN QUERY SELECT to_jsonb(item) FROM ({query} LIMIT 21 OFFSET $3) item;
-          END""",
+          END""",  # noqa: S608 - constant fragments; caller input is bound as $1/$2/$3
             "plpgsql",
         )
     function("staff_change", "text,uuid,text,text", "text", CHANGE, "plpgsql", "volatile")
@@ -81,15 +81,15 @@ READS = {
       (SELECT jsonb_object_agg(provider,n) FROM
         (SELECT provider,count(*) n FROM public.integrations
         WHERE organization_id=o.id GROUP BY provider) types) integrations
-      FROM public.organizations o WHERE o.id=$2 AND o.deleted_at IS NULL""",
+      FROM public.organizations o WHERE o.id=$2 AND o.deleted_at IS NULL""",  # noqa: S608 - constant fragments; caller input is bound as $1/$2/$3
     "usage": f"SELECT o.id,o.name,{REVIEWS},NULL::bigint model_calls,NULL::bigint model_tokens {SEARCH}",
     "users": f"""SELECT {USER} FROM public.users u WHERE $1='' OR u.id::text=$1
-      OR lower(u.email)=lower($1) ORDER BY u.id""",
+      OR lower(u.email)=lower($1) ORDER BY u.id""",  # noqa: S608 - constant fragments; caller input is bound as $1/$2/$3
     "user": f"""SELECT {USER},u.last_login_at last_activity,
       (SELECT jsonb_agg(o.name ORDER BY o.name) FROM public.memberships m
        JOIN public.organizations o ON o.id=m.organization_id
        WHERE m.user_id=u.id AND o.deleted_at IS NULL) organizations
-      FROM public.users u WHERE u.id=$2""",
+      FROM public.users u WHERE u.id=$2""",  # noqa: S608 - constant fragments; caller input is bound as $1/$2/$3
     "jobs": """SELECT r.id,o.name,r.status,r.created_at,
       round(extract(epoch FROM r.finished_at-r.started_at),2) duration_seconds,
       CASE WHEN r.status='failed' THEN 'REVIEW_FAILED' END error_code
@@ -98,7 +98,7 @@ READS = {
     "flags": "SELECT name,enabled FROM acf.flags ORDER BY name",
     "operators": f"""SELECT {USER},s.role,s.disabled_at,s.created_at FROM acf.staff s
       JOIN public.users u ON u.id=s.user_id WHERE $1='' OR s.role=$1 OR u.id::text=$1
-      ORDER BY s.created_at DESC,u.id""",
+      ORDER BY s.created_at DESC,u.id""",  # noqa: S608 - constant fragments; caller input is bound as $1/$2/$3
     "audit": """SELECT id,actor,action,target,reason,occurred_at FROM acf.platform_audit
       WHERE $1='' OR strpos(action,$1)>0 OR actor::text=$1 OR target=$1 ORDER BY id DESC""",
 }

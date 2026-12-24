@@ -280,3 +280,24 @@ async def test_request_bodies_are_bounded(client, make_user):
 
     ok = await client.post("/mcp", content=small_chunks(), headers={**u.h(), "Content-Type": "application/json"})
     assert ok.status_code == 200 and ok.json()["result"] == {}
+
+
+def test_app_role_password_cannot_break_out_of_the_migration_block(monkeypatch):
+    import importlib.util
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    path = Path(__file__).parents[1] / "migrations/versions/20261205_0002_phase1_rls_and_grants.py"
+    spec = importlib.util.spec_from_file_location("acf_migration_0002", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    def env(value: str) -> None:
+        monkeypatch.setattr(mod, "os", SimpleNamespace(environ={"ACF_APP_DB_PASSWORD": value}))
+
+    env("it's-ok")
+    assert mod._app_password() == "it''s-ok"
+    for bad in ("a$$b", "nul\x00byte"):
+        env(bad)
+        with pytest.raises(RuntimeError):
+            mod._app_password()
