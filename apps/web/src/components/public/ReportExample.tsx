@@ -13,7 +13,7 @@ export function ReportExample() {
         </div>
       </header>
       <h3 className="mt-5 text-[17px] font-semibold">Summary</h3>
-      <p className="mt-1 text-slate-600 dark:text-slate-400">
+      <p className="mt-1 text-fg-muted">
         The web app sends orders to a Python API. The API stores them in PostgreSQL.
         Its container image can change between builds.
       </p>
@@ -28,9 +28,9 @@ export function ReportExample() {
       <h3 className="mt-5 text-[17px] font-semibold">Findings</h3>
       <details open className="mt-2">
         <summary className="font-semibold marker:text-link"><Badge tone="slate">Low</Badge> Unpinned base image</summary>
-        <p className="my-2 text-slate-600 dark:text-slate-400">A new release of the base image could break a build even if the app stays the same.</p>
+        <p className="my-2 text-fg-muted">A new release of the base image could break a build even if the app stays the same.</p>
         <div className="rounded-md bg-slate-50 p-3 dark:bg-slate-950">
-          <p className="mb-1 text-xs text-slate-600 dark:text-slate-400">Evidence · Dockerfile</p>
+          <p className="mb-1 text-xs text-fg-muted">Evidence · Dockerfile</p>
           <code>FROM python:latest</code>
         </div>
         <div className="soft mt-3 flex gap-2 rounded-md p-3">

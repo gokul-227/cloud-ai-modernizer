@@ -9,7 +9,7 @@ export function ListFooter({ shown, total, hasMore, loading, error, onMore }: {
     <div className="mt-3 space-y-2">
       {error ? <ErrorNotice error={error} onRetry={onMore} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p role="status" className="text-xs text-slate-500">Showing {shown.toLocaleString()}{total != null && ` of ${total.toLocaleString()}`}</p>
+        <p role="status" className="text-xs text-fg-muted">Showing {shown.toLocaleString()}{total != null && ` of ${total.toLocaleString()}`}</p>
         <Button variant="secondary" loading={loading} onClick={onMore}>Load more</Button>
       </div>
     </div>

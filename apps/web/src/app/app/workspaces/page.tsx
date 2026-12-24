@@ -13,7 +13,7 @@ import { pageTotal, useDebounced, usePages, useRecentProjects } from "@/lib/list
 import { InfoTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 import { slugify, invalidSlug } from "@/lib/firstRun";
 
@@ -51,7 +51,7 @@ export default function Workspaces() {
   return (
     <>
       <PageHeader title="Workspaces" description="Group projects by team, product or client." />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-teal-700 to-green-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Workspace overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-teal-100">Organization structure</p><h2 className="mt-1 text-xl font-bold">Group work around your teams</h2><p className="mt-1 max-w-2xl text-sm text-teal-50">Workspaces keep related projects together. Archive a workspace when it is no longer active; projects remain available.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{list.total ?? "…"} {term ? "found" : archived ? "archived and active" : "active"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{projects.data ? `${pageTotal(projects.data)} projects` : "Projects loading"}</span></div></div><CloudIllustration tone="green" scene="workspaces"/></section>
+      <section className="panel mb-3 px-4 py-3" aria-label="Workspace overview"><div><p className="text-xs font-semibold text-fg-muted">Organization structure</p><h2 className="mt-0.5 text-[17px] font-semibold">Group work around your teams</h2><p className="mt-1 max-w-2xl text-sm text-fg-muted">Workspaces keep related projects together. Archive a workspace when it is no longer active; projects remain available.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{list.total ?? "…"} {term ? "found" : archived ? "archived and active" : "active"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.data ? `${pageTotal(projects.data)} projects` : "Projects loading"}</span></div></div></section>
       <InfoTiles items={[
         { icon: Users, tone: "purple", title: "Team structure", text: "Keep projects grouped by product or team." },
         { icon: ShieldCheck, tone: "blue", title: "Project access", text: "Members work within their organization role, plus any role given on a workspace." },

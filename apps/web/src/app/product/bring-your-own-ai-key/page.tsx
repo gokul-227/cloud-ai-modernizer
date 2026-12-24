@@ -30,7 +30,7 @@ export default function ByokPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Control your AI provider, cost and data boundary
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           AI Software Modernizer is EUR 0 during launch. Connect up to three OpenAI-compatible AI
           providers per organization, order them for automatic fallback and keep direct control over
           billing and provider terms. If you have no key yet, up to 3 completed reviews can use the
@@ -50,10 +50,10 @@ export default function ByokPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <article className="panel p-5">
           <h2 className="text-xl font-bold">Supported provider types</h2>
-          <p className="mt-2 text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-fg-muted">
             All providers speak the OpenAI chat-completions protocol and can be reordered by priority:
           </p>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-slate-600 dark:text-slate-400">
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-fg-muted">
             {providers.map((name) => (
               <li key={name}>{name}</li>
             ))}
@@ -62,7 +62,7 @@ export default function ByokPage() {
 
         <article className="panel p-5">
           <h2 className="text-xl font-bold">How keys are protected</h2>
-          <ul className="mt-3 list-disc space-y-2 pl-5 text-slate-600 dark:text-slate-400">
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-fg-muted">
             <li>Only organization owners and admins can list, add, edit, reorder, test or delete AI provider entries.</li>
             <li>API keys are encrypted at rest using Fernet.</li>
             <li>API responses only return whether a key is set and its final four characters.</li>
@@ -74,7 +74,7 @@ export default function ByokPage() {
 
       <section className="panel space-y-3 p-6">
         <h2 className="text-xl font-bold">Endpoint SSRF protections</h2>
-        <p className="text-slate-600 dark:text-slate-400">
+        <p className="text-fg-muted">
           When an organization saves or calls a provider endpoint, the API enforces public HTTPS by
           default (rejecting embedded credentials, queries, fragments, backslashes, <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">@</code> signs
           and <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">%</code> in hosts). DNS is resolved once per request and verified to
@@ -84,7 +84,7 @@ export default function ByokPage() {
           TLS SNI, with redirects and environment proxies disabled.
         </p>
         <h2 className="pt-2 text-xl font-bold">3-review trial and static fallback</h2>
-        <p className="text-slate-600 dark:text-slate-400">
+        <p className="text-fg-muted">
           When an organization has no saved keys and platform fallback is enabled, up to 3 completed
           reviews with AI coverage run on the platform trial. After those 3 reviews — or whenever AI
           providers fail or rate-limit — all deterministic static checks, architecture extraction,

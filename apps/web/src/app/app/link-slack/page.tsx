@@ -9,7 +9,7 @@ import { api, session, type Integration, type Role } from "@/lib/api";
 import { useCurrentMembership, useMe } from "@/lib/hooks";
 import { linkTokenOrg, type SlackUserLink } from "@/lib/slack";
 import { PermissionList } from "@/components/PermissionList";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 // Sign-in is enforced by the /app layout; the token comes from the bot's direct message.
 function LinkSlack() {
@@ -77,12 +77,12 @@ function GetLink() {
   return (
     <>
       <h2 className="text-xl font-bold">Get your personal link from Slack</h2>
-      <p className="mt-1 text-slate-600 dark:text-slate-400">This page opens from a link that the Slack bot sends you. The address you used does not contain one.</p>
+      <p className="mt-1 text-fg-muted">This page opens from a link that the Slack bot sends you. The address you used does not contain one.</p>
       <ol className="mt-5 grid gap-3 sm:grid-cols-3">
         {STEPS.map(([title, text], i) => (
           <li key={title} className="panel flex flex-col gap-3 p-4">
-            <span className={`grid size-10 shrink-0 place-items-center rounded-full ${["bg-purple-100 text-purple-800", "bg-blue-100 text-blue-700", "bg-green-100 text-green-800"][i]} font-bold`} aria-hidden>{i + 1}</span>
-            <span><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-slate-600 dark:text-slate-400">{text}</span></span>
+            <span className={`grid size-10 shrink-0 place-items-center rounded-full bg-pressed text-fg font-bold`} aria-hidden>{i + 1}</span>
+            <span><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-fg-muted">{text}</span></span>
           </li>
         ))}
       </ol>
@@ -102,7 +102,7 @@ function SlackStatus() {
             ["Slack workspace", slack.length ? slack.map((i) => i.display_name).join(", ") : "Not connected"],
             ["Your account", links.data?.length ? "Linked" : "Not linked"],
           ]} />
-          {!slack.length && <p className="mt-3 text-slate-600 dark:text-slate-400">An admin must connect Slack before the bot can answer.</p>}
+          {!slack.length && <p className="mt-3 text-fg-muted">An admin must connect Slack before the bot can answer.</p>}
           <Link className="action soft mt-3" href="/app/integrations/">Open integrations</Link>
         </>
       )}
@@ -117,7 +117,6 @@ export default function LinkSlackPage() {
   return (
     <>
       <PageHeader crumbs={[["Integrations hub", "/app/integrations/"]]} title="Link your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
-      <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-600 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Personal connection</p><h2 className="mt-1 text-lg font-bold">Slack follows your organization access</h2><p className="mt-1 text-sm text-blue-50">Commands run with your permissions, and linking can be removed at any time.</p></div><CloudIllustration tone="purple" scene="integrations"/></div>
       <div className="page-grid">
         <div>
           <Card>
@@ -126,7 +125,7 @@ export default function LinkSlackPage() {
             </Suspense>
           </Card>
           <Card title="What the bot may do for you">
-            <p className="mb-3 text-slate-600 dark:text-slate-400">
+            <p className="mb-3 text-fg-muted">
               After linking, the bot acts as you{membership ? ` (${membership.role_name})` : ""}. It can do nothing that you cannot do here.
             </p>
             {role && <PermissionList permissions={role.permissions} label="Permissions the bot uses" columns />}

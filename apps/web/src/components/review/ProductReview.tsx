@@ -95,7 +95,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
       )}
       <Card title={canRun ? "What should we review?" : "What has been added"} className="xl:col-span-2">
         {canRun && <>
-        <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mb-4 text-sm text-fg-muted">
           Add anything you have: an idea or requirements document, a public repository, or a zip of your code. Code is read, never executed.
         </p>
         <div className="mb-4 flex flex-wrap gap-2">
@@ -126,7 +126,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
         )}
         {tab === "github" && (
           githubs.isLoading ? <Loading /> : githubs.error ? <ErrorNotice error={githubs.error} /> : !githubs.data?.length ? (
-            <p className="text-sm text-slate-600 dark:text-slate-400">
+            <p className="text-sm text-fg-muted">
               Connect GitHub in the <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link> to review private repositories.
             </p>
           ) : (
@@ -178,7 +178,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
           <p className="text-sm text-slate-500">No sources yet.</p>
         ) : (
           <>
-          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+          <ul className="divide-y divide-divider">
             {sourceRows.items?.map((s) => {
               const Icon = KIND_ICON[s.kind];
               return (

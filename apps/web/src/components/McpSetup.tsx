@@ -30,7 +30,7 @@ export function McpSetup() {
   );
   return (
     <Card title="Connect your AI agent (MCP)">
-      <p className="mb-3 text-slate-600 dark:text-slate-400">
+      <p className="mb-3 text-fg-muted">
         Claude, Cursor, VS Code and other MCP clients can list projects, start reviews and work through findings. Create an{" "}
         <Link className="text-link hover:underline" href="/app/api-keys/">API key</Link> (its role limits what the agent can do), then add:
       </p>

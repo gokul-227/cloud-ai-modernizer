@@ -4,7 +4,7 @@ import type { BreadcrumbItem } from "@/lib/publicPages";
 
 export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="mb-4 text-xs text-slate-600 dark:text-slate-400">
+    <nav aria-label="Breadcrumb" className="mb-4 text-xs text-fg-muted">
       <ol className="flex flex-wrap items-center gap-1">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

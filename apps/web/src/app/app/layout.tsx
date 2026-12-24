@@ -3,14 +3,19 @@
 import { chooseOrganization } from "@/lib/organization";
 
 import clsx from "clsx";
-import { Building2, ClipboardList, FileSearch, Folder, House, KeyRound, LogOut, Menu, Moon, PauseCircle, Plug, Search, Settings, Sun, Users, type LucideIcon } from "lucide-react";
+import {
+  Building2, ChevronDown, CircleHelp, ClipboardList, FileSearch, Folder, FolderPlus, House, KeyRound, LogOut, Menu as MenuIcon,
+  Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, Users, type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { NAV, searchPages } from "@/components/nav";
+import { SECTIONS, activeItem, searchPages, sectionFor } from "@/components/nav";
 import { Dialog } from "@/components/Dialog";
+import { Avatar } from "@/components/Avatar";
 import { Mark, BRAND } from "@/components/Brand";
+import { Menu, MenuDivider, MenuItem } from "@/components/Menu";
 import { Button, ErrorNotice, Input, Loading } from "@/components/ui";
 import { api, session, type Page, type Project } from "@/lib/api";
 import { useAccess } from "@/lib/access";
@@ -18,25 +23,27 @@ import { pageTotal, useDebounced } from "@/lib/lists";
 import { useAuthMode, useCurrentMembership, useRequireSession } from "@/lib/hooks";
 
 const SUPPORT = "contact@ai-software-modernizer.com";
+const RECENT_KEY = "acf.recent-search";
 const icons: Record<string, LucideIcon> = {
-  "/app/dashboard/": House, "/app/projects/": Folder, "/app/reviews/": FileSearch,
-  "/app/integrations/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
-  "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings,
+  "/app/dashboard/": House, "/app/get-started/": Sparkles, "/app/projects/": Folder, "/app/reviews/": FileSearch,
+  "/app/integrations/": Plug, "/app/link-slack/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
+  "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings, "/app/settings/ai-provider/": Sparkles,
 };
-const tiles: Record<string, string> = {
-  "/app/dashboard/": "from-blue-500 to-cyan-400", "/app/projects/": "from-amber-500 to-orange-500", "/app/reviews/": "from-violet-500 to-indigo-500",
-  "/app/integrations/": "from-emerald-500 to-teal-500", "/app/workspaces/": "from-sky-500 to-blue-500", "/app/members/": "from-pink-500 to-rose-500",
-  "/app/api-keys/": "from-yellow-500 to-amber-600", "/app/audit/": "from-teal-500 to-cyan-500", "/app/settings/": "from-slate-500 to-slate-600",
-};
+const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, integrations: Plug, organization: Building2 };
 // Pages the API only answers for holders of a permission.
 const needs: Record<string, string> = { "/app/api-keys/": "apikeys:manage", "/app/audit/": "audit:read" };
-const tabs = ["/app/dashboard/", "/app/projects/", "/app/reviews/", "/app/integrations/"];
 
-const shortLabels: Record<string, string> = {
-  "/app/dashboard/": "Home",
-  "/app/reviews/": "Reviews",
-  "/app/integrations/": "Connect",
-};
+function readRecent(): string[] {
+  try { const list: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]"); return Array.isArray(list) ? list.filter((x): x is string => typeof x === "string").slice(0, 5) : []; } catch { return []; }
+}
+function remember(term: string) {
+  const value = term.trim().slice(0, 80);
+  if (!value) return;
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...readRecent().filter(x => x !== value)].slice(0, 5))); } catch { /* Private mode: no history. */ }
+}
+
+const railRow = "flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 font-semibold text-fg hover:bg-hover aria-[current=page]:bg-tint aria-[current=page]:text-link";
+const railIcon = "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
@@ -48,6 +55,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const signedIn = useRequireSession(error);
   const access = useAccess();
   const [searching, setSearching] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
   const lookup = useDebounced(query.trim().slice(0, 200));
   const projects = useQuery({
     queryKey: ["projects", "search", lookup], queryFn: () => api<Page<Project>>(`/api/v1/projects?limit=6&q=${encodeURIComponent(lookup)}`),
@@ -95,108 +103,178 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     router.replace("/app/dashboard/");
   };
 
-  const pages = searchPages("");
+  const name = me.display_name || me.email;
   // Hidden only once the answer is known, so the menu does not jump for people who have access.
   const visible = (item: { href?: string }) => !!item.href && (access.loading || !needs[item.href] || access.can(needs[item.href]));
   const results = searchPages(query).filter(visible);
   const term = query.trim();
   const foundProjects = term && lookup ? projects.data?.items ?? [] : [];
   const searchingProjects = !!term && !projects.error && (term.slice(0, 200) !== lookup || projects.isFetching);
-  const navigation = (close?: () => void) => (
-    <>
-      <label className="block px-2 font-semibold" htmlFor={close ? "dialog-org" : "rail-org"}>Organization</label>
-      <select id={close ? "dialog-org" : "rail-org"} value={membership.organization.id}
+  const section = sectionFor(pathname) ?? SECTIONS[0];
+  const current = activeItem(section, pathname);
+  const isActive = (key: string) => sectionFor(pathname)?.key === key;
+
+  const orgPicker = (id: string, close?: () => void) => (
+    <div className="px-2">
+      <label className="block text-xs font-semibold text-fg-muted" htmlFor={id}>Organization</label>
+      <select id={id} value={membership.organization.id}
         onChange={e => { close?.(); switchOrg(e.target.value); }}
-        className="mt-2 mb-1 w-full rounded-md bg-panel p-2 shadow-card">
+        className="mt-1 h-10 w-full rounded-md border border-divider bg-surface px-2 font-semibold">
         {me.memberships.map(({ organization }) => <option key={organization.id} value={organization.id}>{organization.name}</option>)}
       </select>
-      <p className="mb-4 px-2 text-xs text-slate-500">{me.display_name || me.email} · {membership.role_name}</p>
-      {me.is_staff && <Link href="/staff/" onClick={close} className="action mb-3 soft">Staff</Link>}
-      <nav aria-label="Main" className="space-y-4">
-        {NAV.map(group => {
-          const links = group.items.filter(visible);
-          return links.length > 0 && (
-            <section key={group.label}>
-              <h2 className="mb-1 px-2 text-[17px] font-semibold text-slate-500">{group.label}</h2>
-              {links.map(({ href, label }) => {
-                const Icon = icons[href!] ?? Folder;
-                return (
-                  <Link key={href} href={href!} onClick={close} aria-current={(pathname.startsWith(href!) || (pathname.startsWith("/app/link-slack/") && href === "/app/integrations/")) ? "page" : undefined}
-                    className="flex items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-slate-100 aria-[current=page]:bg-brand-50 aria-[current=page]:text-link dark:hover:bg-slate-800 dark:aria-[current=page]:bg-brand-700/20">
-                    <span className={clsx("grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm", tiles[href!] ?? "from-slate-500 to-slate-600")}><Icon size={18} /></span>
-                    {label}
-                  </Link>
-                );
-              })}
-            </section>
-          );
-        })}
-        <details className="px-2 text-xs text-slate-500">
-          <summary className="font-semibold">Coming later</summary>
-          {NAV.flatMap(group => group.items).filter(item => !item.href).map(item =>
-            <p key={item.label} className="py-1">{item.label}</p>)}
-        </details>
-      </nav>
-    </>
+    </div>
   );
+  const sectionLinks = (target: typeof section, close?: () => void) => target.items.filter(visible).map(({ href, label }) => {
+    const Icon = icons[href] ?? Folder;
+    return (
+      <Link key={href} href={href} onClick={close} aria-current={(target === section && current === href) ? "page" : undefined} className={railRow}>
+        <span className={railIcon}><Icon size={20} aria-hidden /></span>{label}
+      </Link>
+    );
+  });
+  const legal = (
+    <p className="px-2 text-xs leading-5 text-fg-muted">
+      <Link href="/privacy/" className="hover:underline">Privacy</Link> · <Link href="/terms/" className="hover:underline">Terms</Link> · <Link href="/legal/" className="hover:underline">Legal</Link> · <Link href="/security/" className="hover:underline">Security</Link> · <Link href="/guides/" className="hover:underline">Guides</Link><br />{BRAND} © {new Date().getFullYear()}
+    </p>
+  );
+  // The mobile menu sheet carries every section, since phones have no left rail.
+  const fullNavigation = (close: () => void) => (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 px-2"><Avatar name={name} id={me.id ?? me.email} size="lg" /><div className="min-w-0"><p className="truncate font-semibold">{name}</p><p className="truncate text-xs text-fg-muted">{membership.role_name}</p></div></div>
+      {orgPicker("dialog-org", close)}
+      {me.is_staff && <Link href="/staff/" onClick={close} className={railRow}><span className={railIcon}><ShieldCheck size={20} aria-hidden /></span>Staff console</Link>}
+      <nav aria-label="Main" className="space-y-3">
+        {SECTIONS.map(group => (
+          <section key={group.key}>
+            <h2 className="mb-1 px-2 text-xs font-semibold text-fg-muted">{group.label}</h2>
+            {sectionLinks(group, close)}
+          </section>
+        ))}
+      </nav>
+      <div className="flex flex-wrap gap-2 px-2">
+        <Button variant="secondary" onClick={() => { close(); toggleTheme(); }}><Moon size={18} aria-hidden />Switch theme</Button>
+        <Button variant="secondary" onClick={() => { close(); void signOut(); }}><LogOut size={18} aria-hidden />Sign out</Button>
+      </div>
+      {legal}
+    </div>
+  );
+
+  const searchTrigger = (open: () => void) => {
+    const start = () => { setQuery(""); setRecent(readRecent()); setSearching(true); open(); };
+    return <>
+      <button type="button" className="round-control md:hidden" aria-label="Search pages and projects" onClick={start}><Search size={20} /></button>
+      <button type="button" aria-hidden tabIndex={-1} onClick={start}
+        className="hidden h-10 w-60 items-center gap-2 rounded-full bg-field px-3 text-left text-fg-muted hover:brightness-95 md:flex dark:hover:brightness-125">
+        <Search size={16} aria-hidden /><span className="truncate">Search {BRAND}</span>
+      </button>
+    </>;
+  };
+  const createItems = (close: () => void) => {
+    const items: [string, string, LucideIcon, string, boolean][] = [
+      ["Start a review", "Add code or requirements, then review", FileSearch, "/app/get-started/", access.canAnywhere("repository:analyze")],
+      ["New project", "Group sources and reviews for one application", FolderPlus, "/app/projects/#new-project", access.canAnywhere("project:create")],
+      ["New workspace", "Group projects by team or portfolio", Building2, "/app/workspaces/#new-workspace", access.can("workspace:create")],
+      ["Invite a teammate", "Share a private invitation link", UserPlus, "/app/members/#invite", access.can("members:manage")],
+      ["Create an API key", "For CI, scripts and MCP clients", KeyRound, "/app/api-keys/", access.can("apikeys:manage")],
+    ];
+    const allowed = items.filter(([, , , , ok]) => ok);
+    if (!allowed.length) return <p className="p-3 text-sm text-fg-muted">Your role cannot create anything here. Ask an organization owner or admin for access.</p>;
+    return <>
+      <p className="px-2 pt-1 pb-2 text-xl font-bold">Create</p>
+      {allowed.map(([label, hint, Icon, href]) => <MenuItem key={label} close={close} href={href} hint={hint} icon={<Icon size={18} aria-hidden />}>{label}</MenuItem>)}
+    </>;
+  };
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-panel px-2 shadow-card sm:px-4">
-        <div className="flex items-center gap-2">
-          <Link href="/app/dashboard/" aria-label={BRAND}><Mark /></Link>
-          <Dialog title="Search" trigger={open => (
-            <button className="round-control" aria-label="Search pages and projects" onClick={() => { setQuery(""); setSearching(true); open(); }}><Search size={20} /></button>
-          )}>
+      <a href="#app-main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:p-3 focus:shadow-menu">Skip to content</a>
+      <header className="sticky top-0 z-30 grid h-12 grid-cols-[1fr_auto] items-center gap-2 bg-surface px-2 shadow-card sm:h-14 sm:px-4 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href="/app/dashboard/" aria-label={`${BRAND} home`} className="rounded-full"><span className="sm:hidden"><Mark size={36} /></span><span className="max-sm:hidden"><Mark /></span></Link>
+          <Dialog title="Search" placement="search" trigger={searchTrigger}>
             {close => <>
-              <Input type="search" aria-label="Page or project name" placeholder="Search pages and projects" value={query} onChange={e => setQuery(e.target.value)} />
-              <div className="mt-2 max-h-[55dvh] overflow-y-auto">
-                {results.length + foundProjects.length === 0 && (searchingProjects ? <Loading label="Searching" /> : <p className="mt-4 text-center">No matching pages or projects</p>)}
-                {foundProjects.length > 0 && <h3 className="px-2 pt-2 text-xs font-semibold text-slate-500">Projects</h3>}
-                {foundProjects.map(p => <Link key={p.id} href={`/app/projects/detail/?id=${p.id}`} onClick={close} className="flex items-center gap-3 rounded-md p-2 hover:bg-slate-100 dark:hover:bg-slate-800"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-slate-700 dark:text-blue-200"><Folder size={18} aria-hidden /></span><span className="min-w-0"><span className="block truncate font-semibold">{p.name}</span>{p.description && <span className="block truncate text-xs text-slate-500">{p.description}</span>}</span></Link>)}
-                {foundProjects.length > 0 && !!projects.data?.next_cursor && <p className="px-2 py-1 text-xs text-slate-500">{foundProjects.length} of {pageTotal(projects.data)} matching projects. Type more of the name to narrow them down.</p>}
+              <Input type="search" aria-label="Page or project name" placeholder="Search pages and projects" value={query} autoFocus
+                onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter") remember(query); }} className="rounded-full bg-field border-transparent" />
+              <div className="mt-2 max-h-[60dvh] overflow-y-auto">
+                {!term && <>
+                  <h3 className="px-2 pt-2 text-[17px] font-semibold">Recent</h3>
+                  {recent.length === 0 ? <p className="px-2 py-2 text-sm text-fg-muted">No recent searches</p> :
+                    recent.map(item => <button key={item} type="button" onClick={() => setQuery(item)} className="flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left hover:bg-hover"><span className="grid size-9 place-items-center rounded-full bg-pressed"><Search size={16} aria-hidden /></span>{item}</button>)}
+                </>}
+                {term && results.length + foundProjects.length === 0 && (searchingProjects ? <Loading label="Searching" /> : <p className="mt-4 text-center text-fg-muted">No matching pages or projects</p>)}
+                {foundProjects.length > 0 && <h3 className="px-2 pt-2 text-xs font-semibold text-fg-muted">Projects</h3>}
+                {foundProjects.map(p => <Link key={p.id} href={`/app/projects/detail/?id=${p.id}`} onClick={() => { remember(query); close(); }} className="flex items-center gap-3 rounded-md p-2 hover:bg-hover"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-pressed"><Folder size={18} aria-hidden /></span><span className="min-w-0"><span className="block truncate font-semibold">{p.name}</span>{p.description && <span className="block truncate text-xs text-fg-muted">{p.description}</span>}</span></Link>)}
+                {foundProjects.length > 0 && !!projects.data?.next_cursor && <p className="px-2 py-1 text-xs text-fg-muted">{foundProjects.length} of {pageTotal(projects.data)} matching projects. Type more of the name to narrow them down.</p>}
                 {term && projects.error && <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} />}
-                {results.length > 0 && <h3 className="px-2 pt-2 text-xs font-semibold text-slate-500">Pages</h3>}
-                {results.map(item => { const Icon = icons[item.href!] ?? Folder; return <Link key={item.href} href={item.href!} onClick={close} className="flex items-center gap-3 rounded-md p-2 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"><span className={clsx("grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white", tiles[item.href!] ?? "from-slate-500 to-slate-600")}><Icon size={18} aria-hidden /></span>{item.label}</Link>; })}
+                {term && results.length > 0 && <h3 className="px-2 pt-2 text-xs font-semibold text-fg-muted">Pages</h3>}
+                {term && results.map(item => { const Icon = icons[item.href!] ?? Folder; return <Link key={item.href} href={item.href!} onClick={() => { remember(query); close(); }} className="flex items-center gap-3 rounded-md p-2 font-semibold hover:bg-hover"><span className="grid size-9 shrink-0 place-items-center rounded-full bg-pressed"><Icon size={18} aria-hidden /></span>{item.label}</Link>; })}
               </div>
             </>}
           </Dialog>
-          <span className="hidden text-lg font-bold xl:inline">{BRAND}</span>
         </div>
-        <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 flex justify-center bg-panel pb-[env(safe-area-inset-bottom)] shadow-card lg:absolute lg:inset-y-0 lg:left-1/2 lg:w-[480px] lg:-translate-x-1/2 lg:pb-0 lg:shadow-none">
-          {tabs.map(path => {
-            const Icon = icons[path];
-            const label = pages.find(item => item.href === path)?.label;
-            return <Link key={path} href={path} title={label} aria-current={pathname.startsWith(path) ? "page" : undefined}
-              className={clsx("flex h-14 min-w-0 flex-1 flex-col items-center justify-center border-b-[3px]", pathname.startsWith(path) ? "border-brand-600 text-link" : "border-transparent text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800")}>
-              <span className={clsx("grid size-7 place-items-center rounded-full bg-gradient-to-br text-white", tiles[path])}><Icon size={16} /></span>
-              <span className="max-w-full truncate text-[11px] font-semibold leading-4">{shortLabels[path] ?? label}</span>
+        <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 flex h-14 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,.15)] lg:static lg:h-14 lg:w-[560px] lg:gap-1 lg:pb-0 lg:shadow-none">
+          {SECTIONS.map(({ key, label, href }) => {
+            const Icon = sectionIcons[key];
+            const on = isActive(key);
+            return <Link key={key} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
+              className={clsx("group relative flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:my-1 lg:rounded-lg lg:hover:bg-hover", on && "text-link", key === "organization" && "max-lg:hidden")}>
+              <Icon size={24} aria-hidden strokeWidth={on ? 2.4 : 2} />
+              <span aria-hidden className="text-[11px] font-semibold leading-4 lg:sr-only">{label}</span>
+              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-brand-600 lg:-bottom-1" />}
             </Link>;
           })}
-          <Dialog title="Menu" trigger={open => <button className="flex h-14 min-w-0 flex-1 flex-col items-center justify-center lg:hidden" aria-label="Open menu" onClick={open}><Menu size={24} /><span aria-hidden className="text-[11px] leading-4">Menu</span></button>}>
-            {close => navigation(close)}
+          <Dialog title="Menu" trigger={open => <button className="flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:hidden" aria-label="Open menu" onClick={open}><MenuIcon size={24} /><span aria-hidden className="text-[11px] font-semibold leading-4">Menu</span></button>}>
+            {close => fullNavigation(close)}
           </Dialog>
         </nav>
-        <div className="flex items-center gap-2">
-          <button onClick={toggleTheme} className="round-control" aria-label="Toggle colour theme">
-            <Sun className="hidden size-5 dark:block" /><Moon className="size-5 dark:hidden" />
-          </button>
-          <button onClick={signOut} className="round-control" aria-label="Sign out"><LogOut size={20} /></button>
-          <Link href="/select/" className="round-control bg-gradient-to-br from-brand-500 to-violet-500 font-bold text-white dark:bg-gradient-to-br" aria-label={`Choose organization, ${me.display_name}, ${membership.role_name}`} title={`${me.display_name} · ${membership.role_name}`}>
-            {(me.display_name || me.email).slice(0, 1).toUpperCase()}
-          </Link>
+        <div className="flex items-center justify-end gap-2">
+          <Menu label="Create" trigger={({ open, toggle, id }) => (
+            <button type="button" className="round-control" aria-label="Create" title="Create" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}><Plus size={20} /></button>
+          )}>{createItems}</Menu>
+          <Menu label="Account" trigger={({ open, toggle, id }) => (
+            <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}
+              className="relative rounded-full" aria-label={`Account, ${me.display_name}, ${membership.role_name}`} title={`${me.display_name} · ${membership.role_name}`}>
+              <Avatar name={name} id={me.id ?? me.email} size="lg" />
+              <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-4 place-items-center rounded-full bg-pressed ring-2 ring-surface"><ChevronDown size={12} /></span>
+            </button>
+          )}>
+            {close => <>
+              <div className="mb-1 rounded-lg p-2 shadow-card">
+                <div className="flex items-center gap-3 p-1"><Avatar name={name} id={me.id ?? me.email} size="lg" /><div className="min-w-0"><p className="truncate font-semibold">{name}</p><p className="truncate text-xs text-fg-muted">{me.email}</p></div></div>
+                <MenuDivider />
+                <MenuItem close={close} href="/select/" hint={`${membership.role_name}${me.memberships.length > 1 ? ` · ${me.memberships.length} organizations` : ""}`} icon={<Building2 size={18} aria-hidden />}>{membership.organization.name}</MenuItem>
+              </div>
+              {me.is_staff && <MenuItem close={close} href="/staff/" icon={<ShieldCheck size={18} aria-hidden />}>Staff console</MenuItem>}
+              <MenuItem close={close} href="/app/settings/" icon={<Settings size={18} aria-hidden />}>Organization settings</MenuItem>
+              <MenuItem close={close} href="/app/settings/ai-provider/" icon={<Sparkles size={18} aria-hidden />}>AI provider</MenuItem>
+              <MenuItem close={close} href={`mailto:${SUPPORT}`} external hint={SUPPORT} icon={<CircleHelp size={18} aria-hidden />}>Help and support</MenuItem>
+              <MenuItem close={close} onSelect={toggleTheme} hint="Light or dark" icon={<Moon size={18} aria-hidden />}>Switch colour theme</MenuItem>
+              <MenuItem close={close} onSelect={() => void signOut()} icon={<LogOut size={18} aria-hidden />}>Sign out</MenuItem>
+              <div className="mt-1 border-t border-divider pt-2">{legal}</div>
+            </>}
+          </Menu>
         </div>
       </header>
-      <div className="mx-auto flex max-w-[1600px]">
-        <aside className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[300px] shrink-0 overflow-y-auto p-4 lg:block xl:w-80">
-          {navigation()}
+      <div className="mx-auto flex max-w-[1920px]">
+        <aside aria-label={`${section.label} navigation`} className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[300px] shrink-0 flex-col gap-3 overflow-y-auto px-2 py-4 min-[1100px]:flex 2xl:w-[340px]">
+          <Link href="/select/" className={railRow} title="Choose organization">
+            <Avatar name={name} id={me.id ?? me.email} />
+            <span className="min-w-0"><span className="block truncate">{name}</span><span className="block truncate text-xs font-normal text-fg-muted">{membership.role_name}</span></span>
+          </Link>
+          {orgPicker("rail-org")}
+          {me.is_staff && <Link href="/staff/" className={railRow}><span className={railIcon}><ShieldCheck size={20} aria-hidden /></span>Staff console</Link>}
+          <nav aria-label="Main" className="border-t border-divider pt-3">
+            <h2 className="mb-1 px-2 text-[17px] font-semibold text-fg-muted">{section.label}</h2>
+            {sectionLinks(section)}
+          </nav>
+          <div className="mt-auto border-t border-divider pt-3">{legal}</div>
         </aside>
-        <main key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
-          {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-amber-100 px-3 py-2 text-center text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">Demo environment. Data is shared and may be reset.</div>}
+        <main id="app-main" key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] min-w-0 flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
+          {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-[#fef4d6] px-3 py-2 text-center text-xs text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]">Demo environment. Data is shared and may be reset.</div>}
           {error && <ErrorNotice error={error} onRetry={() => refetch()} />}
           {access.suspended ? (
             <section role="alert" className="panel flex max-w-2xl gap-4 p-5">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white"><PauseCircle size={20} aria-hidden /></span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#fef4d6] text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]"><PauseCircle size={20} aria-hidden /></span>
               <div className="space-y-2">
                 <h1 className="text-xl font-bold">{membership.organization.name} is suspended</h1>
                 <p>Projects, reviews and settings are closed until support restores this organization.{me.memberships.length > 1 && " You can still switch to another organization."}</p>

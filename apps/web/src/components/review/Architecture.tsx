@@ -44,7 +44,7 @@ function SideList({ title, hint, items }: { title: string; hint: string; items: 
         {items.map((it, i) => (
           <li key={`${it.name}-${i}`}>
             <span className="font-medium">{it.name}</span>
-            {it.meta && <span className="text-slate-600 dark:text-slate-400"> · {it.meta}</span>}
+            {it.meta && <span className="text-fg-muted"> · {it.meta}</span>}
             {!!it.evidence.length && <span className="ml-1 font-mono text-xs text-slate-500">{paths(it.evidence)}</span>}
           </li>
         ))}
@@ -74,7 +74,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
           {view.demoHidden} (example, demo and sample manifests are not part of the product graph).
         </p>
       )}
-      <div role="tablist" aria-label="Architecture view" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800">
+      <div role="tablist" aria-label="Architecture view" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-divider">
         {tabs.map((k) => (
           <button
             key={k}
@@ -90,7 +90,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
 
       {tab === "current" ? (
         <div className="space-y-4">
-          {view.proposed && <p className="text-sm text-slate-600 dark:text-slate-400">No source code was provided: these components are proposed from the requirement text by rules, not detected.</p>}
+          {view.proposed && <p className="text-sm text-fg-muted">No source code was provided: these components are proposed from the requirement text by rules, not detected.</p>}
           {currentChart && <MermaidDiagram chart={currentChart} label={view.proposed ? "Proposed architecture diagram" : "Current architecture diagram"} />}
           <ScrollArea label="Component table">
             <table className="w-full min-w-[640px] text-left text-xs [overflow-wrap:normal]">
@@ -156,7 +156,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
             <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-panel">
               <span className="font-semibold">Compute platform: </span>
               {target.platform}
-              {view.platformReason && <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{view.platformReason}</p>}
+              {view.platformReason && <p className="mt-1 text-xs text-fg-muted">{view.platformReason}</p>}
             </div>
           )}
           <MermaidDiagram chart={targetChart} label={`Target architecture on ${CLOUD_NAME[tab as CloudKey]}`} />
@@ -230,7 +230,7 @@ export function Architecture({ view, narrativePending = false }: { view: Archite
                     {p.components.map((c) => (
                       <li key={c.id}>
                         <Badge tone="brand">{STRATEGY_LABEL[c.strategy] ?? c.strategy}</Badge> {names.get(c.id) ?? c.id}
-                        {c.why && <span className="text-slate-600 dark:text-slate-400"> — {c.why}</span>}
+                        {c.why && <span className="text-fg-muted"> — {c.why}</span>}
                       </li>
                     ))}
                   </ul>

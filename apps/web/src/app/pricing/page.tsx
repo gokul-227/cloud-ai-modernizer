@@ -47,13 +47,13 @@ export default function Page() {
             <h2 className="mt-3 text-xl font-bold">Free during launch — bring your own AI key</h2>
             <p className="mt-3 max-w-xl text-slate-700 dark:text-slate-300">There are no paid tiers during launch. Use your own AI key, or try the limited 3-review trial first.</p>
             <Link href="/login/" className="action mt-5 bg-brand-600 text-white hover:bg-brand-700">Start free <ArrowRight size={18} aria-hidden /></Link>
-            <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p>
+            <p className="mt-4 text-sm text-fg-muted">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p>
           </div>
           <div className="rounded-2xl bg-panel p-5 shadow-card">
             <div className="flex items-center justify-between"><span className="text-sm font-semibold">Launch plan</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Free</span></div>
             <p className="mt-4 text-4xl font-bold">€0</p>
             <p className="text-sm text-slate-500">No payment card needed</p>
-            <hr className="my-4 border-slate-200 dark:border-slate-700" />
+            <hr className="my-4 border-divider" />
             <ul className="space-y-3">
               {planPoints.map(({ icon: Icon, label, tile }) => (
                 <li key={label} className="flex items-center gap-3"><span className={`color-tile grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={18} aria-hidden /></span>{label}</li>
@@ -68,7 +68,7 @@ export default function Page() {
             {ways.map(({ icon: Icon, title, text, tile }) => (
               <div key={title} className="panel flex gap-3 p-4">
                 <span className={`color-tile grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${tile} text-white`}><Icon size={21} aria-hidden /></span>
-                <div><h3 className="text-[17px] font-semibold">{title}</h3><p className="mt-1 text-slate-600 dark:text-slate-400">{text}</p></div>
+                <div><h3 className="text-[17px] font-semibold">{title}</h3><p className="mt-1 text-fg-muted">{text}</p></div>
               </div>
             ))}
           </div>
@@ -86,9 +86,9 @@ export default function Page() {
           </section>
           <section className="panel p-5" aria-labelledby="pricing-faq">
             <h2 id="pricing-faq" className="text-xl font-bold">Pricing questions</h2>
-            <div className="mt-2 divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="mt-2 divide-y divide-divider">
               {FAQ_GROUPS[0].items.map(({ question, answer }, i) => (
-                <details key={question} open={i === 0}><summary className="py-3 font-semibold marker:text-link">{question}</summary><p className="pb-4 text-slate-600 dark:text-slate-400">{answer}</p></details>
+                <details key={question} open={i === 0}><summary className="py-3 font-semibold marker:text-link">{question}</summary><p className="pb-4 text-fg-muted">{answer}</p></details>
               ))}
             </div>
           </section>
@@ -100,7 +100,7 @@ export default function Page() {
             { href: "/product/code-review/", icon: Workflow, title: "How code review works", tile: "from-amber-500 to-orange-400" },
             { href: "/product/migration-plans/", icon: Network, title: "What a migration plan includes", tile: "from-sky-500 to-blue-500" },
           ].map(({ href, icon: Icon, title, tile }) => (
-            <Link key={href} href={href} className="panel flex items-center gap-3 p-4 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"><span className={`color-tile grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
+            <Link key={href} href={href} className="panel flex items-center gap-3 p-4 font-semibold hover:bg-hover"><span className={`color-tile grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tile} text-white`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
           ))}
         </div>
       </div>

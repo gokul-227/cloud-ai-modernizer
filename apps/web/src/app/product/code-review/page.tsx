@@ -56,7 +56,7 @@ export default function CodeReviewPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Static and AI-assisted code review without running your app
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           Every product review loads your sources into a read-only snapshot, runs deterministic analyzers
           first and optionally layers AI narrative and multi-cloud trade-offs using your own provider
           key. If AI is unavailable or your 3-review trial ends, all static findings still complete.
@@ -78,7 +78,7 @@ export default function CodeReviewPage() {
           {analyzers.map((item) => (
             <article key={item.name} className="panel p-5">
               <h3 className="text-[17px] font-semibold">{item.name}</h3>
-              <p className="mt-2 text-slate-600 dark:text-slate-400">{item.detail}</p>
+              <p className="mt-2 text-fg-muted">{item.detail}</p>
             </article>
           ))}
         </div>
@@ -86,7 +86,7 @@ export default function CodeReviewPage() {
 
       <section className="panel space-y-3 p-6">
         <h2 className="text-xl font-bold">Noise reduction and scoring</h2>
-        <p className="text-slate-600 dark:text-slate-400">
+        <p className="text-fg-muted">
           Reviews skip vendored libraries, generated code, minified bundles, source maps and lockfile
           bodies so findings focus on hand-written code. Dependency advisories are grouped to one
           finding per package and weighted at half strength because static reachability is unknown.
@@ -94,7 +94,7 @@ export default function CodeReviewPage() {
           issue) to keep scores calibrated.
         </p>
         <h2 className="pt-2 text-xl font-bold">Honest limitations</h2>
-        <ul className="list-disc space-y-1.5 pl-5 text-slate-600 dark:text-slate-400">
+        <ul className="list-disc space-y-1.5 pl-5 text-fg-muted">
           <li>Taint tracking is intra-file and heuristic; cross-file data flows are not followed.</li>
           <li>Very large repositories prune architecture graphs to the most connected nodes (40 nodes / 80 edges shown, marked as truncated).</li>
           <li>AI-generated advice can contain mistakes and should be reviewed by an engineer before changing production code.</li>

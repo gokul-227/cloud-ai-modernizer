@@ -60,3 +60,36 @@ export function searchPages(query: string) {
   const term = query.trim().toLowerCase();
   return NAV.flatMap(group => group.items).filter(item => item.href && item.label.toLowerCase().includes(term));
 }
+
+// v4 shell: five top-level sections. Each section's left rail lists only its own pages, so the rail
+// never repeats the top tabs. `match` decides which section owns the current address.
+export type Section = { key: string; label: string; href: string; match: string[]; items: { label: string; href: string; permission?: string }[] };
+
+export const SECTIONS: Section[] = [
+  { key: "home", label: "Home", href: "/app/dashboard/", match: ["/app/dashboard/", "/app/get-started/"],
+    items: [{ label: "Dashboard", href: "/app/dashboard/" }, { label: "Get started", href: "/app/get-started/" }] },
+  { key: "projects", label: "Projects", href: "/app/projects/", match: ["/app/projects/", "/app/workspaces/"],
+    items: [{ label: "All projects", href: "/app/projects/" }, { label: "Workspaces", href: "/app/workspaces/" }] },
+  { key: "reviews", label: "Reviews", href: "/app/reviews/", match: ["/app/reviews/"],
+    items: [{ label: "All reviews", href: "/app/reviews/" }] },
+  { key: "integrations", label: "Integrations", href: "/app/integrations/", match: ["/app/integrations/", "/app/link-slack/"],
+    items: [{ label: "Integrations hub", href: "/app/integrations/" }, { label: "Link your Slack account", href: "/app/link-slack/" }] },
+  { key: "organization", label: "Organization", href: "/app/members/", match: ["/app/members/", "/app/api-keys/", "/app/audit/", "/app/settings/"],
+    items: [
+      { label: "Members & roles", href: "/app/members/" },
+      { label: "API keys & MCP", href: "/app/api-keys/", permission: "apikeys:manage" },
+      { label: "Audit log", href: "/app/audit/", permission: "audit:read" },
+      { label: "Organization settings", href: "/app/settings/" },
+      { label: "AI provider", href: "/app/settings/ai-provider/" },
+    ] },
+];
+
+/** The section that owns `pathname`; the most specific match wins. */
+export function sectionFor(pathname: string): Section | undefined {
+  return SECTIONS.find(section => section.match.some(prefix => pathname.startsWith(prefix)));
+}
+
+/** The rail item for `pathname`: the longest matching address, so /settings/ai-provider/ is not also /settings/. */
+export function activeItem(section: Section | undefined, pathname: string): string | undefined {
+  return section?.items.filter(item => pathname.startsWith(item.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}

@@ -134,7 +134,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
         {!plan && <div className="flex items-center gap-4 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 p-4 dark:from-orange-950/60 dark:to-amber-950/40">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 text-white"><Route size={20} aria-hidden/></span>
           <div><p className="font-semibold">{reviewed ? data.can_edit ? "Ready to plan" : "No plan yet" : "Run a review first"}</p>
-            <p className="text-slate-600 dark:text-slate-300">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "Choose a cloud. You get components in waves, a strategy and risk for each, and starter Terraform." : "Someone who can run reviews on this project can create one."}</p></div>
+            <p className="text-fg-muted">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "Choose a cloud. You get components in waves, a strategy and risk for each, and starter Terraform." : "Someone who can run reviews on this project can create one."}</p></div>
         </div>}
         <div className="flex flex-wrap items-end gap-2">
           {plan && <Field label="Version"><Select value={plan.version} disabled={write.isPending} onChange={e=>{

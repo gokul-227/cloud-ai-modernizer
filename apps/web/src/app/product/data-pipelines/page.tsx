@@ -28,7 +28,7 @@ export default function DataPipelinesPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Static data-pipeline discovery and lineage before you migrate
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           Batch jobs and analytics pipelines often hide coupling between teams and storage systems. The
           pipeline analyzer uses bounded standard-library static extraction to inventory jobs, map
           directed read/write lineage back to file lines and feed those dependencies directly into
@@ -50,16 +50,16 @@ export default function DataPipelinesPage() {
         <div className="admin-table mt-4">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800">
+              <tr className="border-b border-divider">
                 <th className="p-2 font-semibold">Technology</th>
                 <th className="p-2 font-semibold">What is extracted statically</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+            <tbody className="divide-y divide-divider">
               {supportedTech.map(([tech, desc]) => (
                 <tr key={tech}>
                   <td data-label="Technology" className="font-semibold">{tech}</td>
-                  <td data-label="What is extracted" className="text-slate-600 dark:text-slate-400">{desc}</td>
+                  <td data-label="What is extracted" className="text-fg-muted">{desc}</td>
                 </tr>
               ))}
             </tbody>
@@ -70,7 +70,7 @@ export default function DataPipelinesPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <article className="panel p-5">
           <h2 className="text-xl font-bold">Pipeline findings with source evidence</h2>
-          <p className="mt-2 text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-fg-muted">
             Beyond inventory and lineage, the analyzer flags practical migration risks such as
             referenced dbt models without schema tests (<code className="rounded bg-slate-100 px-1 dark:bg-slate-800">not_null</code> / <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">unique</code>)
             and credentials embedded inside connection URLs, keeping secret values redacted.
@@ -78,7 +78,7 @@ export default function DataPipelinesPage() {
         </article>
         <article className="panel p-5">
           <h2 className="text-xl font-bold">Integrated with wave planning</h2>
-          <p className="mt-2 text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-fg-muted">
             Discovered data jobs, datasets, topics and warehouse resources contribute prerequisite edges
             to the migration planner, helping teams move upstream ingestion before downstream consumers.
           </p>
@@ -87,7 +87,7 @@ export default function DataPipelinesPage() {
 
       <section className="panel space-y-2 p-6">
         <h2 className="text-xl font-bold">Limitations to keep in mind</h2>
-        <ul className="list-disc space-y-1.5 pl-5 text-slate-600 dark:text-slate-400">
+        <ul className="list-disc space-y-1.5 pl-5 text-fg-muted">
           <li>Extraction is capped at 2,000 items and 2,000 lineage edges per review and marked when truncated.</li>
           <li>Static patterns can miss dynamic dataset names, custom dbt layouts, indirect task calls and non-Python Kafka clients.</li>
           <li>The analyzer does not measure row counts, job runtime or warehouse spend, and starter Terraform does not yet generate templates for data-service types.</li>

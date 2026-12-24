@@ -161,7 +161,7 @@ export function GuideView({ guide }: { guide: Guide }) {
                   <Link href={related.path} className="font-semibold text-link hover:underline">
                     {related.headline}
                   </Link>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">{related.summary}</p>
+                  <p className="text-xs text-fg-muted">{related.summary}</p>
                 </li>
               ))}
             </ul>

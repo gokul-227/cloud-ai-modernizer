@@ -57,7 +57,7 @@ function SearchLinks({ close }: { close: () => void }) {
                 key={`${href}-${label}`}
                 href={href}
                 onClick={close}
-                className="block rounded-md p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="block rounded-md p-3 font-semibold hover:bg-hover"
               >
                 {label}
               </a>
@@ -66,7 +66,7 @@ function SearchLinks({ close }: { close: () => void }) {
                 key={`${href}-${label}`}
                 href={href}
                 onClick={close}
-                className="block rounded-md p-3 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="block rounded-md p-3 font-semibold hover:bg-hover"
               >
                 {label}
               </Link>

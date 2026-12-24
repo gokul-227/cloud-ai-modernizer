@@ -32,7 +32,7 @@ export default function IntegrationsPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Honest status for every input and connector
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           Every connector follows the same contract: least-privilege setup, encrypted credential
           references, declared capabilities and read-only access by default. Below is the exact status
           mirrored from the API connector registry — unverified connectors are labelled clearly.
@@ -59,7 +59,7 @@ export default function IntegrationsPage() {
                     <h3 className="text-[17px] font-semibold">{item.name}</h3>
                     <span className="text-xs font-medium text-link">{item.category}</span>
                   </div>
-                  <p className="mt-2 text-slate-600 dark:text-slate-400">
+                  <p className="mt-2 text-fg-muted">
                     {extraDetail[item.key] ?? item.text}
                   </p>
                 </article>

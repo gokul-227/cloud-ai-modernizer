@@ -81,7 +81,7 @@ export function CloudConnect({ provider }: { provider: CloudProvider }) {
         </form>
       ) : (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); verify.mutate(); }}>
-          <ol className="list-decimal space-y-1 pl-5 text-slate-600 dark:text-slate-400">
+          <ol className="list-decimal space-y-1 pl-5 text-fg-muted">
             {pending.instructions.map((s) => <li key={s}>{s}</li>)}
           </ol>
           {pending.quick_create_url && (

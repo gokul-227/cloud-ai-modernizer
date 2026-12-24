@@ -17,7 +17,7 @@ import { useAccess } from "@/lib/access";
 import { highRisk } from "@/lib/reviewDetails";
 import { StatTiles } from "@/components/StatTiles";
 import { FileSearch, Gauge, Layers3, TriangleAlert } from "lucide-react";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 function Detail() {
   const id = useSearchParams().get("id") ?? "";
@@ -68,7 +68,7 @@ function Detail() {
           </Dialog>
         )}
       />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-cyan-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Project overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Project overview</p><h2 className="mt-1 text-xl font-bold">{p.description || "Add code or requirements, then run a review"}</h2><p className="mt-1 text-sm text-blue-50">{workspace ? `In ${workspace} · ` : ""}Created {fmtDate(p.created_at)}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{p.slug}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{p.archived_at ? "Archived" : "Active"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{envs.data ? `${envs.data.length} environments` : "Environments loading"}</span></div></div><CloudIllustration tone="green" scene="projects"/></section>
+      <section className="panel mb-3 px-4 py-3" aria-label="Project overview"><div><p className="text-xs font-semibold text-fg-muted">Project overview</p><h2 className="mt-0.5 text-[17px] font-semibold">{p.description || "Add code or requirements, then run a review"}</h2><p className="mt-1 text-sm text-fg-muted">{workspace ? `In ${workspace} · ` : ""}Created {fmtDate(p.created_at)}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{p.slug}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{p.archived_at ? "Archived" : "Active"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{envs.data ? `${envs.data.length} environments` : "Environments loading"}</span></div></div></section>
       <StatTiles items={[
         { icon: Gauge, tone: "green", label: "Latest score", value: figure(latest?.overall_score == null ? "–" : `${Math.round(latest.overall_score)} / 100`, reviews) },
         { icon: TriangleAlert, tone: "red", label: "High risks", value: figure(latest ? highRisk(latest) : "–", reviews) },

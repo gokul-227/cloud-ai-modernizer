@@ -19,12 +19,15 @@ export function InviteTeam({ review = false }: { review?: boolean }) {
   const { canInvite } = useInviteAccess();
   if (!canInvite) return null;
   return (
-    <section className="panel mb-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-violet-500 p-4">
-      <div>
-        <h2 className="font-bold">{review ? "Review the findings together" : "Bring your team into the workspace"}</h2>
-        <p className="text-sm">Choose an organization role and share a private invitation link.</p>
+    <section className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+      <div className="flex items-center gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-tint text-link"><UserPlus size={18} aria-hidden /></span>
+        <div>
+        <h2 className="font-semibold">{review ? "Review the findings together" : "Bring your team into the workspace"}</h2>
+        <p className="text-xs text-fg-muted">Choose an organization role and share a private invitation link.</p>
+        </div>
       </div>
-      <Link href="/app/members/#invite" className="action bg-brand-700 text-white"><UserPlus size={18} /> Invite a teammate</Link>
+      <Link href="/app/members/#invite" className="action bg-pressed text-fg hover:brightness-95">Invite a teammate</Link>
     </section>
   );
 }

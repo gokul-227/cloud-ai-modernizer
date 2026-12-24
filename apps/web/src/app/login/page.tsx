@@ -47,7 +47,7 @@ export default function Login() {
           <h1 className="flex items-center gap-3 text-2xl font-bold">
             <span className="hidden md:block"><Mark /></span> {BRAND}
           </h1>
-          <p className="mt-3 text-slate-600 dark:text-slate-400">
+          <p className="mt-3 text-fg-muted">
             Review your code and compare ways to move your product to the cloud.
           </p>
           <div className="mx-auto mt-4 hidden max-w-xl md:block"><ModernizerIllustration /></div>
@@ -99,7 +99,7 @@ export default function Login() {
             </span>
             <div>
               <h2 className="font-semibold">{mode === "workos" ? "Start free" : "Choose an organization"}</h2>
-              <p className="text-slate-600 dark:text-slate-400">{mode === "workos" ? "We’ll create your organization. Name your workspace and bring your own AI key or use our free trial." : "Open your team’s projects or create an organization for your first project."}</p>
+              <p className="text-fg-muted">{mode === "workos" ? "We’ll create your organization. Name your workspace and bring your own AI key or use our free trial." : "Open your team’s projects or create an organization for your first project."}</p>
             </div>
           </div>
           <div className="panel flex items-start gap-3 p-4">
@@ -108,7 +108,7 @@ export default function Login() {
             </span>
             <div>
               <h2 className="font-semibold">Review a project</h2>
-              <p className="text-slate-600 dark:text-slate-400">Find issues in your files and see which fixes to tackle first.</p>
+              <p className="text-fg-muted">Find issues in your files and see which fixes to tackle first.</p>
             </div>
           </div>
         </aside>

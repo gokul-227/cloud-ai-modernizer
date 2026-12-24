@@ -19,11 +19,11 @@ export const ReviewResult = ({ review }: { review: Review }) => review.status ==
 export function ReviewRow({ review: r, name }: { review: Review; name: string }) {
   return (
     <li>
-      <Link href={`/app/reviews/detail/?id=${r.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-slate-50 dark:hover:bg-slate-800">
-        <ScoreRing score={r.overall_score} />
+      <Link href={`/app/reviews/detail/?id=${r.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
+        <ScoreRing score={r.overall_score} size={44} />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{name}</span>
-          <span className="block text-xs text-slate-500">{fmtDate(r.created_at)} · {stageLabel(r.product_stage)} · {cloudLabel(r.target_cloud)}</span>
+          <span className="block text-xs text-fg-muted">{fmtDate(r.created_at)} · {stageLabel(r.product_stage)} · {cloudLabel(r.target_cloud)}</span>
           <span className="mt-1 block sm:hidden"><ReviewResult review={r} /></span>
         </span>
         <span className="hidden shrink-0 sm:block"><ReviewResult review={r} /></span>

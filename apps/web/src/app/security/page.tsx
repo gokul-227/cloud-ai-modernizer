@@ -58,7 +58,7 @@ export default function SecurityPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Technical security controls implemented in the platform
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           This page documents the concrete security controls present in the AI Software Modernizer
           codebase — no marketing buzzwords and no compliance claims. Third-party audit badges are
           not claimed here.
@@ -82,7 +82,7 @@ export default function SecurityPage() {
             return <article key={control.title} className="panel border-t-4 border-brand-500 p-5 transition hover:-translate-y-0.5">
               <span className={`color-tile mb-3 grid size-11 place-items-center rounded-xl bg-gradient-to-br ${controlTones[index]} text-white`}><Icon size={20} aria-hidden /></span>
               <h3 className="text-[17px] font-semibold">{control.title}</h3>
-              <p className="mt-2 text-slate-600 dark:text-slate-400">{control.body}</p>
+              <p className="mt-2 text-fg-muted">{control.body}</p>
             </article>;
           })}
         </div>
@@ -90,7 +90,7 @@ export default function SecurityPage() {
 
       <section className="panel space-y-3 p-6">
         <h2 className="text-xl font-bold">Third-party data flows and transparency</h2>
-        <ul className="list-disc space-y-1.5 pl-5 text-slate-600 dark:text-slate-400">
+        <ul className="list-disc space-y-1.5 pl-5 text-fg-muted">
           <li>
             <strong>Sign-in:</strong> WorkOS handles user authentication in production; see the{" "}
             <Link href="/privacy/" className="text-link hover:underline">privacy notice</Link>.
@@ -113,7 +113,7 @@ export default function SecurityPage() {
 
       <section className="panel p-6">
         <h2 className="text-xl font-bold">Contact</h2>
-        <p className="mt-2 text-slate-600 dark:text-slate-400">
+        <p className="mt-2 text-fg-muted">
           For security reports, data deletion requests or architecture questions, email{" "}
           <a href="mailto:contact@ai-software-modernizer.com" className="text-link hover:underline">
             contact@ai-software-modernizer.com

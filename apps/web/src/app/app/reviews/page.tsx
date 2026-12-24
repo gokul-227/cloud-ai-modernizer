@@ -11,7 +11,7 @@ import { isActive, useDebounced, usePages, useReviewSummary } from "@/lib/lists"
 import { StatTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { SEVERITY_ORDER } from "@/lib/reviewDetails";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 const FILTERS: [string, string, keyof ReviewSummary][] = [
   ["", "All", "total"], ["active", "In progress", "in_progress"], ["completed", "Completed", "completed"], ["failed", "Failed", "failed"],
@@ -33,10 +33,6 @@ export default function Reviews() {
     <>
       <PageHeader title="Product reviews" description="Each review checks one project and gives it a score, a list of findings and a plan."
         actions={canReview && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 via-fuchsia-700 to-rose-600 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Review overview">
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Software intelligence</p><h2 className="mt-1 text-xl font-bold">See what to fix first</h2><p className="mt-1 max-w-2xl text-sm text-violet-50">Scores, risks and architecture notes for every project, backed by the files and lines they came from.</p></div>
-        <CloudIllustration tone="orange" scene="reviews" />
-      </section>
       <StatTiles items={[
         { icon: FileSearch, tone: "purple", label: "Reviews", value: figure((s) => s.total) },
         { icon: Gauge, tone: "green", label: "Average latest score", value: figure((s) => (s.average_score == null ? "–" : Math.round(s.average_score))) },
@@ -71,14 +67,14 @@ export default function Reviews() {
         </section></div>
         <div>
           <Card title="Findings to act on">
-            {summary.isLoading ? <Loading /> : summary.error && !summary.data ? <ErrorNotice error={summary.error} onRetry={() => summary.refetch()} /> : !summary.data?.projects_reviewed ? <div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><p className="font-medium">No completed reviews yet</p><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Finding totals appear after a review finishes.</p>{canReview && <Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/app/get-started/">Start a review</Link>}</div> : (
+            {summary.isLoading ? <Loading /> : summary.error && !summary.data ? <ErrorNotice error={summary.error} onRetry={() => summary.refetch()} /> : !summary.data?.projects_reviewed ? <div className="rounded-lg bg-orange-50 p-3 dark:bg-slate-800"><p className="font-medium">No completed reviews yet</p><p className="mt-1 text-sm text-fg-muted">Finding totals appear after a review finishes.</p>{canReview && <Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/app/get-started/">Start a review</Link>}</div> : (
               <>
                 <p className="mb-3 text-xs text-slate-500">From the latest completed review of each project.</p>
                 <ul className="space-y-2">
                   {totals.map(({ severity, count }) => (
                     <li key={severity} className="flex items-center gap-2">
                       <span className="w-16 shrink-0 capitalize">{severity}</span>
-                      <span className="h-2 flex-1 rounded-full bg-slate-100 dark:bg-slate-800" aria-hidden>
+                      <span className="h-2 flex-1 rounded-full bg-pressed" aria-hidden>
                         <span className={{ critical: "bg-red-700", high: "bg-red-500", medium: "bg-amber-500", low: "bg-slate-400", info: "bg-brand-500" }[severity] + " block h-full rounded-full"} style={{ width: `${(count / peak) * 100}%` }} />
                       </span>
                       <span className="w-8 shrink-0 text-right font-semibold tabular-nums">{count}</span>

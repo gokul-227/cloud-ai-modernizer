@@ -51,7 +51,7 @@ function Roles() {
   return (
     <Card title="What each staff role can do">
       <ul className="space-y-3">
-        {ROLES.map(([role, text], index) => <li key={role} className="flex gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><span className={`grid size-9 shrink-0 place-items-center rounded-full ${["bg-blue-100 text-blue-700", "bg-purple-100 text-purple-800", "bg-amber-100 text-amber-900"][index]}`}><ShieldCheck size={18}/></span><div><p className="font-semibold">{role}</p><p className="text-sm text-slate-600 dark:text-slate-400">{text}</p></div></li>)}
+        {ROLES.map(([role, text]) => <li key={role} className="flex gap-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800"><span className={`grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg`}><ShieldCheck size={18}/></span><div><p className="font-semibold">{role}</p><p className="text-sm text-fg-muted">{text}</p></div></li>)}
       </ul>
     </Card>
   );
@@ -77,7 +77,7 @@ export function Context({ view, actor }: { view: string; actor: string }) {
   if (view === "flags") return <div>
     <Card title="What this switch does">
       <p><strong>New report links</strong> lets customers create read-only links to a finished review.</p>
-      <p className="mt-2 text-slate-600 dark:text-slate-400">When it is off, nobody can create a new link. Links that already exist keep working until they expire or are revoked.</p>
+      <p className="mt-2 text-fg-muted">When it is off, nobody can create a new link. Links that already exist keep working until they expire or are revoked.</p>
     </Card>
     <Events actor={actor} view={view} title="Recent switch changes" none="This switch has not been changed." />
   </div>;
@@ -88,7 +88,7 @@ export function Context({ view, actor }: { view: string; actor: string }) {
   return <div>
     <AuditSummary actor={actor} />
     <Card title="What gets recorded">
-      <ul className="list-disc space-y-2 pl-5 text-slate-600 dark:text-slate-400">
+      <ul className="list-disc space-y-2 pl-5 text-fg-muted">
         <li>Suspending or restoring a user or organization</li>
         <li>Revealing an email address</li>
         <li>Changing staff access</li>

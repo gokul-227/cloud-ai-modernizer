@@ -13,7 +13,7 @@ import { pageTotal, useDebounced, usePages, useReviewSummary, useWorkspaces } fr
 import { InfoTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { newIdempotencyKey } from "@/lib/hooks";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 63);
 
@@ -79,7 +79,7 @@ export default function Projects() {
     <>
       <PageHeader title="Projects" description="A project is one application or system you want to understand, modernize or migrate."
         actions={canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Project portfolio overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Project portfolio</p><h2 className="mt-1 text-xl font-bold">Applications you can modernize</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Keep project context, source connections and review history together. Use search and workspace filters to find an application quickly.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span></div></div><CloudIllustration tone="purple" scene="projects"/></section>
+      <section className="panel mb-3 px-4 py-3" aria-label="Project portfolio overview"><div><p className="text-xs font-semibold text-fg-muted">Project portfolio</p><h2 className="mt-0.5 text-[17px] font-semibold">Applications you can modernize</h2><p className="mt-1 max-w-2xl text-sm text-fg-muted">Keep project context, source connections and review history together. Use search and workspace filters to find an application quickly.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span></div></div></section>
       <InfoTiles items={[
         { icon: Boxes, tone: "blue", title: "Organize applications", text: "Group related services in workspaces." },
         { icon: FileSearch, tone: "purple", title: "Review with evidence", text: "See findings connected to files and lines." },
@@ -110,17 +110,17 @@ export default function Projects() {
             </div>
           ) : (
             <>
-            <ul className="-mx-2 divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="-mx-2 divide-y divide-divider">
               {projects.items.map((p) => {
                 const review = reviews.latest.get(p.id);
                 return (
                   <li key={p.id} className="py-1">
-                    <Link href={`/app/projects/detail/?id=${p.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <Link href={`/app/projects/detail/?id=${p.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
                 {review ? <ScoreRing score={review.overall_score} /> :
                         <span className="grid size-12 shrink-0 place-items-center rounded-full bg-blue-100 text-blue-700 dark:bg-slate-800"><Folder size={22} aria-hidden /></span>}
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold">{p.name}{p.archived_at && <> <Badge tone="amber">Archived</Badge></>}</span>
-                        {p.description && <span className="line-clamp-2 block text-slate-600 dark:text-slate-400">{p.description}</span>}
+                        {p.description && <span className="line-clamp-2 block text-fg-muted">{p.description}</span>}
                         <span className="block text-xs text-slate-500">{wsName(p.workspace_id)} · Created {fmtDate(p.created_at)}</span>
                         {review && <span className="mt-1 block md:hidden"><ReviewResult review={review} /></span>}
                       </span>
@@ -144,7 +144,7 @@ export default function Projects() {
               </Link>
             </Empty>
           ) : !canCreate ? (
-            <p className="text-slate-600 dark:text-slate-400">Your role can open projects but not create them. Ask an owner or admin, or someone with a project role in the workspace.</p>
+            <p className="text-fg-muted">Your role can open projects but not create them. Ask an owner or admin, or someone with a project role in the workspace.</p>
           ) : (
             <form
               className="space-y-4"

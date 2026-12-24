@@ -59,7 +59,7 @@ export default function Landing() {
           <div>
             <p className="flex items-center gap-2 font-semibold text-link"><Cloud aria-hidden /> Cloud modernisation</p>
             <h1 id="hero" className="mt-3 max-w-xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">Make your next cloud move with evidence.</h1>
-            <p className="mt-3 max-w-md text-slate-600 dark:text-slate-400">
+            <p className="mt-3 max-w-md text-fg-muted">
               See how your system fits together, what could break and what to fix first.
               Compare a move to AWS, Azure or Google Cloud before you commit.
             </p>
@@ -86,7 +86,7 @@ export default function Landing() {
         </section>
 
         <section aria-label="Modernisation workflow" className="my-5 grid gap-3 sm:grid-cols-3">
-          {[["3-review trial", "Try the review workflow before choosing a provider", "text-blue-700 dark:text-blue-300", "#0866ff"], ["Bring your own AI key", "You control the AI provider and its usage", "text-violet-700 dark:text-violet-300", "#7651d5"], ["Read only analysis", "Source files are inspected without running your code", "text-emerald-700 dark:text-emerald-300", "#21864a"]].map(([title, body, tone, fg]) => <div key={title} className="panel p-4" style={{ borderTop: `4px solid ${fg}` }}><h2 className={`font-bold ${tone}`}>{title}</h2><p className="mt-1 text-slate-600 dark:text-slate-400">{body}</p></div>)}
+          {[["3-review trial", "Try the review workflow before choosing a provider", "text-blue-700 dark:text-blue-300", "#0866ff"], ["Bring your own AI key", "You control the AI provider and its usage", "text-violet-700 dark:text-violet-300", "#7651d5"], ["Read only analysis", "Source files are inspected without running your code", "text-emerald-700 dark:text-emerald-300", "#21864a"]].map(([title, body, tone, fg]) => <div key={title} className="panel p-4" style={{ borderTop: `4px solid ${fg}` }}><h2 className={`font-bold ${tone}`}>{title}</h2><p className="mt-1 text-fg-muted">{body}</p></div>)}
         </section>
         <section id="example" className="my-5"><ReportExample /></section>
 
@@ -97,28 +97,28 @@ export default function Landing() {
               <li key={title} className="panel border-t-4 border-brand-500 p-4">
                 <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-link"><span className={`color-tile grid size-10 place-items-center rounded-xl bg-gradient-to-br ${tiles[index]} text-white`}><Icon size={20} aria-hidden /></span>Step {index + 1}</div>
                 <h3 className="text-[17px] font-semibold">{title}</h3>
-                <p className="mt-1 text-slate-600 dark:text-slate-400">{text}</p>
+                <p className="mt-1 text-fg-muted">{text}</p>
               </li>
             ))}
           </ol>
         </section>
 
         <section className="my-5 grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
-          <div className="panel p-5"><h2 className="text-xl font-bold">Compare cloud directions</h2><p className="mt-1 text-slate-600 dark:text-slate-400">Review trade-offs from the same source evidence.</p><div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-slate-200 text-sm dark:border-slate-700"><th className="p-2">Cloud</th><th className="p-2">Design focus</th><th className="p-2">Estimate</th></tr></thead><tbody>{[["AWS", "Broad managed service options", "Shown when verified data is available"], ["Azure", "Microsoft ecosystem integration", "Shown when verified data is available"], ["Google Cloud", "Data and container platforms", "Shown when verified data is available"]].map(([cloud, focus, estimate], i) => <tr key={cloud} className="border-b border-slate-100 last:border-0 dark:border-slate-800"><td className="p-2"><span className={`mr-2 inline-block size-3 rounded-full ${["bg-orange-400", "bg-sky-500", "bg-green-500"][i]}`} />{cloud}</td><td className="p-2">{focus}</td><td className="p-2 text-slate-600 dark:text-slate-400">{estimate}</td></tr>)}</tbody></table></div></div>
-          <div className="panel p-5"><h2 className="text-xl font-bold">Languages and frameworks</h2><p className="mt-1 text-slate-600 dark:text-slate-400">Static checks cover common application stacks.</p><div className="mt-4 grid grid-cols-3 gap-2">{["TypeScript", "Python", "Java", "Go", "PHP", "Ruby", "Docker", "Kubernetes", "Terraform"].map((item, i) => <span key={item} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold ${["bg-blue-100 text-blue-800", "bg-emerald-100 text-emerald-800", "bg-orange-100 text-orange-800", "bg-violet-100 text-violet-800"][i%4]}`}>{item}</span>)}</div></div>
+          <div className="panel p-5"><h2 className="text-xl font-bold">Compare cloud directions</h2><p className="mt-1 text-fg-muted">Review trade-offs from the same source evidence.</p><div className="mt-4 overflow-x-auto"><table className="w-full text-left"><thead><tr className="border-b border-slate-200 text-sm dark:border-slate-700"><th className="p-2">Cloud</th><th className="p-2">Design focus</th><th className="p-2">Estimate</th></tr></thead><tbody>{[["AWS", "Broad managed service options", "Shown when verified data is available"], ["Azure", "Microsoft ecosystem integration", "Shown when verified data is available"], ["Google Cloud", "Data and container platforms", "Shown when verified data is available"]].map(([cloud, focus, estimate], i) => <tr key={cloud} className="border-b border-slate-100 last:border-0 dark:border-slate-800"><td className="p-2"><span className={`mr-2 inline-block size-3 rounded-full ${["bg-orange-400", "bg-sky-500", "bg-green-500"][i]}`} />{cloud}</td><td className="p-2">{focus}</td><td className="p-2 text-fg-muted">{estimate}</td></tr>)}</tbody></table></div></div>
+          <div className="panel p-5"><h2 className="text-xl font-bold">Languages and frameworks</h2><p className="mt-1 text-fg-muted">Static checks cover common application stacks.</p><div className="mt-4 grid grid-cols-3 gap-2">{["TypeScript", "Python", "Java", "Go", "PHP", "Ruby", "Docker", "Kubernetes", "Terraform"].map((item, i) => <span key={item} className={`rounded-lg px-2 py-3 text-center text-xs font-semibold bg-pressed text-fg`}>{item}</span>)}</div></div>
         </section>
 
-        <section className="my-5"><h2 className="mb-3 text-xl font-bold">Guides for the work ahead</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{GUIDES.slice(0,4).map((guide,i)=><Link key={guide.slug} href={guide.path} className="panel overflow-hidden p-3 transition hover:-translate-y-0.5"><GuideCover variant={i} /><div className="p-2 pt-3"><span className="text-xs font-semibold text-link">{guide.category}</span><h3 className="mt-1 text-[17px] font-bold">{guide.headline}</h3><p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{guide.summary}</p></div></Link>)}</div></section>
+        <section className="my-5"><h2 className="mb-3 text-xl font-bold">Guides for the work ahead</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{GUIDES.slice(0,4).map((guide,i)=><Link key={guide.slug} href={guide.path} className="panel overflow-hidden p-3 transition hover:-translate-y-0.5"><GuideCover variant={i} /><div className="p-2 pt-3"><span className="text-xs font-semibold text-link">{guide.category}</span><h3 className="mt-1 text-[17px] font-bold">{guide.headline}</h3><p className="mt-1 text-sm text-fg-muted">{guide.summary}</p></div></Link>)}</div></section>
 
         <section id="report" className="panel my-4 p-5">
           <h2 className="text-xl font-bold">What you get</h2>
-          <p className="mt-1 text-slate-600 dark:text-slate-400">Report sections depend on your sources, product stage and which checks finish.</p>
+          <p className="mt-1 text-fg-muted">Report sections depend on your sources, product stage and which checks finish.</p>
           <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {outputs.map(({ icon: Icon, title, text }, index) => (
               <li key={title} className="flex gap-3">
                 <span className={`color-tile grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br ${tiles[index]} text-white`}><Icon size={21} aria-hidden /></span>
                 <div><h3 className="text-[17px] font-semibold">{title}</h3>
-                  <p className="text-slate-600 dark:text-slate-400">{text}</p>
+                  <p className="text-fg-muted">{text}</p>
                 </div>
               </li>
             ))}
@@ -127,7 +127,7 @@ export default function Landing() {
 
         <section id="integrations" className="py-5">
           <h2 className="text-xl font-bold">Inputs and integrations</h2>
-          <p className="mt-1 text-slate-600 dark:text-slate-400">Paste text directly or use a source below. Check Integrations after signing in to see what your team has enabled.</p>
+          <p className="mt-1 text-fg-muted">Paste text directly or use a source below. Check Integrations after signing in to see what your team has enabled.</p>
           <div className="mt-4 space-y-3">
             {groupByStatus(LANDING_INTEGRATIONS).map(([status, items]) => (
               <div key={status} className="panel p-4">
@@ -140,7 +140,7 @@ export default function Landing() {
                       <span className={`color-tile grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${tiles[index % tiles.length]} text-white`}><Icon size={20} aria-hidden /></span>
                       <div>
                       <h4 className="font-semibold">{item.name}</h4>
-                      <p className="text-slate-600 dark:text-slate-400">
+                      <p className="text-fg-muted">
                         {item.key === "public_git" ? "Import a public snapshot from GitHub, GitLab or Bitbucket." :
                           item.key === "mcp" ? "Use reviews in an MCP client with an API key." : item.text}
                       </p>
@@ -173,7 +173,7 @@ export default function Landing() {
             {questions.map(([question, answer]) => (
               <details key={question}>
                 <summary className="py-3 font-semibold marker:text-link">{question}</summary>
-                <p className="pb-4 text-slate-600 dark:text-slate-400">{answer}</p>
+                <p className="pb-4 text-fg-muted">{answer}</p>
               </details>
             ))}
           </section>

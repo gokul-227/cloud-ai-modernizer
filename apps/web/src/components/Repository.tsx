@@ -37,7 +37,7 @@ function Facts({ rows, link }: { rows: Fact[]; link: string }) {
     <Fragment key={i}>
       {row.section && row.section !== rows[i-1]?.section && <h3 className="col-span-full mt-4 text-[17px] font-semibold">{row.section}</h3>}
       <a href={link + "&file=" + encodeURIComponent(row.path) + "#L" + row.line} onClick={follow}
-        className="block min-w-0 rounded-md p-2 [overflow-wrap:anywhere] hover:bg-slate-50 dark:hover:bg-slate-800">
+        className="block min-w-0 rounded-md p-2 [overflow-wrap:anywhere] hover:bg-hover">
         <span className="font-medium">{row.name}</span>
         <span className="block text-xs text-link">{row.kind} · {row.path} · L{row.line}</span>
       </a>

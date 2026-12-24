@@ -12,7 +12,7 @@ import { NoAccess } from "@/components/NoAccess";
 import { StatTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 const distinct = (values: string[]) => [...new Set(values)].sort();
 
@@ -114,7 +114,6 @@ export default function Audit() {
           </div>
         }
       />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Audit overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Organization history</p><h2 className="mt-1 text-xl font-bold">A clear record of important changes</h2><p className="mt-1 text-sm text-blue-100">Filter activity by action, actor or resource. Integrity verification checks the event chain for edits or gaps.</p></div><CloudIllustration tone="blue" scene="audit"/></section>
       <StatTiles items={[
         { icon: Activity, tone: "blue", label: "Events loaded", value: figure(items.length) },
         { icon: Users, tone: "purple", label: "People and keys active", value: figure(actors) },
@@ -181,7 +180,7 @@ export default function Audit() {
           <Tally rows={tally(items.map((e) => e.actor_id))} format={(id) => nameOf(id) ?? id.slice(0, 8)} label="Show only events by" onPick={(value) => setActor(value)} active={actor} />
           {items.length > 0 && <p className="mt-3 text-xs text-slate-500">Counted from the {items.length} events loaded in the list.</p>}
         </Card>
-        <Card title="How to use the log"><ol className="space-y-2 text-sm text-slate-600 dark:text-slate-300"><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-blue-100 font-semibold text-blue-800">1</span>Filter by action, actor or resource.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-purple-100 font-semibold text-purple-800">2</span>Open event details to inspect recorded context.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-green-100 font-semibold text-green-800">3</span>Verify integrity to check the event chain.</li></ol></Card>
+        <Card title="How to use the log"><ol className="space-y-2 text-sm text-fg-muted"><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-blue-100 font-semibold text-blue-800">1</span>Filter by action, actor or resource.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-purple-100 font-semibold text-purple-800">2</span>Open event details to inspect recorded context.</li><li><span className="mr-2 inline-grid size-6 place-items-center rounded-full bg-green-100 font-semibold text-green-800">3</span>Verify integrity to check the event chain.</li></ol></Card>
       </div>
       </div>
     </>

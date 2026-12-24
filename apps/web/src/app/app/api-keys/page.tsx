@@ -15,7 +15,7 @@ import { StatTiles } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
 import { useSteps } from "@/lib/lists";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 export default function ApiKeys() {
   const qc = useQueryClient();
@@ -68,7 +68,6 @@ export default function ApiKeys() {
           </a>
         }
       />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-indigo-800 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="API access overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Automation access</p><h2 className="mt-1 text-xl font-bold">Scoped keys for your workflows</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Choose an organization role, set an expiry and store the key in your secret manager. The full key is shown once when created.</p></div><CloudIllustration tone="blue" scene="keys"/></section>
       <StatTiles items={[
         { icon: KeyRound, tone: "blue", label: "Active keys", value: figure(tally("active")) },
         { icon: Clock3, tone: "amber", label: "Expire within 30 days", value: figure(live.filter((k) => k.expires_at && Date.parse(k.expires_at) - keys.dataUpdatedAt < 30 * 864e5).length) },
@@ -155,7 +154,7 @@ export default function ApiKeys() {
           <ErrorNotice error={revoke.error} />
         </Card>
           <Card title="Use a key">
-            <p className="mb-3 text-slate-600 dark:text-slate-400">Send it as a bearer token with every request. Keep it out of your code.</p>
+            <p className="mb-3 text-fg-muted">Send it as a bearer token with every request. Keep it out of your code.</p>
             <CopyBlock label="example" text={`curl \\\n  -H "Authorization: Bearer $API_KEY" \\\n  ${absoluteApiUrl("/api/v1/projects")}`} />
             <p className="mt-3">To use a key in Claude, Cursor or VS Code, see <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link>.</p>
           </Card>

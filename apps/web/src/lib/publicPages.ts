@@ -18,7 +18,7 @@ export type PublicPageConfig = {
 export const publicPageEntries = [
   {
     path: "/",
-    title: "AI Software Modernizer · Legacy code review and migration plans",
+    title: "AI Software Modernizer · Legacy code review and migration",
     description:
       "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating. Free during launch with your own AI key.",
     absoluteTitle: true,

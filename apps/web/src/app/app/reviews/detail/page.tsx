@@ -21,7 +21,7 @@ import { statusTone } from "@/components/review/ProductReview";
 import { ReportExport } from "@/components/review/ReportExport";
 import { TicketControl } from "@/components/review/TicketControl";
 import { Gauge, ListChecks, Loader2, ShieldCheck, TriangleAlert } from "lucide-react";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
 import {
   AREAS,
@@ -103,7 +103,7 @@ function FindingCard({
           {meta.aiContext.length > 0 && (
             <details>
               <summary className="cursor-pointer text-sm font-medium">AI review also noted ({meta.aiContext.length})</summary>
-              <ul className="mt-1 space-y-1 pl-4 text-xs text-slate-600 dark:text-slate-400">
+              <ul className="mt-1 space-y-1 pl-4 text-xs text-fg-muted">
                 {meta.aiContext.map((c, i) => (
                   <li key={i}>
                     <span className="font-medium">{c.title}</span>
@@ -275,7 +275,7 @@ function Report() {
         description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
         actions={project.data && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>}
       />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Review overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Evidence-based assessment</p><h2 className="mt-1 text-xl font-bold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</h2><p className="mt-1 text-sm text-violet-50">{done ? "Start with the highest risks. Every finding shows the file and line it came from." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{sentence(r.status)}</span>{r.finished_at && <span className="rounded-full bg-white/15 px-3 py-1 text-xs">{done ? "Finished" : "Stopped"} {fmtDate(r.finished_at)}</span>}</div></div><CloudIllustration tone="purple" scene="reviews"/></section>
+      <section className="panel mb-3 px-4 py-3" aria-label="Review overview"><div><p className="text-xs font-semibold text-fg-muted">Evidence-based assessment</p><h2 className="mt-0.5 text-[17px] font-semibold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</h2><p className="mt-1 text-sm text-fg-muted">{done ? "Start with the highest risks. Every finding shows the file and line it came from." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{sentence(r.status)}</span>{r.finished_at && <span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{done ? "Finished" : "Stopped"} {fmtDate(r.finished_at)}</span>}</div></div></section>
       {done && <StatTiles items={[
         { icon: Gauge, tone: "green", label: "Overall score", value: r.overall_score == null ? "–" : `${Math.round(r.overall_score)} / 100` },
         { icon: TriangleAlert, tone: "red", label: "High risks", value: highRisk(r) },
@@ -311,9 +311,9 @@ function Report() {
             </Card>
             <Card title="What the report covers">
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {AREAS.map((a, i) => (
+                {AREAS.map((a) => (
                   <li key={a} className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 font-semibold dark:bg-slate-800">
-                    <span className={clsx("size-2.5 shrink-0 rounded-full", ["bg-blue-500", "bg-purple-500", "bg-emerald-500", "bg-amber-500"][i % 4])} aria-hidden />{AREA_LABEL[a]}
+                    <span className={clsx("size-2.5 shrink-0 rounded-full", "bg-brand-600")} aria-hidden />{AREA_LABEL[a]}
                   </li>
                 ))}
               </ul>
@@ -362,7 +362,7 @@ function Report() {
             </Card></div>
             <Card title="Summary" className="xl:col-span-2">
               {r.summary ? <p className="text-sm leading-6">{r.summary}</p> : <p className="text-sm text-slate-500">No AI summary for this review.</p>}
-              <dl className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-400 sm:grid-cols-4">
+              <dl className="mt-4 grid grid-cols-2 gap-2 text-xs text-fg-muted sm:grid-cols-4">
                 <div><dt>Files analysed</dt><dd className="font-semibold">{r.coverage.files_analysed ?? 0}</dd></div>
                 <div><dt>Lines of code</dt><dd className="font-semibold">{String(prof.lines_of_code ?? "—")}</dd></div>
                 <div><dt>Dependencies checked</dt><dd className="font-semibold">{r.coverage.dependencies?.checked ? r.coverage.dependencies.pinned_dependencies : "Not checked"}</dd></div>
@@ -393,7 +393,7 @@ function Report() {
                     }}
                     title={`Show ${AREA_LABEL[a]} findings`}
                     aria-pressed={area === a}
-                    className={clsx("rounded-md p-3 text-left", area === a ? "bg-brand-50 text-link dark:bg-brand-700/20" : "bg-slate-50 dark:bg-slate-800")}
+                    className={clsx("rounded-md p-3 text-left", area === a ? "bg-brand-50 text-link dark:bg-brand-700/20" : "bg-app")}
                   >
                     <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
                     <div className={clsx("text-2xl font-semibold", v != null ? scoreColor(v) : "text-slate-500")}>{v ?? "—"}</div>
@@ -437,7 +437,7 @@ function Report() {
                     <div className="flex-1">
                       <span className="font-medium">{sg.title}</span>
                       {sg.effort && <span className="ml-2 text-xs text-slate-500">Effort {sg.effort}</span>}
-                      {sg.why && <p className="text-slate-600 dark:text-slate-400">{sg.why}</p>}
+                      {sg.why && <p className="text-fg-muted">{sg.why}</p>}
                     </div>
                   </li>
                 ))}

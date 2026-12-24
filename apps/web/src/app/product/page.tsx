@@ -21,7 +21,7 @@ export default function ProductPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Evidence-first tools for legacy and cloud modernisation
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           AI Software Modernizer inspects your codebase, requirements and infrastructure definitions without
           executing untrusted code. It produces static findings, repository maps, data-pipeline lineage
           and sequenced migration plans so architects and engineering leaders can decide what to fix first
@@ -50,8 +50,8 @@ export default function ProductPage() {
               <span className={`color-tile mb-3 grid size-12 place-items-center rounded-2xl bg-gradient-to-br ${capabilityColours[index % capabilityColours.length]} text-white`}><Icon size={23} aria-hidden /></span>
               <p className="text-xs font-semibold text-link">{cap.label}</p>
               <h3 className="mt-1 text-[17px] font-semibold">{cap.shortTitle}</h3>
-              <p className="mt-2 text-slate-600 dark:text-slate-400">{cap.summary}</p>
-              <ul className="mt-3 space-y-1.5 text-xs text-slate-600 dark:text-slate-400">
+              <p className="mt-2 text-fg-muted">{cap.summary}</p>
+              <ul className="mt-3 space-y-1.5 text-xs text-fg-muted">
                 {cap.highlights.map((item) => (
                   <li key={item} className="flex gap-2">
                     <span aria-hidden className="text-link">•</span>
@@ -79,7 +79,7 @@ export default function ProductPage() {
           </span>
           <div>
             <h2 className="text-xl font-bold">How the platform handles untrusted code</h2>
-            <p className="mt-2 text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-fg-muted">
               Every analyzer runs pure static inspection over a bounded snapshot. Uploads and public
               repository imports strip symbolic links, unsafe paths and build folders, enforce size and
               compression limits, and never install dependencies or execute repository scripts. Tenant

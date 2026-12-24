@@ -6,7 +6,6 @@ import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch, Lock, Netw
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { CloudIllustration } from "@/components/CloudIllustration";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
 import { api, session, uploadArchive, type Integration, type Project, type Review, type Source, type Workspace } from "@/lib/api";
 import { allPages, useWorkspaces } from "@/lib/lists";
@@ -166,7 +165,7 @@ export default function GetStarted() {
 
   const header = (
     <PageHeader title="Start a product review" description="Pick or name a project, share its code or requirements, and get a report. Your code is read, never run."
-      actions={<Link href="/app/projects/" className="action bg-slate-100 dark:bg-slate-800">Go to projects</Link>} />
+      actions={<Link href="/app/projects/" className="action bg-pressed">Go to projects</Link>} />
   );
   if (!workspaces.error && !workspaces.isLoading && !projects.isLoading && !access.loading && !usable.length && !canAddWorkspace)
     return <>{header}<NoAccess title="You cannot start reviews yet" permission="repository:analyze">You can still open the projects and reports your team has shared.</NoAccess></>;
@@ -187,10 +186,9 @@ export default function GetStarted() {
   return (
     <>
       {header}
-      <div className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 to-violet-600 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-100">Guided setup</p><h2 className="mt-1 text-lg font-bold">From context to useful findings</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Provide requirements, a public repository or a connected source. The review uses your input to create an evidence-based report.</p></div><CloudIllustration tone="purple" scene="guide"/></div>
       <div className="page-grid">
       <div><div className="panel">
-        <ol aria-label="Progress" className="grid grid-cols-3 border-b border-slate-200 dark:border-slate-800">
+        <ol aria-label="Progress" className="grid grid-cols-3 border-b border-divider">
           {STEPS.map((s, i) => (
             <li key={s} aria-current={s === step ? "step" : undefined}
               className={clsx("flex flex-col items-center gap-1 border-b-[3px] px-2 py-3 text-center sm:flex-row sm:gap-2 sm:px-4 sm:text-left", i === idx ? "border-brand-600" : "border-transparent")}>
@@ -266,7 +264,7 @@ export default function GetStarted() {
                       <KindIcon kind={k.kind} />
                       <span>
                         <span className="block font-semibold">{k.label}</span>
-                        <span className="mt-0.5 block text-xs text-slate-600 dark:text-slate-400">{k.hint}</span>
+                        <span className="mt-0.5 block text-xs text-fg-muted">{k.hint}</span>
                       </span>
                     </label>
                   ))}
@@ -293,7 +291,7 @@ export default function GetStarted() {
                 (githubs.isLoading ? (
                   <p className="text-sm text-slate-500">Checking GitHub connection…</p>
                 ) : githubs.error ? <ErrorNotice error={githubs.error} onRetry={() => githubs.refetch()} /> : !githubs.data?.length ? (
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
+                  <p className="text-sm text-fg-muted">
                     GitHub is not connected yet. Connect it in the{" "}
                     <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link>, or choose another option.
                   </p>
@@ -356,7 +354,7 @@ export default function GetStarted() {
                   {CLOUDS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </Select>
               </Field>
-              <p className="text-sm text-slate-600 dark:text-slate-400">
+              <p className="text-sm text-fg-muted">
                 {chosen ? "Starting adds your source to" : "Starting creates the project"} <strong>{projectName.trim()}</strong>{chosen ? " and queues the review." : ", adds your source and queues the review."} You will land on the
                 review page while it runs.
               </p>
@@ -391,9 +389,9 @@ export default function GetStarted() {
       <div>
         <Card title="What you get">
           <ul className="space-y-3">
-            {OUTCOMES.map(({ icon: Icon, text }, index) => (
+            {OUTCOMES.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-center gap-3">
-                <span className={`grid size-9 shrink-0 place-items-center rounded-full ${["bg-blue-100 text-blue-700", "bg-purple-100 text-purple-800", "bg-green-100 text-green-800", "bg-orange-100 text-orange-900", "bg-teal-100 text-teal-800"][index % 5]} dark:bg-slate-700`}><Icon size={18} aria-hidden /></span>
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg dark:bg-slate-700`}><Icon size={18} aria-hidden /></span>
                 <span className="text-sm">{text}</span>
               </li>
             ))}

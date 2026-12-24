@@ -40,7 +40,7 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
                     <span className="min-w-40 font-medium">{s.label}</span>
                     <Badge tone={STATE[s.state].tone}>{STATE[s.state].label}</Badge>
                     {s.retry && s.state === "pending" && (
-                      <span className="text-xs text-slate-600 dark:text-slate-400">
+                      <span className="text-xs text-fg-muted">
                         attempt {s.retry.attempts + 1}
                         {s.retry.max_attempts ? ` of ${s.retry.max_attempts}` : ""}
                         {when && <> · next try <span aria-live="off">{when}</span></>}
@@ -71,7 +71,7 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
               </thead>
               <tbody>
                 {excluded.map((r) => (
-                  <tr key={r.reason} className="border-t border-slate-100 dark:border-slate-800">
+                  <tr key={r.reason} className="border-t border-divider">
                     <td className="py-1 pr-3">{r.label}</td>
                     <td className="py-1 text-right font-semibold tabular-nums">{r.count}</td>
                   </tr>

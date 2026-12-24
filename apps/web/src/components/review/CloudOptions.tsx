@@ -24,7 +24,7 @@ function OptionBody({ o }: { o: CloudOption }) {
           <Badge tone={o.relative_cost.level === "lower" ? "green" : o.relative_cost.level === "higher" ? "amber" : "slate"}>
             {COST_LABEL[o.relative_cost.level]}
           </Badge>
-          {o.relative_cost.reasoning && <span className="ml-2 text-slate-600 dark:text-slate-400">{o.relative_cost.reasoning}</span>}
+          {o.relative_cost.reasoning && <span className="ml-2 text-fg-muted">{o.relative_cost.reasoning}</span>}
         </p>
       )}
       {!!o.components.length && (
@@ -32,7 +32,7 @@ function OptionBody({ o }: { o: CloudOption }) {
           {o.components.map((c, i) => (
             <div key={`${c.name}-${i}`} className="rounded-md border border-slate-200 p-3 text-sm dark:border-slate-800">
               <div className="font-medium">{c.name} <span className="text-link">· {c.service}</span></div>
-              <div className="text-slate-600 dark:text-slate-400">{c.why}</div>
+              <div className="text-fg-muted">{c.why}</div>
             </div>
           ))}
         </div>
@@ -70,7 +70,7 @@ function RankingPanel({ ranking, showCosts }: { ranking: Ranking; showCosts: boo
               )}
             </div>
             {r.signals.length ? (
-              <ul className="list-disc pl-5 text-slate-600 dark:text-slate-400">
+              <ul className="list-disc pl-5 text-fg-muted">
                 {r.signals.map((s) => <li key={s.id}>{s.detail}</li>)}
               </ul>
             ) : (
@@ -100,11 +100,11 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
               <p>
                 <span className="font-semibold">{copy.heading}</span> {view.lowConfidence && <Badge tone="amber">Low confidence</Badge>} {copy.reason}
               </p>
-              {copy.note && <p className="text-slate-600 dark:text-slate-400">{copy.note}</p>}
+              {copy.note && <p className="text-fg-muted">{copy.note}</p>}
             </div>
           )}
           {view.ranking && <RankingPanel ranking={view.ranking} showCosts={false} />}
-          <div role="tablist" aria-label="Cloud provider" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200 dark:border-slate-800">
+          <div role="tablist" aria-label="Cloud provider" className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-divider">
             {CLOUD_KEYS.map((k) => (
               <button
                 key={k}

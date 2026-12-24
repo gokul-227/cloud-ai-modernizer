@@ -1,15 +1,15 @@
 export const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "AI Software Modernizer";
 
-export function Mark() {
+/** Logo mark: code brackets on the brand circle. */
+export function Mark({ size = 40 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 40 40" className="size-10 shrink-0 text-brand-600" aria-hidden>
+    <svg viewBox="0 0 40 40" width={size} height={size} className="shrink-0 text-brand-600 dark:text-brand-500" aria-hidden>
       <circle cx="20" cy="20" r="20" fill="currentColor" />
-      <path d="M14 28a6 6 0 0 1-1-12 8 8 0 0 1 15 1 5.5 5.5 0 0 1-1 11h-3M20 30V17m-5 5 5-5 5 5"
-        stroke="currentColor" className="text-white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M15 13.5 9 20l6 6.5M25 13.5l6 6.5-6 6.5M22.5 11l-5 18" stroke="white" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
   );
 }
 
-export function Brand() {
-  return <span className="flex items-center gap-2 text-lg font-bold"><Mark />{BRAND}</span>;
+export function Brand({ compact }: { compact?: boolean }) {
+  return <span className="flex items-center gap-2 text-[17px] font-bold"><Mark size={compact ? 32 : 40} /><span className={compact ? "max-sm:sr-only" : undefined}>{BRAND}</span></span>;
 }

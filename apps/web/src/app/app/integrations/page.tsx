@@ -15,7 +15,7 @@ import { integrationStatus, providerName } from "@/lib/providers";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { CLOUD_PROVIDERS, type CloudProvider } from "@/lib/cloud";
 import type { SlackUserLink } from "@/lib/slack";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 const CATEGORIES: { key: Connector["category"]; label: string; icon: typeof Bot }[] = [
   { key: "code", label: "Code", icon: Code2 },
@@ -95,9 +95,6 @@ export default function IntegrationsHub() {
         title="Integrations hub"
         description="Connect where your product lives. Every connection is read-only by default; anything that changes your systems needs an approval."
       />
-      <section className="mb-3 grid items-center gap-3 overflow-hidden rounded-xl bg-gradient-to-r from-teal-700 via-blue-700 to-violet-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Integration overview">
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-teal-100">Connected ecosystem</p><h2 className="mt-1 text-xl font-bold">Bring your engineering tools together</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Connect repositories, cloud accounts and collaboration tools. Review each connector’s access before you authorize it.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Read-only by default</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Approval for changes</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">Unverified services labeled</span></div></div><CloudIllustration tone="green" scene="integrations"/>
-      </section>
       <div className="space-y-3">
         {params?.get("connected") && <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{providerName(params.get("connected")!)} is connected.</p>}
         {skippedSites(params).length > 0 && (
@@ -164,7 +161,7 @@ export default function IntegrationsHub() {
                           <Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge>
                         </span>
                       </div>
-                      <p className="text-sm text-slate-600 dark:text-slate-400">{c.description}</p>
+                      <p className="text-sm text-fg-muted">{c.description}</p>
                       {!!c.reads.length && <p className="mt-2 text-xs text-slate-500">Reads: {c.reads.join(", ")}</p>}
                       {!!c.actions.length && <p className="text-xs text-slate-500">Can: {c.actions.join(", ")}</p>}
                       {canManage && c.key === "github" && c.status === "available" && (

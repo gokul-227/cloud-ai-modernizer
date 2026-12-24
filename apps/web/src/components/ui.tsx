@@ -1,53 +1,66 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, ChevronRight, Loader2 } from "lucide-react";
+import { AlertTriangle, ChevronRight, Loader2, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { LucideIcon } from "lucide-react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { ApiError } from "@/lib/api";
 import { permissionLabel } from "@/lib/permissions";
 
+type ButtonVariant = "primary" | "secondary" | "tertiary" | "danger" | "soft" | "ghost";
+type ButtonSize = "sm" | "md" | "lg";
+
+/** v4 button. `soft` (brand tint) and `ghost` (text only) are kept as aliases used across the app. */
+export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string) {
+  return clsx(
+    "action max-w-full transition-colors duration-100 ease-out disabled:cursor-not-allowed disabled:opacity-50",
+    size === "sm" && "sm:min-h-8 px-3 text-xs",
+    size === "lg" && "sm:min-h-11 px-5 text-[17px]",
+    variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400",
+    variant === "secondary" && "bg-pressed text-fg hover:brightness-95 dark:hover:brightness-125",
+    variant === "soft" && "soft hover:brightness-95 dark:hover:brightness-125",
+    (variant === "tertiary" || variant === "ghost") && "text-link hover:bg-hover",
+    variant === "danger" && "bg-danger text-white hover:brightness-90",
+    className,
+  );
+}
+
 export function Button({
   variant = "primary",
+  size = "md",
   loading,
   className,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "soft" | "danger" | "ghost"; loading?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean }) {
   return (
-    <button
-      {...props}
-      disabled={props.disabled || loading}
-      className={clsx(
-        "action max-w-full transition disabled:cursor-not-allowed disabled:opacity-50",
-        variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700",
-        variant === "secondary" &&
-          "bg-slate-100 hover:brightness-95 dark:bg-slate-800",
-        variant === "soft" && "soft hover:brightness-95",
-        variant === "danger" && "bg-red-600 text-white hover:bg-red-700",
-        variant === "ghost" && "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
-        className,
-      )}
-    >
+    <button {...props} disabled={props.disabled || loading} aria-busy={loading || undefined} className={buttonClass(variant, size, className)}>
       {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
       {children}
     </button>
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** Round icon button. The label is required: it is the accessible name and the tooltip. */
+export function IconButton({ label, className, children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return <button type="button" aria-label={label} title={label} {...props} className={clsx("round-control", className)}>{children}</button>;
+}
+
+export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{label}</span>
+      <span className="text-sm font-semibold">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+      {hint && !error && <span className="block text-xs text-fg-muted">{hint}</span>}
+      {error && <span role="alert" className="block text-xs font-semibold text-red-700 dark:text-red-300">{error}</span>}
     </label>
   );
 }
 
 const inputCls =
-  "h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-500 focus:border-brand-500 dark:border-slate-700 dark:bg-panel";
+  "h-10 w-full rounded-md border border-divider bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted hover:border-slate-400 focus:border-brand-600 aria-[invalid=true]:border-danger";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={clsx(inputCls, props.className)} />;
@@ -57,30 +70,59 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
   return <select {...props} className={clsx(inputCls, props.className)} />;
 }
 
+export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea {...props} className={clsx(inputCls, "h-auto min-h-24", props.className)} />;
+}
+
+/** On/off control for a single setting. Renders a native checkbox with switch styling. */
+export function Switch({ label, className, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string }) {
+  return (
+    <label className={clsx("inline-flex cursor-pointer items-center gap-3", className)}>
+      <input type="checkbox" role="switch" {...props}
+        className="peer relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors duration-100 before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:shadow-card before:transition-transform checked:bg-brand-600 checked:before:translate-x-4 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-700" />
+      <span className="text-sm">{label}</span>
+    </label>
+  );
+}
+
+/** Search field with the v4 pill shape. */
+export function SearchInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <span className={clsx("relative block", className)}>
+      <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden />
+      <input type="search" {...props} className="h-10 w-full rounded-full bg-field pr-3 pl-9 text-sm text-fg placeholder:text-fg-muted" />
+    </span>
+  );
+}
+
 export function Card({ title, actions, children, className }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={clsx("panel", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4">
-          {title && <h2 className="text-[17px] font-semibold">{title}</h2>}
+        <header className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+          {title && <h2 className="text-[17px] font-bold">{title}</h2>}
           {actions}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-4 pt-3">{children}</div>
     </section>
   );
 }
 
-export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?: "slate" | "green" | "amber" | "red" | "brand" }) {
+export type BadgeTone = "slate" | "green" | "amber" | "red" | "brand" | "blue" | "purple" | "orange";
+
+/** Status chip. Colour always comes with a text label, never alone. */
+export function Badge({ children, tone = "slate", className }: { children: ReactNode; tone?: BadgeTone; className?: string }) {
   return (
     <span
       className={clsx(
-        "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium",
-        tone === "slate" && "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
-        tone === "green" && "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-        tone === "amber" && "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-        tone === "red" && "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
-        tone === "brand" && "soft",
+        "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap",
+        tone === "slate" && "bg-pressed text-fg-muted dark:text-slate-100",
+        tone === "green" && "bg-[#e6f4ea] text-[#1e6b33] dark:bg-[#1f3a26] dark:text-[#8fd6a2]",
+        (tone === "amber" || tone === "orange") && "bg-[#fef4d6] text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]",
+        tone === "red" && "bg-[#fde7eb] text-[#b0122e] dark:bg-[#4a1a23] dark:text-[#ff9aab]",
+        (tone === "brand" || tone === "blue" || tone === "purple") && "soft",
+        className,
       )}
     >
       {children}
@@ -88,13 +130,22 @@ export function Badge({ children, tone = "slate" }: { children: ReactNode; tone?
   );
 }
 
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
+const SEVERITY_TONE: Record<Severity, BadgeTone> = { critical: "red", high: "red", medium: "amber", low: "slate", info: "brand" };
+
+/** Severity chip with a shape marker so it reads without colour. */
+export function SeverityBadge({ severity, count }: { severity: Severity; count?: number }) {
+  const marker = severity === "critical" ? "◆" : severity === "high" ? "▲" : severity === "medium" ? "●" : severity === "low" ? "○" : "i";
+  return <Badge tone={SEVERITY_TONE[severity]}><span aria-hidden className="text-[10px]">{marker}</span>{count != null && <span className="tabular-nums">{count}</span>}{severity.charAt(0).toUpperCase() + severity.slice(1)}</Badge>;
+}
+
 /** Label and value rows for context columns. */
 export function Facts({ items }: { items: [string, ReactNode][] }) {
   return (
-    <dl className="divide-y divide-slate-100 dark:divide-slate-800">
+    <dl className="divide-y divide-divider">
       {items.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
-          <dt className="shrink-0 text-slate-500">{label}</dt>
+          <dt className="shrink-0 text-fg-muted">{label}</dt>
           <dd className="text-right font-semibold tabular-nums">{value}</dd>
         </div>
       ))}
@@ -111,20 +162,20 @@ export function PageHeader({ title, description, actions, crumbs }: { title: str
         <ol className="flex flex-wrap items-center gap-1 text-xs">
           {crumbs.map(([label, href]) => (
             <li key={href} className="flex items-center gap-1">
-              <Link href={href} className="inline-flex items-center font-semibold text-link hover:underline max-sm:min-h-11 max-sm:min-w-11">{label}</Link>
-              <ChevronRight size={14} className="text-slate-500" aria-hidden />
+              <Link href={href} className="inline-flex items-center font-semibold text-fg-muted hover:text-link hover:underline max-sm:min-h-11 max-sm:min-w-11">{label}</Link>
+              <ChevronRight size={14} className="text-fg-muted" aria-hidden />
             </li>
           ))}
-          <li aria-current="page" className="text-slate-500">{title}</li>
+          <li aria-current="page" className="text-fg-muted">{title}</li>
         </ol>
       </nav>
     )}
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">{description}</p>}
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-bold">{title}</h1>
+        {description && <p className="mt-1 max-w-3xl text-sm text-fg-muted">{description}</p>}
       </div>
-      {actions}
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
     </>
   );
@@ -132,23 +183,36 @@ export function PageHeader({ title, description, actions, crumbs }: { title: str
 
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
-    <div role="status" className="flex items-center gap-2 py-4 text-sm text-slate-500">
+    <div role="status" className="flex items-center gap-2 py-4 text-sm text-fg-muted">
       <Loader2 className="size-4 animate-spin" aria-hidden /> {label}…
     </div>
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+export function Empty({ title, children, icon: Icon, action, bare }: { title: string; children?: ReactNode; icon?: LucideIcon; action?: ReactNode; bare?: boolean }) {
   return (
-    <div className="panel px-4 py-5 text-center">
-      <p className="text-sm font-medium">{title}</p>
-      {children && <div className="mt-2 text-sm text-slate-500">{children}</div>}
+    <div className={clsx("flex flex-col items-center px-4 py-6 text-center", !bare && "panel")}>
+      {Icon && <span className="mb-2 grid size-12 place-items-center rounded-full bg-pressed text-fg-muted"><Icon size={22} aria-hidden /></span>}
+      <p className="text-[17px] font-semibold">{title}</p>
+      {children && <div className="mt-1 max-w-md text-sm text-fg-muted">{children}</div>}
+      {action && <div className="mt-3 flex flex-wrap justify-center gap-2">{action}</div>}
+    </div>
+  );
+}
+/** v4 name for the empty state. */
+export const EmptyState = Empty;
+
+/** Grey placeholder blocks while content loads. */
+export function Skeleton({ rows = 3, className }: { rows?: number; className?: string }) {
+  return (
+    <div role="status" aria-label="Loading" className={clsx("space-y-2", className)}>
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="h-10 animate-pulse rounded-md bg-pressed motion-reduce:animate-none" />)}
     </div>
   );
 }
 
 export function SuccessNotice({ children }: { children: ReactNode }) {
-  return <p role="status" className="rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{children}</p>;
+  return <p role="status" className="rounded-md bg-[#e6f4ea] px-3 py-2 text-sm text-[#1e6b33] dark:bg-[#1f3a26] dark:text-[#8fd6a2]">{children}</p>;
 }
 
 export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
@@ -174,7 +238,7 @@ export function ErrorNotice({ error, onRetry }: { error: unknown; onRetry?: () =
       ? `Access denied. ${typeof e.body?.permission === "string" ? `Your role does not include “${permissionLabel(e.body.permission)}”. Ask an owner or admin for access.` : "Ask your organization owner for access."}`
       : plainText(e?.detail) || plainText(e?.title) || (error instanceof Error ? plainText(error.message) : null) || "Something went wrong. Please try again.";
   return (
-    <div role="alert" className="flex gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+    <div role="alert" className="flex gap-2 rounded-md bg-[#fde7eb] px-3 py-2 text-sm text-[#8c0e24] dark:bg-[#4a1a23] dark:text-[#ffc2cc]">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {message}
@@ -204,16 +268,16 @@ export function Table({ head, children, responsive }: { responsive?: boolean; he
   return (
     <ScrollArea className={responsive ? "admin-table" : undefined}>
       <table className="w-full text-left text-sm [overflow-wrap:normal]">
-        <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500 dark:border-slate-800">
+        <thead className="border-b border-divider text-xs font-semibold text-fg-muted">
           <tr>
             {head.map((h) => (
-              <th key={h} scope="col" className="px-3 py-2 font-medium">
+              <th key={h} scope="col" className="px-3 py-2 font-semibold whitespace-nowrap">
                 {h || <span className="sr-only">Actions</span>}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">{children}</tbody>
+        <tbody className="divide-y divide-divider [&>tr:hover]:bg-hover">{children}</tbody>
       </table>
     </ScrollArea>
   );

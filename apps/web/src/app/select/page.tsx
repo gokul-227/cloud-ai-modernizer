@@ -37,11 +37,11 @@ export default function SelectOrganization() {
           {me.memberships.length === 0 ? (
             <p role="status">You have no organizations. Create one or use an invitation from your team.</p>
           ) : (
-            <ul aria-label="Your organizations" className="divide-y divide-slate-200 dark:divide-slate-800">
+            <ul aria-label="Your organizations" className="divide-y divide-divider">
               {me.memberships.map(({ organization, role_name }) => (
                 <li key={organization.id}>
                   <button onClick={() => choose(organization.id)}
-                    className="flex w-full items-center gap-3 rounded-md px-2 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800">
+                    className="flex w-full items-center gap-3 rounded-md px-2 py-3 text-left hover:bg-hover">
                     <span className="soft grid size-10 shrink-0 place-items-center rounded-full">
                       <Building2 size={20} aria-hidden />
                     </span>

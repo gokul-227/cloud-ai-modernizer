@@ -49,10 +49,10 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
                   <Badge tone={IMPACT_TONE[o.impact]}>{o.impact} impact</Badge>
                   {o.effort && <Badge>effort {o.effort}</Badge>}
                 </div>
-                <p className="mt-1 text-slate-600 dark:text-slate-400">{o.description}</p>
+                <p className="mt-1 text-fg-muted">{o.description}</p>
                 <p className="mt-1">{o.recommendation}</p>
                 {o.clouds[cloud] && (
-                  <p className="mt-1 text-slate-600 dark:text-slate-400">
+                  <p className="mt-1 text-fg-muted">
                     <span className="font-medium">{CLOUD_NAME[cloud]}:</span> {o.clouds[cloud]}
                   </p>
                 )}
@@ -82,7 +82,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
               type="button"
               onClick={() => setCloud(c)}
               aria-pressed={cloud === c}
-              className={clsx("rounded-md border px-2 py-0.5 text-xs", cloud === c ? "border-brand-600 text-link" : "border-slate-200 dark:border-slate-800")}
+              className={clsx("rounded-md border px-2 py-0.5 text-xs", cloud === c ? "border-brand-600 text-link" : "border-divider")}
             >
               {CLOUD_NAME[c]}
             </button>
@@ -92,7 +92,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
           <div aria-label={`Relative cost on ${CLOUD_NAME[cloud]}`} className="mb-3 text-sm">
             <span className="font-medium">Relative cost:</span> <Badge tone={LEVEL_TONE[rel.level] ?? "slate"}>{rel.level}</Badge>
             {!!rel.drivers.length && (
-              <ul className="mt-1 list-disc pl-5 text-slate-600 dark:text-slate-400">
+              <ul className="mt-1 list-disc pl-5 text-fg-muted">
                 {rel.drivers.map((d, i) => (
                   <li key={i}>
                     <span className="font-medium">{d.driver}</span> ({d.effect}): {d.detail}
@@ -109,7 +109,7 @@ export function CostEfficiency({ view }: { view: CostView | null }) {
             {pricing.map((p, i) => (
               <li key={i}>
                 <span className="font-medium">{p.name}</span> <span className="text-link">· {p.service}</span>
-                <div className="text-slate-600 dark:text-slate-400">{p.pricing}</div>
+                <div className="text-fg-muted">{p.pricing}</div>
               </li>
             ))}
           </ul>

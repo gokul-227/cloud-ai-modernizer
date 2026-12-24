@@ -15,7 +15,7 @@ import { Avatar } from "@/components/Avatar";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
 import { useSteps } from "@/lib/lists";
-import { CloudIllustration, IllustratedEmpty } from "@/components/CloudIllustration";
+import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 function subscribeOrganization(notify: () => void) {
   window.addEventListener("storage", notify);
@@ -134,7 +134,7 @@ export default function Members() {
   return (
     <>
       <PageHeader title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-blue-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Access overview"><div><p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Organization access</p><h2 className="mt-1 text-xl font-bold">Manage people and permissions</h2><p className="mt-1 max-w-2xl text-sm text-violet-50">Invite teammates with the least access they need. Role changes and membership removals are scoped to this organization.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : "Members loading"}</span><span className="rounded-full bg-white/15 px-3 py-1 text-xs">{pendingCount}</span></div></div><CloudIllustration tone="purple" scene="members"/></section>
+      <section className="panel mb-3 px-4 py-3" aria-label="Access overview"><div><p className="text-xs font-semibold text-fg-muted">Organization access</p><h2 className="mt-0.5 text-[17px] font-semibold">Manage people and permissions</h2><p className="mt-1 max-w-2xl text-sm text-fg-muted">Invite teammates with the least access they need. Role changes and membership removals are scoped to this organization.</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : "Members loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{pendingCount}</span></div></div></section>
       <StatTiles items={[
         { icon: UserRound, tone: "blue", label: "Organization members", value: members.data ? members.data.length : members.error ? "–" : "…" },
         { icon: Mail, tone: "amber", label: "Pending invitations", value: invites.data ? figure(pending.length, pendingTotal) : invites.error ? "–" : "…" },
@@ -283,7 +283,7 @@ export default function Members() {
           {roles.isLoading ? <Loading /> : roles.error ? <ErrorNotice error={roles.error} onRetry={() => roles.refetch()} /> : !roles.data?.length ? <Empty title="No roles" /> : (
             <ul className="grid items-start gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
               {roleRows.items?.map((r) => (
-                <li key={r.key} className="border-b border-slate-100 dark:border-slate-800">
+                <li key={r.key} className="border-b border-divider">
                   <details className="py-2">
                     <summary className="font-semibold">
                       <span className="ml-1 mr-2">{r.name}</span>

@@ -3,8 +3,10 @@
 import { X } from "lucide-react";
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 
-export function Dialog({ title, trigger, children }: {
+export function Dialog({ title, trigger, children, placement }: {
   title: string;
+  /** "search": anchored under the top bar on the left, like a search results popover. */
+  placement?: "search";
   trigger: (open: () => void) => ReactNode;
   children: (close: () => void) => ReactNode;
 }) {
@@ -49,12 +51,12 @@ export function Dialog({ title, trigger, children }: {
       {/* Render-prop callbacks are created here but only execute from user events. */}
       {/* eslint-disable-next-line react-hooks/refs */}
       {trigger(open)}
-      <dialog ref={dialogRef} id={dialogId} aria-labelledby={id} tabIndex={-1} onKeyDown={trapFocus}
+      <dialog ref={dialogRef} id={dialogId} aria-labelledby={id} tabIndex={-1} onKeyDown={trapFocus} data-placement={placement}
         onCancel={event => { event.preventDefault(); close(); }}
         onClose={() => { setIsOpen(false); if (returnFocusRef.current?.isConnected) returnFocusRef.current.focus(); }}>
-        <div className="relative mb-4 flex min-h-11 items-center justify-center px-12">
-          <h2 id={id} className="text-center text-xl font-bold">{title}</h2>
-          <button type="button" className="round-control absolute right-0" aria-label="Close" onClick={close}>
+        <div className={placement === "search" ? "relative mb-2 flex min-h-11 items-center pr-12" : "relative -mx-4 -mt-4 mb-4 flex min-h-14 items-center justify-center border-b border-divider px-14"}>
+          <h2 id={id} className={placement === "search" ? "text-xl font-bold" : "text-center text-xl font-bold"}>{title}</h2>
+          <button type="button" className={placement === "search" ? "round-control absolute right-0" : "round-control absolute right-3"} aria-label="Close" onClick={close}>
             <X size={20} />
           </button>
         </div>

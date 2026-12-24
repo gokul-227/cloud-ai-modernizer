@@ -19,7 +19,6 @@ it("explains the empty projects list and links to the first review flow", async 
     return Response.json([]);
   });
   expect(await screen.findByText("Your project list is ready")).toBeTruthy();
-  expect(screen.getAllByRole("img", { name: "project portfolio illustration" }).length).toBeGreaterThan(0);
   expect(screen.getByRole("link", { name: "Start a review" }).getAttribute("href")).toBe("/app/get-started");
 });
 

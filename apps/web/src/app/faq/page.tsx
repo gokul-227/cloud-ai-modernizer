@@ -20,7 +20,7 @@ export default function FaqPage() {
       <header className="panel p-6 sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-wide text-link">FAQ</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">Frequently asked questions</h1>
-        <p className="mt-3 text-slate-600 dark:text-slate-400">
+        <p className="mt-3 text-fg-muted">
           Straight answers about how AI Software Modernizer works, what leaves your workspace, pricing
           during launch and current connector status.
         </p>
@@ -35,11 +35,11 @@ export default function FaqPage() {
           return (
           <section key={group.title} className="panel px-5 py-2 sm:px-6">
             <h2 className="flex items-center gap-3 py-3 text-xl font-bold"><span className={`grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${faqTones[index % faqTones.length]} text-white`}><Icon size={20} aria-hidden /></span>{group.title}</h2>
-            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+            <div className="divide-y divide-divider">
               {group.items.map((item) => (
                 <details key={item.question} className="py-3">
                   <summary className="font-semibold marker:text-link">{item.question}</summary>
-                  <p className="mt-2 text-slate-600 dark:text-slate-400">{item.answer}</p>
+                  <p className="mt-2 text-fg-muted">{item.answer}</p>
                   {item.link && (
                     <Link
                       href={item.link.href}

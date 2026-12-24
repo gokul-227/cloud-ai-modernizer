@@ -10,7 +10,6 @@ import { NoAccess } from "@/components/NoAccess";
 import { StatTiles } from "@/components/StatTiles";
 import { useCurrentMembership } from "@/lib/hooks";
 import { KeyRound, LifeBuoy, ListOrdered } from "lucide-react";
-import { CloudIllustration } from "@/components/CloudIllustration";
 
 const presets = {
   openai: ["OpenAI", "https://api.openai.com/v1"],
@@ -175,15 +174,15 @@ export default function AIProviders() {
     <>
       <PageHeader crumbs={CRUMBS} title="AI provider" description={description}
         actions={<Link href="/app/get-started/" className="action soft">Start a review</Link>} />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-violet-700 to-fuchsia-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="AI provider overview">
+      <section className="panel mb-3 px-4 py-3" aria-label="AI provider overview">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-violet-100">Bring your own key</p>
-          <h2 className="mt-1 text-xl font-bold">You choose where your code is sent</h2>
-          <p className="mt-1 max-w-2xl text-sm text-violet-50">{platform_fallback
+          <p className="text-xs font-semibold text-fg-muted">Bring your own key</p>
+          <h2 className="mt-0.5 text-[17px] font-semibold">You choose where your code is sent</h2>
+          <p className="mt-1 max-w-2xl text-sm text-fg-muted">{platform_fallback
             ? "If your providers fail or none are set, a platform provider may also receive your code."
             : "Your code is sent only to the provider you choose."} Pick one whose terms say it does not train on your data.</p>
         </div>
-        <CloudIllustration tone="purple" scene="ai" />
+        
       </section>
       <StatTiles items={[
         { icon: ListOrdered, tone: "purple", label: "Providers set up", value: `${items.length} of 3` },
@@ -197,9 +196,9 @@ export default function AIProviders() {
               <ol className="mb-4 grid gap-3 md:grid-cols-3">
                 {STEPS.map(([title, text], i) => (
                   <li key={title} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
-                    <span className={`grid size-8 place-items-center rounded-full font-bold ${["bg-purple-100 text-purple-800", "bg-blue-100 text-blue-700", "bg-green-100 text-green-800"][i]}`} aria-hidden>{i + 1}</span>
+                    <span className={`grid size-8 place-items-center rounded-full font-bold bg-pressed text-fg`} aria-hidden>{i + 1}</span>
                     <p className="mt-2 font-semibold">{title}</p>
-                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{text}</p>
+                    <p className="mt-1 text-xs text-fg-muted">{text}</p>
                   </li>
                 ))}
               </ol>
@@ -208,14 +207,14 @@ export default function AIProviders() {
           ) : (
             <section aria-label="Configured providers" className="space-y-3">
               {items.map((entry, index) => <ProviderRow expectedOrg={expectedOrg} key={JSON.stringify(entry)} entry={entry} index={index} count={items.length} />)}
-              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-purple-500 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-slate-600 dark:text-slate-400">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></div>}
+              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-purple-500 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-fg-muted">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></div>}
             </section>
           )}
           <Card title="Providers you can use">
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {Object.entries(presets).map(([kind, [label]], i) => (
+              {Object.entries(presets).map(([kind, [label]]) => (
                 <li key={kind} className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800">
-                  <span className={`size-2.5 shrink-0 rounded-full ${["bg-blue-500", "bg-purple-500", "bg-emerald-500"][i % 3]}`} aria-hidden />
+                  <span className={`size-2.5 shrink-0 rounded-full bg-brand-600`} aria-hidden />
                   <span className="font-semibold">{label}</span>
                 </li>
               ))}
@@ -224,14 +223,14 @@ export default function AIProviders() {
         </div>
         <div>
           <Card title="Before you connect">
-            <ul className="list-disc space-y-2 pl-5 text-slate-600 dark:text-slate-300">
+            <ul className="list-disc space-y-2 pl-5 text-fg-muted">
               <li>Your provider bills you for tests and reviews.</li>
               <li>Use a key made only for this app, so you can revoke it on its own.</li>
               <li>Read the provider’s data terms first.</li>
             </ul>
           </Card>
           <Card title="Without your own key">
-            <p className="text-slate-600 dark:text-slate-300">Checks for security, dependencies, architecture and cost still run. They do not need AI.</p>
+            <p className="text-fg-muted">Checks for security, dependencies, architecture and cost still run. They do not need AI.</p>
             <Link className="mt-2 inline-flex font-semibold text-link hover:underline" href="/product/bring-your-own-ai-key/">How your own key is used</Link>
           </Card>
         </div>

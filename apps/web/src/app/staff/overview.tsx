@@ -5,7 +5,6 @@ import { api } from "@/lib/api";
 import { describe } from "./describe";
 import type { Row } from "./actions";
 import { IconTile } from "@/components/StatTiles";
-import { CloudIllustration } from "@/components/CloudIllustration";
 
 const tiles = [
   ["organizations", "Organizations", Building2, "amber", "organizations"], ["users", "Users", Users, "purple", "users"],
@@ -38,8 +37,8 @@ function Feed({ view, title, empty, actor }: { view: string; title: string; empt
   });
   return <Card title={title} actions={<a className="font-semibold text-link" href={"#"+view}>View all</a>}>
     {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> :
-      !data ? <Loading/> : !data.length ? <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800"><CloudIllustration tone="orange" scene={view === "organizations" ? "workspaces" : view === "jobs" ? "reviews" : "audit"}/><p className="font-medium">{empty}</p><p className="mt-1 text-xs text-slate-500">New platform records will appear here as they are created.</p></div> :
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+      !data ? <Loading/> : !data.length ? <div className="rounded-lg bg-slate-50 p-3 text-center dark:bg-slate-800"><p className="font-medium">{empty}</p><p className="mt-1 text-xs text-slate-500">New platform records will appear here as they are created.</p></div> :
+      <ul className="divide-y divide-divider">
         {data.map(row => <li key={row.id} className="flex items-start gap-2 py-2">
           <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white ${view === "jobs" ? "from-rose-500 to-red-500" : view === "audit" ? "from-teal-500 to-cyan-500" : "from-amber-500 to-orange-500"}`}>{view === "jobs" ? <TriangleAlert size={18}/> :
             view === "audit" ? <ClipboardList size={18}/> : <Building2 size={18}/>}</span>

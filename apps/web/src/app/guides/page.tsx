@@ -23,7 +23,7 @@ export default function GuidesHubPage() {
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Practical guides for legacy and cloud modernisation
         </h1>
-        <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        <p className="mt-3 max-w-3xl text-fg-muted">
           Written for architects and engineering leaders planning real migrations: checklists,
           sequencing trade-offs, security triage and data-pipeline lineage without hype.
         </p>
@@ -48,9 +48,9 @@ export default function GuidesHubPage() {
               <div className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-link">
                 <span>{guide.category}</span>
                 <span aria-hidden className="text-slate-400">·</span>
-                <span className="text-slate-600 dark:text-slate-400">{guide.readingMinutes} min read</span>
+                <span className="text-fg-muted">{guide.readingMinutes} min read</span>
                 <span aria-hidden className="text-slate-400">·</span>
-                <time dateTime={guide.datePublished} className="text-slate-600 dark:text-slate-400">
+                <time dateTime={guide.datePublished} className="text-fg-muted">
                   {guide.datePublished}
                 </time>
               </div>
@@ -59,7 +59,7 @@ export default function GuidesHubPage() {
                   {guide.headline}
                 </Link>
               </h3>
-              <p className="mt-2 text-slate-600 dark:text-slate-400">{guide.summary}</p>
+              <p className="mt-2 text-fg-muted">{guide.summary}</p>
               <div className="mt-auto pt-4">
                 <Link
                   href={guide.path}

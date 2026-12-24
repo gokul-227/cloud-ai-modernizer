@@ -12,7 +12,7 @@ import { api, ApiError, session } from "@/lib/api";
 import { CONTEXT_VIEWS, Context } from "./context";
 import { describe } from "./describe";
 import { Actions, type Actor, type Row } from "./actions";
-import { CloudIllustration, type IllustrationScene } from "@/components/CloudIllustration";
+import type { IllustrationScene } from "@/components/CloudIllustration";
 
 const sections = [
   ["overview", "Overview", House], ["organizations", "Organizations", Building2],
@@ -133,7 +133,7 @@ function Detail({actor,view,id}: {actor: Actor; view: string; id: string}) {
     {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> :
       !data ? <Loading/> : <>
         <strong className="text-lg">{data.name ?? data.email}</strong>
-        <dl className="my-4 divide-y divide-slate-100 dark:divide-slate-800">
+        <dl className="my-4 divide-y divide-divider">
           {Object.keys(data).filter(key => !["name","email"].includes(key)).map(key =>
             <div key={key} className="grid grid-cols-[36%_1fr] gap-2 py-2">
               <dt className="text-slate-500 first-letter:uppercase">{labels[key] ?? key.replaceAll("_"," ")}</dt>
@@ -142,7 +142,7 @@ function Detail({actor,view,id}: {actor: Actor; view: string; id: string}) {
         </dl>
         <Actions view={view} row={data} actor={actor} refresh={() => cache.invalidateQueries({queryKey:["staff",actor.id]})}/>
       </>}
-    <a className="action mt-3 bg-slate-100 dark:bg-slate-800" href={"#"+view}>Back to list</a>
+    <a className="action mt-3 bg-pressed" href={"#"+view}>Back to list</a>
   </dialog>;
 }
 
@@ -242,7 +242,7 @@ export default function StaffPage() {
   if (error) return <main className="mx-auto mt-8 max-w-lg space-y-4 p-4"><div className="flex items-center gap-2"><Brand /></div><h1 className="text-2xl font-bold">Staff console</h1><Card>
     {error instanceof ApiError && error.status === 404 ? <p>Page not found.</p> :
       <ErrorNotice error={error} onRetry={() => refetch()} />}
-    <p className="mt-1 text-slate-600 dark:text-slate-400">If you expected to see it, sign in with your staff account.</p>
+    <p className="mt-1 text-fg-muted">If you expected to see it, sign in with your staff account.</p>
     <div className="mt-4 flex flex-wrap gap-2"><Link href="/app/dashboard/" className="action bg-brand-600 text-white">Open your dashboard</Link><Link href="/login/" className="action soft">Sign in</Link></div>
   </Card></main>;
   if (!actor) return <Loading />;
@@ -293,9 +293,9 @@ export default function StaffPage() {
           <section className={`grid items-center gap-3 rounded-xl bg-gradient-to-r p-4 text-white shadow-card sm:grid-cols-[1fr_auto] ${banners[view]?.[0] ?? "from-blue-700 to-indigo-700"}`}>
             <div><p className="text-xs font-semibold uppercase tracking-wide text-white/90">Platform operations</p><h1 className="mt-1 text-2xl font-bold">{title}</h1>
               {notes[view] && <p className="mt-1 max-w-2xl text-sm text-white/95">{notes[view]}</p>}</div>
-            <div className="hidden w-56 sm:block"><CloudIllustration scene={banners[view]?.[1]} tone="blue"/></div>
+            
           </section>}
-        {view === "overview" && <section className="grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-fuchsia-700 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Platform operations</p><h2 className="mt-1 text-xl font-bold">Staff control center</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Review platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit.</p><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs">Signed in as {actor.role}</span></div><CloudIllustration tone="blue" scene="overview"/></section>}
+        {view === "overview" && <section className="grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-700 via-indigo-700 to-fuchsia-700 p-4 text-white sm:grid-cols-[1fr_auto]"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Platform operations</p><h2 className="mt-1 text-xl font-bold">Staff control center</h2><p className="mt-1 max-w-2xl text-sm text-blue-50">Review platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit.</p><span className="mt-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs">Signed in as {actor.role}</span></div></section>}
         {view === "overview" ? <Overview actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "min-w-0"}>
           <div><Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} /></div>
           {CONTEXT_VIEWS.includes(view) && <Context view={view} actor={actor.id}/>}

@@ -15,7 +15,6 @@ import { Building2, ChevronRight, ClipboardList, Folder, KeyRound, Layers, Spark
 import { Avatar } from "@/components/Avatar";
 import { IconTile, StatTiles, type Tone } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
-import { CloudIllustration } from "@/components/CloudIllustration";
 
 /** Once the organization is left or deleted, its page must be gone before the cache is cleared, or every query refetches. */
 export default function SettingsPage() {
@@ -77,7 +76,6 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
   return (
     <>
       <PageHeader title="Organization settings" description="Name, ownership and the people in charge of this organization." />
-      <section className="mb-3 grid items-center gap-3 rounded-xl bg-gradient-to-r from-blue-800 to-indigo-700 p-4 text-white shadow-card sm:grid-cols-[1fr_auto]" aria-label="Organization administration"><div><p className="text-xs font-semibold uppercase tracking-wide text-blue-200">Administration</p><h2 className="mt-1 text-xl font-bold">Organization profile and access</h2><p className="mt-1 max-w-2xl text-sm text-blue-100">The organization’s name, its people and where to change how it works.</p><div className="mt-3 flex flex-wrap gap-2"><Link href="/app/members/" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25">{access.can("members:manage") ? "Manage members" : "View members"}</Link>{access.can("audit:read") && <Link href="/app/audit/" className="rounded-full bg-white/15 px-3 py-1 text-xs hover:bg-white/25">View audit history</Link>}</div></div><CloudIllustration tone="blue" scene="settings"/></section>
       <StatTiles items={[
         { icon: Users, tone: "purple", label: "Members", value: members.data?.length ?? "–" },
         { icon: Layers, tone: "green", label: "Workspaces", value: total(workspaces.data) },
@@ -122,7 +120,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
         </Card>
         <Card title="People by role" className="xl:flex-1" actions={<Link className="font-semibold text-link" href="/app/members/">{access.can("members:manage") ? "Manage members" : "View members"}</Link>}>
           {members.isLoading ? <Loading /> : members.error ? <ErrorNotice error={members.error} onRetry={() => members.refetch()} /> : (
-            members.data?.length ? <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            members.data?.length ? <ul className="divide-y divide-divider">
               {[...new Set(members.data.map((m) => m.role_key))].map((key) => {
                 const people = members.data!.filter((m) => m.role_key === key);
                 return (
@@ -140,7 +138,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
         </Card>
         <div className="grid gap-3 md:grid-cols-2 xl:!flex-none">
         <Card title="Leave organization">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-fg-muted">
             You lose access to {current.name} immediately. An owner can invite you again. The last owner cannot leave.
           </p>
           <div className="mt-4">
@@ -163,7 +161,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
           ) : null}
         </Card>
         {access.can("org:delete") && <Card title="Delete organization">
-          <p className="text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-fg-muted">
             Everyone loses access immediately, and the data is later erased for good. Only owners can do this.
           </p>
           <div className="mt-3">

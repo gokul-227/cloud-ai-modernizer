@@ -1,6 +1,5 @@
 import { Building2, CircleUserRound, LayoutDashboard, MailOpen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { CloudIllustration } from "@/components/CloudIllustration";
 import { PublicShell } from "@/components/public/PublicShell";
 
 export type Step = [LucideIcon, string, string];
@@ -31,12 +30,12 @@ export function Setup({ title, children, signedOut = false, invite = false, crea
       <div className="mx-auto grid max-w-5xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[320px_1fr] md:gap-6 md:py-10">
         <aside aria-label="Account setup" className="panel overflow-hidden">
           <div className="hidden bg-gradient-to-br from-blue-700 via-indigo-700 to-violet-700 p-4 text-white md:block">
-            <CloudIllustration tone="purple" scene={invite ? "members" : "guide"} />
+            
             <p className="mt-2 font-semibold">{invite ? "Work on reviews together" : "From legacy code to a clear plan"}</p>
             <p className="mt-1 text-xs text-blue-50">Reviews, findings, architecture and cloud options in one place.</p>
           </div>
           <div className="p-3 md:p-4">
-          <p className="mb-3 text-xs font-semibold text-slate-600 dark:text-slate-400">
+          <p className="mb-3 text-xs font-semibold text-fg-muted">
             Step {active + 1} of {steps.length}
           </p>
           <ol className="grid grid-cols-3 gap-1 md:grid-cols-1 md:gap-2">
