@@ -52,7 +52,7 @@ const icon = "grid size-10 shrink-0 place-items-center rounded-full bg-tint text
 export default function Landing() {
   return (
     <PublicShell landing>
-      {siteJsonLd().map((data) => <JsonLd key={data["@type"]} data={data} />)}
+      {siteJsonLd().map((data) => <JsonLd key={String(data["@type"])} data={data} />)}
       <section aria-labelledby="hero" className="border-b border-divider bg-surface">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[5fr_6fr] lg:py-12">
           <div>

@@ -22,7 +22,7 @@ export const publicPageEntries = [
     description:
       "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating. Free during launch with your own AI key.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2026-12-24",
     changeFrequency: "weekly",
     priority: 1.0,
   },
@@ -39,7 +39,7 @@ export const publicPageEntries = [
     path: "/quick-scan/",
     title: "Legacy code quick scan",
     description: "Check legacy syntax, frameworks and old dependency versions in your browser. No uploads, sign-in or AI key. Share a code-free summary.",
-    lastModified: "2026-12-20",
+    lastModified: "2026-12-24",
     changeFrequency: "monthly",
     priority: 0.9,
   },
@@ -48,7 +48,7 @@ export const publicPageEntries = [
     title: "Pricing",
     description:
       "EUR 0 during launch with no payment card required. Bring your own AI key or use the 3-review free AI trial; static checks keep working.",
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2026-12-24",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -174,7 +174,7 @@ export const publicPageEntries = [
     description:
       "Practical engineering guides on legacy codebase assessment, strangler-fig migrations, runtime upgrades, ETL pipelines and dependency triage.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2026-12-24",
     changeFrequency: "weekly",
     priority: 0.9,
   },
@@ -287,10 +287,10 @@ export const publicPageEntries = [
   },
   {
     path: "/guides/on-premises-to-cloud/",
-    title: "On-premises to cloud migration basics",
-    description: "Plan a first cloud move around dependencies, network paths, recovery targets and a rollback drill. Compare rehosting with changing the platform.",
+    title: "Cloud migration assessment for AWS, Azure and Google Cloud",
+    description: "Review an on-premises architecture, compare AWS, Azure and Google Cloud costs, check access boundaries and rehearse rollback before moving a workload.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2026-12-24",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -435,7 +435,7 @@ export function siteJsonLd() {
 export function productJsonLd() {
   return {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
+    "@type": ["WebApplication", "SoftwareApplication"],
     name: BRAND_NAME,
     url: origin + "/",
     applicationCategory: "DeveloperApplication",

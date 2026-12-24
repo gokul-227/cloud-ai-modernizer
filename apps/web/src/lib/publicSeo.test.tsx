@@ -68,7 +68,7 @@ describe("public SEO sitemap and robots", () => {
       expect(entry.url.endsWith("/")).toBe(true);
       const pathname = new URL(entry.url).pathname;
       const updated = pathname.startsWith("/guides/") || ["/", "/login/", "/privacy/", "/quick-scan/"].includes(pathname);
-      if (pathname === "/impressum/") expect(entry.lastModified).toBe("2026-12-24");
+      if (["/", "/impressum/", "/quick-scan/", "/pricing/", "/guides/", "/guides/on-premises-to-cloud/"].includes(pathname)) expect(entry.lastModified).toBe("2026-12-24");
       else expect(entry.lastModified).toBe(updated ? "2026-12-20" : "2026-12-19");
     }
   });
@@ -246,16 +246,16 @@ describe("home and pricing structured data", () => {
     const { default: Home, metadata } = (await import("@/app/page")) as RouteModule;
     expect(resolvedTitle(metadata.title).length).toBeLessThanOrEqual(60);
     const { container } = render(<Home />);
-    const types = readJsonLd(container).map((item) => item["@type"]);
-    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "WebApplication"]));
-    const app = readJsonLd(container).find((item) => item["@type"] === "WebApplication");
+    const types = readJsonLd(container).flatMap((item) => item["@type"]);
+    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "WebApplication", "SoftwareApplication"]));
+    const app = readJsonLd(container).find((item) => Array.isArray(item["@type"]) && item["@type"].includes("WebApplication"));
     expect((app?.offers as { price: string }).price).toBe("0");
   });
 
   it("gives the pricing page the product offer and a breadcrumb", async () => {
     const { default: Pricing } = (await import("@/app/pricing/page")) as RouteModule;
     const { container } = render(<Pricing />);
-    const types = readJsonLd(container).map((item) => item["@type"]);
+    const types = readJsonLd(container).flatMap((item) => item["@type"]);
     expect(types).toEqual(expect.arrayContaining(["WebApplication", "BreadcrumbList"]));
   });
 });

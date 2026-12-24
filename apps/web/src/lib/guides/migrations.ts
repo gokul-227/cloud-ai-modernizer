@@ -77,12 +77,14 @@ const migrations: Migration[] = [
   },
   {
     slug: "on-premises-to-cloud",
-    title: "On-premises to cloud migration basics",
-    summary: "Plan a first cloud move around dependencies, network paths, recovery targets and a rollback drill. Compare rehosting with changing the platform.",
+    title: "Cloud migration assessment for AWS, Azure and Google Cloud",
+    summary: "Review an on-premises architecture, compare AWS, Azure and Google Cloud costs, check access boundaries and rehearse rollback before moving a workload.",
     intro: "An internal reporting site looks easy to move until its database stays in the office. Hundreds of short queries now cross a network boundary. Choose the first workload by tracing a complete request and a complete recovery.",
     steps: [
       ["Draw the current path", "List DNS, identity, certificates, firewall rules, databases, file shares and scheduled jobs. Ask operations what happens at month end. Record latency, peak throughput, allowable downtime and the amount of data the business can afford to lose."],
       ["Choose what moves together", "Compare keeping the site near its database, moving both as a unit and replacing chatty queries with a batch export. Rehosting can preserve OS assumptions. A managed database changes maintenance and restore procedures. Account for network transfer, backup retention and parallel environments before choosing."],
+      ["Compare costs for the same workload", "For AWS, Azure and Google Cloud (GCP), price the same region requirements, operating hours, peak capacity and recovery design. Multiply monthly outbound traffic by the applicable transfer rate for each destination. Add storage, backups, logs and support. Show one-time migration and parallel running costs separately so the team can see what changes after cutover."],
+      ["Run an architecture and security review", "Trace one report from sign-in to database query. For each hop, record the identity, the data it can read and who can change access. Mark public endpoints and capture where audit events go. Ask a second reviewer to verify that a reporting account cannot write to the source system."],
       ["Rehearse the switch", "In an isolated test environment, restore a sanitised backup, verify permissions and run a representative report. Time the final sync and rehearse a traffic switch. Decide who can stop writes, how old connections drain and how the team will recognise stale results."],
     ],
     risk: "Changing DNS back cannot recover records written only to the new database. Identify one writable source at every stage. If reconciliation has never been tested, keep the pilot read-only and stop before accepting writes.",
