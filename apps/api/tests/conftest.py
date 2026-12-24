@@ -103,7 +103,7 @@ async def owner_db() -> AsyncIterator[asyncpg.Connection]:
 
 @pytest.fixture
 async def app_db() -> AsyncIterator[asyncpg.Connection]:
-    conn = await asyncpg.connect(f"postgresql://acf_app:{APP_PW}@127.0.0.1:55450/{TEST_DB}")
+    conn = await asyncpg.connect(f"postgresql://acf_app:{APP_PW}@127.0.0.1:{PG_PORT}/{TEST_DB}")
     yield conn
     await conn.close()
 
