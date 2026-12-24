@@ -124,3 +124,18 @@ it.each(["members","api-keys","roles","integrations","projects/p/sources","proje
   expect(await api("/api/v1/"+path)).toHaveLength(201);
   expect(request.mock.calls[1][0]).toContain(path+"?offset=200");
 });
+
+it("bounds sign-in discovery and lets the user retry after a timeout", async () => {
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  const request = vi.spyOn(globalThis, "fetch").mockImplementationOnce(async (_, init) => {
+    expect(init?.signal).toBe(controller.signal);
+    controller.abort(new DOMException("Timeout", "TimeoutError"));
+    throw controller.signal.reason;
+  }).mockResolvedValueOnce(Response.json({ mode: "dev" }));
+  const load = () => api("/api/v1/auth/config", { org: false });
+  await expect(load()).rejects.toThrow("Sign-in request timed out");
+  expect(timeout).toHaveBeenCalledWith(30000);
+  expect(request).toHaveBeenCalledTimes(1);
+  await expect(load()).resolves.toEqual({ mode: "dev" });
+});

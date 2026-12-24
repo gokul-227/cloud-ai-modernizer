@@ -35,7 +35,7 @@ export const session = {
       if (localStorage.getItem("acf.refresh")) {
         const token = await freshToken();
         if (token) await fetch(API_URL + "/api/v1/auth/workos/logout", {
-          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true,
+          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true, signal: AbortSignal.timeout(5000),
         });
       }
     } catch { /* Local sign-out must also work offline. */ }
@@ -78,7 +78,8 @@ type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: stri
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   const expectedOrg = opts.expectedOrg === undefined && opts.org !== false ? session.org() : opts.expectedOrg;
-  const token = path.startsWith("/api/v1/auth/") ? null : await freshToken();
+  const authRequest = path.startsWith("/api/v1/auth/");
+  const token = authRequest ? null : await freshToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const org = session.org();
   if (expectedOrg !== undefined && expectedOrg !== org) {
@@ -87,10 +88,17 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   if (opts.org !== false && org) headers["X-Organization-Id"] = org;
   if (opts.body !== undefined && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
+  const signal = authRequest ? AbortSignal.timeout(30000) : undefined;
+  function checkTimeout() {
+    if (signal?.aborted) throw new Error("Sign-in request timed out. Please try again.");
+  }
   const res = await fetch(`${API_URL}${path}`, {
     method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
-    headers,
+    headers, signal,
     body: opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body),
+  }).catch((error) => {
+    checkTimeout();
+    throw error;
   });
   if (expectedOrg !== undefined && session.org() !== expectedOrg) {
     throw new Error("Your organization changed. Reload before continuing.");
@@ -98,6 +106,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   if (res.status === 204) return undefined as T;
   if (opts.blob && res.ok) return (await res.blob()) as T;
   const data = await res.json().catch(() => {
+    checkTimeout();
     if (res.ok) throw new ApiError(502, "invalid_response", "The service returned an unreadable response. Try again.");
     return {};
   });
