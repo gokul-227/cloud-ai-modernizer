@@ -126,9 +126,17 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   // Legacy array routes now return bounded slices. Keep complete lists for search, counts and pickers.
   if (!opts.method && opts.body === undefined && Array.isArray(data) && data.length === 200 &&
       /^\/api\/v1\/(members|api-keys|roles|integrations|projects\/[^/]+\/(sources|environments)|reviews\/[^/]+\/(findings|shares))$/.test(path)) {
+    const pages = new Set([JSON.stringify(data)]);
     let more = true;
     while (more) {
       const rows = await api<unknown[]>(path + "?offset=" + data.length, { ...opts, expectedOrg });
+      if (rows.length === 200) {
+        const page = JSON.stringify(rows);
+        if (pages.has(page)) {
+          throw new ApiError(502, "repeated_page", "The service repeated a page of results. Try again.");
+        }
+        pages.add(page);
+      }
       data.push(...rows);
       more = rows.length === 200;
     }

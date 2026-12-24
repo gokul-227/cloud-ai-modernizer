@@ -153,3 +153,13 @@ describe("export errors", () => {
     });
   });
 });
+
+it("stops when a legacy endpoint ignores offsets and repeats a full page", async () => {
+  const page = Array.from({ length: 200 }, (_, id) => ({ id }));
+  const fetcher = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json(page))
+    .mockResolvedValueOnce(Response.json(page))
+    .mockResolvedValueOnce(Response.json([]));
+  await expect(api("/api/v1/members")).rejects.toMatchObject({ code: "repeated_page" });
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
