@@ -198,8 +198,9 @@ export function PublicShell({
       {compact ? <footer className="border-t border-divider bg-surface px-4 py-4 text-xs text-fg-muted">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 sm:px-6">
           <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
-            {[["/privacy/", "Privacy"], ["/terms/", "Terms"], ["/legal/", "Legal notice"], ["/security/", "Security"], ["/faq/", "FAQ"]].map(([href, label]) =>
+            {[["/privacy/", "Privacy"], ["/terms/", "Terms"], ["/impressum/", "Imprint"], ["/security/", "Security"], ["/faq/", "FAQ"]].map(([href, label]) =>
               <Link key={href} href={href} className="hover:underline">{label}</Link>)}
+            <a href="/.well-known/security.txt" className="hover:underline">security.txt</a>
             <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">Contact</a>
           </nav>
           <span className="sm:ml-auto">© {new Date().getFullYear()} {BRAND}</span>
@@ -263,7 +264,8 @@ export function PublicShell({
               <li>
                 <Link href="/privacy/" className="hover:underline">Privacy</Link>
               </li>
-              <li><Link href="/legal/" className="hover:underline">Legal notice</Link></li>
+              <li><Link href="/impressum/" className="hover:underline">Imprint</Link></li>
+              <li><a href="/.well-known/security.txt" className="hover:underline">security.txt</a></li>
               {!account && <li>
                 <Link href="/login/" className="hover:underline">Workspace sign-in</Link>
               </li>}

@@ -1,8 +1,14 @@
-STATUS: REOPENED 2026-12-24 by coordinator. Do the "Added 2026-12-24" section of the product brief (account self-service UI, imprint, security.txt); merge origin/main first. Mark this line complete again (STATUS then COMPLETE) only when that is done and tested.
+STATUS: COMPLETE
 
 # v4 redesign — progress
 
 ## Resume here
+- 2026-12-24 reopen done: merged origin/main (account API), built Settings → Account (`/app/settings/account/`: download my
+  data, delete my account with typed DELETE, sign-out to `/`, 409 detail shown as-is, 422 explained), `/impressum/` imprint
+  (operator name + contact@ai-software-modernizer.com only; `/legal/` shows the same page with canonical `/impressum/`) and
+  `public/.well-known/security.txt` (Expires 2027-12-24). Footers (public + app rail) link Imprint and security.txt.
+  Matrix now 52 rows, all done. Evidence: `after/settings-account-*.png`, `after/impressum-*.png` (account page shot with
+  an in-tab fetch fixture, never in the repo).
 - All 49 rows of ROUTE_MATRIX.md are done: looked at in after-screenshots, defects fixed, committed and pushed to
   `enterprise-transformation/ai-software-modernizer`. Nothing is left in progress.
 - Commits: brand rename (f8b0db5), tokens/components/signed-in shell (4572b84), review + project tabs (f257faf),
@@ -26,6 +32,10 @@ STATUS: REOPENED 2026-12-24 by coordinator. Do the "Added 2026-12-24" section of
   a guide, dashboard, project detail and review detail; 1440 for every other route; dark mode for key app pages).
 
 ## Decisions taken
+- Account settings live at `/app/settings/account/` in the Organization rail and the account menu ("Your account"), since the
+  shell has no separate personal section. The delete call sends no organization header.
+- `/impressum/` is the imprint address; the older `/legal/` keeps working with the same content and points search engines
+  at `/impressum/`. security.txt expires exactly one year out (2027-12-24) as the brief asked; renew before then.
 - Kept the existing Tailwind utility names and remapped `slate-*` to the v4 neutral scale and `brand-*` to teal,
   so every page follows the v4 palette without rewriting each class.
 - Staff console rail is grouped Overview / People (organizations, users, staff access) / Operations (review jobs,
@@ -39,11 +49,11 @@ STATUS: REOPENED 2026-12-24 by coordinator. Do the "Added 2026-12-24" section of
 - None blocking.
 
 ## Final report
-- Routes done: 49 / 49 (ROUTE_MATRIX.md rows; the guides row covers 13 guide pages, review detail covers 8 hash tabs).
-- Tests run on the final code: vitest 51 files / 264 tests passed (`--maxWorkers=2`); `tsc --noEmit` passed;
+- Routes done: 52 / 52 (49 + account settings, imprint, security.txt added 2026-12-24) (ROUTE_MATRIX.md rows; the guides row covers 13 guide pages, review detail covers 8 hash tabs).
+- Tests run on the final code: vitest 53 files / 273 tests passed (`--maxWorkers=2`); `tsc --noEmit` passed;
   eslint passed; `next build` (static export) passed.
 - Not run: axe accessibility scans, Playwright E2E, Firefox/WebKit — they need a browser the program rules do not
-  allow this session to launch. API pytest suite not run in this run (no API code changed in the redesign).
+  allow this session to launch. API pytest suite not run in this run (no API code changed by this branch; the account API and its tests came from main and need Postgres).
 - Known gaps: staff and suspended-state screenshots use fixture data; dark mode follows the system setting at
   load and does not switch live when the system setting changes (unchanged behaviour); phone widths were checked
   for the major routes and the projects/members/audit lists, not every page.

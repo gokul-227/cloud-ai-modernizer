@@ -5,7 +5,7 @@ import { chooseOrganization } from "@/lib/organization";
 import clsx from "clsx";
 import {
   Building2, ChevronDown, CircleHelp, ClipboardList, FileSearch, Folder, FolderPlus, House, KeyRound, LogOut, Menu as MenuIcon,
-  Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, Users, type LucideIcon,
+  Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +28,7 @@ const icons: Record<string, LucideIcon> = {
   "/app/dashboard/": House, "/app/get-started/": Sparkles, "/app/projects/": Folder, "/app/reviews/": FileSearch,
   "/app/integrations/": Plug, "/app/link-slack/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings, "/app/settings/ai-provider/": Sparkles,
+  "/app/settings/account/": UserRound,
 };
 const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, integrations: Plug, organization: Building2 };
 // Pages the API only answers for holders of a permission.
@@ -134,7 +135,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   });
   const legal = (
     <p className="px-2 text-xs leading-5 text-fg-muted">
-      <Link href="/privacy/" className="hover:underline">Privacy</Link> · <Link href="/terms/" className="hover:underline">Terms</Link> · <Link href="/legal/" className="hover:underline">Legal</Link> · <Link href="/security/" className="hover:underline">Security</Link> · <Link href="/guides/" className="hover:underline">Guides</Link><br />{BRAND} © {new Date().getFullYear()}
+      <Link href="/privacy/" className="hover:underline">Privacy</Link> · <Link href="/terms/" className="hover:underline">Terms</Link> · <Link href="/impressum/" className="hover:underline">Imprint</Link> · <Link href="/security/" className="hover:underline">Security</Link> · <Link href="/guides/" className="hover:underline">Guides</Link><br />{BRAND} © {new Date().getFullYear()}
     </p>
   );
   // The mobile menu sheet carries every section, since phones have no left rail.
@@ -245,6 +246,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <MenuItem close={close} href="/select/" hint={`${membership.role_name}${me.memberships.length > 1 ? ` · ${me.memberships.length} organizations` : ""}`} icon={<Building2 size={18} aria-hidden />}>{membership.organization.name}</MenuItem>
               </div>
               {me.is_staff && <MenuItem close={close} href="/staff/" icon={<ShieldCheck size={18} aria-hidden />}>Staff console</MenuItem>}
+              <MenuItem close={close} href="/app/settings/account/" icon={<UserRound size={18} aria-hidden />}>Your account</MenuItem>
               <MenuItem close={close} href="/app/settings/" icon={<Settings size={18} aria-hidden />}>Organization settings</MenuItem>
               <MenuItem close={close} href="/app/settings/ai-provider/" icon={<Sparkles size={18} aria-hidden />}>AI provider</MenuItem>
               <MenuItem close={close} href={`mailto:${SUPPORT}`} external hint={SUPPORT} icon={<CircleHelp size={18} aria-hidden />}>Help and support</MenuItem>

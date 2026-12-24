@@ -50,6 +50,7 @@ export const NAV: NavGroup[] = [
       { label: "API keys", href: "/app/api-keys/" },
       { label: "Audit log", href: "/app/audit/" },
       { label: "Settings", href: "/app/settings/" },
+      { label: "Your account", href: "/app/settings/account/" },
       { label: "Security & governance", phase: 13 },
       { label: "Billing", phase: 13 },
     ],
@@ -81,6 +82,7 @@ export const SECTIONS: Section[] = [
       { label: "Audit log", href: "/app/audit/", permission: "audit:read" },
       { label: "Organization settings", href: "/app/settings/" },
       { label: "AI provider", href: "/app/settings/ai-provider/" },
+      { label: "Your account", href: "/app/settings/account/" },
     ] },
 ];
 

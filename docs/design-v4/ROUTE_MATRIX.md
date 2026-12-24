@@ -23,7 +23,9 @@ Status values: todo / in-progress / done. "Resp." = after-screenshots looked at 
 | `/security/` | anon | Security controls | Gradient header | Article template, control list | done | checked | axe not run
 | `/faq/` | anon | FAQ | Gradient header | Grouped accordions | done | checked | axe not run
 | `/quick-scan/` | anon | In-browser legacy scan (no sign-in) | Generic panel | Upload card + results table | done | checked | axe not run
-| `/terms/` `/privacy/` `/legal/` | anon | Legal | Gradient hero article | Plain legal article | done | checked | axe not run
+| `/terms/` `/privacy/` `/legal/` | anon | Legal | Gradient hero article | Plain legal article; `/legal/` now shows the imprint with its canonical at `/impressum/` | done | checked | axe not run
+| `/impressum/` | anon | Imprint (operator name, contact email only) | Missing | Plain legal article, linked from every footer | done | checked (390 dark, 1440) | vitest impressum.test.tsx; axe not run
+| `/.well-known/security.txt` | anon | RFC 9116 security contact | Missing | Static text file (Contact, Expires 2027-12-24, Preferred-Languages, Canonical, Policy), linked from footers and the imprint | done | n/a | vitest impressum.test.tsx
 | `/<unknown>/` (404) | anon | Not found | Emoji cloud, gradient | Plain error page with search/links | done | checked | axe not run
 | `/share-cards/<file>` | anon | OG image route | n/a (image) | Brand colour only | done | n/a | n/a | — |
 | `/robots.txt` `/sitemap.xml` `/manifest.webmanifest` | anon | Crawlers / PWA | — | Brand name and teal theme | done | n/a | n/a | brand.test.tsx |
@@ -58,6 +60,7 @@ Status values: todo / in-progress / done. "Resp." = after-screenshots looked at 
 | `/app/audit/` | perm:audit:read | Audit log | Generic | Dense table, filters, chain verification status | done | checked | axe not run
 | `/app/settings/` | member | Organization settings | Generic | SettingsLayout (left list + panel) | done | checked | axe not run
 | `/app/settings/ai-provider/` | perm:settings | Bring-your-own AI key | Generic | SettingsLayout panel, provider order list | done | checked | axe not run
+| `/app/settings/account/` | any signed-in person | Personal account: profile, download my data, delete my account | Missing (PF-024) | Profile card, export button, danger-zone card with typed DELETE dialog (409/422 messages), organizations + rights in the right column; linked from the Organization rail and the account menu | done | checked (1440, 390 dark, 409 dialog) | vitest page.test.tsx (5 tests); axe not run
 | suspended org state | member | Org suspended by staff | Gradient icon | Plain alert panel | done | checked | axe not run
 
 ## Staff console (`/staff/`, admin host)

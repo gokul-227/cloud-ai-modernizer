@@ -68,7 +68,8 @@ describe("public SEO sitemap and robots", () => {
       expect(entry.url.endsWith("/")).toBe(true);
       const pathname = new URL(entry.url).pathname;
       const updated = pathname.startsWith("/guides/") || ["/", "/login/", "/privacy/", "/quick-scan/"].includes(pathname);
-      expect(entry.lastModified).toBe(updated ? "2026-12-20" : "2026-12-19");
+      if (pathname === "/impressum/") expect(entry.lastModified).toBe("2026-12-24");
+      else expect(entry.lastModified).toBe(updated ? "2026-12-20" : "2026-12-19");
     }
   });
 
