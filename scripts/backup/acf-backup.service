@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Software Modernizer nightly encrypted backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=TMPDIR=/var/tmp
+ExecStart=/usr/local/lib/acf-backup/acf-backup.sh
+Nice=19
+IOSchedulingClass=idle
