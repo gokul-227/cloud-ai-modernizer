@@ -17,6 +17,7 @@ from typing import Any
 import yaml
 
 from acf.domains.review.analyzers.base import RawFinding, Snapshot
+from acf.domains.review.analyzers.manifest import container_specs, mapping
 
 MAX_CHARTS = 10
 MAX_TEMPLATES = 60
@@ -238,11 +239,11 @@ def extract_into(
                 continue
             for doc in _docs(render(text, values, chart)):
                 kind = doc["kind"]
-                md = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+                md = mapping(doc.get("metadata"))
                 name = str(md.get("name") or chart)
                 if name == PLACEHOLDER:
                     name = chart
-                spec = doc.get("spec") if isinstance(doc.get("spec"), dict) else {}
+                spec = mapping(doc.get("spec"))
                 if kind == "PodDisruptionBudget":
                     has_pdb = True
                 elif kind == "HorizontalPodAutoscaler":
@@ -254,11 +255,11 @@ def extract_into(
                 elif kind in WORKLOAD_KINDS:
                     pod = spec
                     if kind == "CronJob":
-                        jt = spec.get("jobTemplate") if isinstance(spec.get("jobTemplate"), dict) else {}
-                        pod = jt.get("spec") if isinstance(jt.get("spec"), dict) else {}
-                    tpl = pod.get("template") if isinstance(pod.get("template"), dict) else {}
-                    pspec = tpl.get("spec") if isinstance(tpl.get("spec"), dict) else {}
-                    containers = [c for c in pspec.get("containers") or [] if isinstance(c, dict)]
+                        jt = mapping(spec.get("jobTemplate"))
+                        pod = mapping(jt.get("spec"))
+                    tpl = mapping(pod.get("template"))
+                    pspec = mapping(tpl.get("spec"))
+                    containers = container_specs(pspec.get("containers"))
                     image = str(containers[0].get("image") or "") if containers else ""
                     if PLACEHOLDER in image:
                         image = ""
@@ -332,7 +333,7 @@ def extract_into(
             if nid and not cls:
                 apps.append(nid)
 
-        autoscaling = values.get("autoscaling") if isinstance(values.get("autoscaling"), dict) else {}
+        autoscaling = mapping(values.get("autoscaling"))
         for nid in apps:
             n = g.nodes[nid]
             n["pdb"] = has_pdb

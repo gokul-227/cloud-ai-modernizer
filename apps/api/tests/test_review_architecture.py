@@ -371,3 +371,27 @@ async def test_rate_limited_narrative_retries_and_resumes(client, make_user, mon
     await engine.resume_cloud_retries()
     rv = (await client.get(f"/api/v1/reviews/{rv['id']}", headers=u.h())).json()
     assert rv["coverage"]["ai"]["narrative_retry"]["pending"] is False
+
+
+@pytest.mark.parametrize(
+    "spec", ["jobTemplate: {spec: true}", "jobTemplate: {spec: {template: {spec: {containers: 3}}}}"]
+)
+def test_malformed_cronjob_preserves_other_workloads(spec):
+    graph = graph_of(
+        {
+            "app.yaml": f"""
+kind: CronJob
+metadata: {{name: cleanup}}
+spec:
+  {spec}
+---
+kind: Deployment
+metadata: {{name: storefront}}
+spec:
+  template:
+    spec:
+      containers: [{{image: storefront}}]
+"""
+        }
+    )
+    assert any(node["name"] == "storefront" for node in graph["nodes"])

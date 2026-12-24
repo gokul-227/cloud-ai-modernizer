@@ -27,6 +27,7 @@ import yaml
 
 from acf.domains.review.analyzers import arch_iac
 from acf.domains.review.analyzers.base import RawFinding, Snapshot, env_file_has_secrets
+from acf.domains.review.analyzers.manifest import container_specs, mapping
 
 MAX_NODES = 40  # shown in the report; extraction keeps more and prunes by connectivity in ``_Graph.out``
 MAX_EDGES = 80
@@ -523,7 +524,7 @@ def _compose(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]], en
             n = g.nodes[nid]
             n["ports"] = sorted({*n["ports"], *_ports(svc.get("ports") or svc.get("expose"))})
             n["healthcheck"] = bool(svc.get("healthcheck")) or n.get("healthcheck") or False
-            deploy = svc.get("deploy") if isinstance(svc.get("deploy"), dict) else {}
+            deploy = mapping(svc.get("deploy"))
             if isinstance(deploy.get("replicas"), int):
                 n["replicas"] = deploy["replicas"]
             if _named_volumes(svc.get("volumes")):
@@ -567,15 +568,15 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
             if not isinstance(doc, dict) or not isinstance(doc.get("kind"), str):
                 continue
             kind = doc["kind"]
-            meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+            meta = mapping(doc.get("metadata"))
             name = str(meta.get("name") or "workload")
-            spec = doc.get("spec") if isinstance(doc.get("spec"), dict) else {}
+            spec = mapping(doc.get("spec"))
             if kind == "HorizontalPodAutoscaler":
-                ref = spec.get("scaleTargetRef") if isinstance(spec.get("scaleTargetRef"), dict) else {}
+                ref = mapping(spec.get("scaleTargetRef"))
                 hpa.add(_slug(str(ref.get("name") or "")))
                 continue
             if kind == "Service":
-                sel = spec.get("selector") if isinstance(spec.get("selector"), dict) else {}
+                sel = mapping(spec.get("selector"))
                 k8s_services.append((name, sel))
                 continue
             if kind in ("Secret", "ConfigMap"):
@@ -598,14 +599,10 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
             found = True
             pod = spec
             if kind == "CronJob":
-                pod = (
-                    ((spec.get("jobTemplate") or {}).get("spec") or {})
-                    if isinstance(spec.get("jobTemplate"), dict)
-                    else {}
-                )
-            template = pod.get("template") if isinstance(pod.get("template"), dict) else {}
-            pspec = template.get("spec") if isinstance(template.get("spec"), dict) else {}
-            containers = [c for c in pspec.get("containers") or [] if isinstance(c, dict)]
+                pod = mapping(mapping(spec.get("jobTemplate")).get("spec"))
+            template = mapping(pod.get("template"))
+            pspec = mapping(template.get("spec"))
+            containers = container_specs(pspec.get("containers"))
             image = str(containers[0].get("image") or "") if containers else ""
             cls = _classify_image(image) if image else None
             if kind == "Job" and not cls:  # one-off Job (migration, seed): a job, not a long-running component
@@ -635,7 +632,7 @@ def _kubernetes(g: _Graph, snap: Snapshot, env_refs: list[tuple[str, str, str]],
             n = g.nodes[nid]
             if image and not cls and n.get("image") is None:
                 n["image"] = image[:120]
-            meta_t = template.get("metadata") if isinstance(template.get("metadata"), dict) else {}
+            meta_t = mapping(template.get("metadata"))
             if isinstance(meta_t.get("labels"), dict):
                 pod_labels.append((nid, meta_t["labels"]))
             if kind in ("Deployment", "StatefulSet"):
@@ -686,7 +683,7 @@ def _serverless(g: _Graph, snap: Snapshot) -> None:
         if base in ("serverless.yml", "serverless.yaml"):
             docs = _load_yaml_docs(f.text or "")
             doc = docs[0] if docs and isinstance(docs[0], dict) else {}
-            functions = doc.get("functions") if isinstance(doc.get("functions"), dict) else {}
+            functions = mapping(doc.get("functions"))
             for fname, fn in functions.items():
                 if not isinstance(fn, dict):
                     continue
@@ -721,7 +718,7 @@ def _serverless(g: _Graph, snap: Snapshot) -> None:
             _cfn_resources(
                 g, doc.get("resources", {}).get("Resources") if isinstance(doc.get("resources"), dict) else None, f.path
             )
-            provider = doc.get("provider") if isinstance(doc.get("provider"), dict) else {}
+            provider = mapping(doc.get("provider"))
             for env in _env_names(provider.get("environment")):
                 for fn_id in [
                     n["id"] for n in g.nodes.values() if n["kind"] == "function" and n["evidence"][0]["path"] == f.path
@@ -956,13 +953,13 @@ def _toml_names(text: str) -> list[str]:
     except (tomllib.TOMLDecodeError, ValueError):
         return []
     out: list[str] = []
-    project = doc.get("project") if isinstance(doc.get("project"), dict) else {}
+    project = mapping(doc.get("project"))
     specs = list(project.get("dependencies") or [])
     for extra in (project.get("optional-dependencies") or {}).values():
         specs += list(extra or [])
     out += [re.split(r"[\s<>=!~;\[(]", str(x), maxsplit=1)[0] for x in specs]
-    tool = doc.get("tool") if isinstance(doc.get("tool"), dict) else {}
-    poetry = tool.get("poetry") if isinstance(tool.get("poetry"), dict) else {}
+    tool = mapping(doc.get("tool"))
+    poetry = mapping(tool.get("poetry"))
     for key in ("dependencies", "dev-dependencies"):
         out += list(poetry[key].keys()) if isinstance(poetry.get(key), dict) else []
     for key in ("dependencies", "dev-dependencies", "build-dependencies"):  # Cargo.toml
