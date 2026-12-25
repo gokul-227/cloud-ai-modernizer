@@ -66,9 +66,12 @@ def create_app() -> FastAPI:
         except Exception:
             log.exception("could not resume cloud options retries")
         from acf.domains.notifications import email
+        from acf.domains.review import archive_retention
 
         email.start()
+        archive_retention.start()  # no-op while ACF_ARCHIVE_RETENTION_DAYS is 0 (default)
         yield
+        await archive_retention.stop()
         await email.stop()
         await limiter.close()
         await dispose_engine()

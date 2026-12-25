@@ -94,3 +94,10 @@ ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED '
   rm -rf ~/acf'
 ```
 Never touch non-`acf-` containers, networks or volumes.
+
+## Source archive retention (off by default)
+
+`ACF_ARCHIVE_RETENTION_DAYS` (default `0`) controls how long uploaded or imported source archives are kept.
+`0` keeps them until the user deletes the source. With a value such as `90`, a daily task removes archives older
+than that, drops their repository index, marks the source failed with the reason shown in the UI and records a
+`source.archive_expired` audit event. Reviews and reports already produced are kept.

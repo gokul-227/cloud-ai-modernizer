@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     # runs them from the durable review_jobs queue. false (default) keeps today's in-process path.
     review_worker: bool = False
     review_job_lease_seconds: int = Field(default=120, ge=30, le=3600)
+    # ASM-F-012: remove uploaded/imported source archives after this many days. 0 = off (owner decision pending).
+    archive_retention_days: int = Field(default=0, ge=0, le=3650)
 
     # GitHub App (registered once by the platform owner; see docs/integrations/github-app.md)
     public_api_url: str = "http://127.0.0.1:8000"
