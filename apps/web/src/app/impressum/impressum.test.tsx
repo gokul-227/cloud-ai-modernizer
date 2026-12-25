@@ -30,6 +30,13 @@ it("links the imprint and security.txt from the footer", () => {
   const footer = [...container.querySelectorAll("footer")].at(-1)!;
   expect(footer.querySelector('a[href^="/impressum"]')).toBeTruthy();
   expect(footer.querySelector('a[href="/.well-known/security.txt"]')).toBeTruthy();
+  expect(footer.querySelector('a[href="https://admin.ai-software-modernizer.com/status"]')?.textContent).toBe("Service status");
+});
+
+it("links the service status from the compact footer too", () => {
+  const { container } = render(<PublicShell compact><p>Body</p></PublicShell>);
+  const footer = [...container.querySelectorAll("footer")].at(-1)!;
+  expect(footer.querySelector('a[href="https://admin.ai-software-modernizer.com/status"]')).toBeTruthy();
 });
 
 it("publishes an RFC 9116 security.txt that has not expired", () => {
