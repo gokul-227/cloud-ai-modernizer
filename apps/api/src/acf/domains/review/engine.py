@@ -23,7 +23,7 @@ from acf.api.deps import _bind
 from acf.config import Settings, get_settings
 from acf.db import sessionmaker
 from acf.domains.integrations import cloud as cloud_connector
-from acf.domains.review import ai, cloud_map, cloud_reco
+from acf.domains.review import ai, cloud_map, cloud_reco, usage
 from acf.domains.review.analyzers import (
     architecture,
     cost,
@@ -171,7 +171,7 @@ def _slots(settings: Settings) -> asyncio.Semaphore:
 async def run_review(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
     settings = get_settings()
     try:
-        async with _review_lock(org_id), _slots(settings):
+        async with _review_lock(org_id), _slots(settings), usage.metered(org_id, review_id):
             completed = await _run(settings, org_id, review_id)
     except Exception as exc:
         log.error("review %s failed (%s)", review_id, type(exc).__name__)
@@ -608,7 +608,8 @@ async def _retry_loop(
         retry: dict[str, object] = {"pending": True, "attempts": attempt, "max_attempts": len(delays)}
         async with _review_lock(org_id):
             try:
-                result = await call()
+                async with usage.metered(org_id, review_id):
+                    result = await call()
             except expected as exc:
                 if not ai.retryable(exc):
                     retry.update(pending=False, last_error=str(exc)[:300])

@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from acf.api.deps import OrgDep, SettingsDep
 from acf.domains.audit.models import AuditEvent
 from acf.domains.audit.service import record
-from acf.domains.review import engine, explore
+from acf.domains.review import engine, explore, usage
 from acf.domains.review.analyzers.base import Snapshot, load_zip
 from acf.domains.review.analyzers.code_index import Row, build, valid
 from acf.domains.review.models import ProductSource, SourceIndex
@@ -168,7 +168,8 @@ async def respond(ctx: OrgDep, settings: SettingsDep, src: ProductSource, rows: 
         settings.platform_ai_fallback = False
         if not settings._org_providers:
             return dict(items=rows, answers=[], status=PLATFORM_LIMIT_STATUS)
-    result = await explore.explain(settings, rows, question)
+    async with usage.metered(ctx.org_id, session=ctx.session):
+        result = await explore.explain(settings, rows, question)
     if result.pop("attempted", False):
         await record(
             ctx.session,

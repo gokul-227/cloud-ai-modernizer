@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 from acf.config import Settings
-from acf.domains.review import cloud_reco
+from acf.domains.review import cloud_reco, usage
 from acf.domains.review.analyzers import requirements as req_analyzer
 from acf.domains.review.analyzers.base import RawFinding, Snapshot
 from acf.domains.review.cloud_map import CLOUD_LABEL, CLOUDS, graph_digest, mapping_digest, target_clouds
@@ -660,7 +660,10 @@ async def architecture_narrative(
     text = graph_digest(graph)
     if not text:
         raise InvalidNarrative("empty architecture graph")
-    data, model = await complete_json(settings, BUILD_SYSTEM if mode == "build" else ARCH_SYSTEM, text, max_tokens=1200)
+    with usage.stage("narrative"):
+        data, model = await complete_json(
+            settings, BUILD_SYSTEM if mode == "build" else ARCH_SYSTEM, text, max_tokens=1200
+        )
     out = validate_narrative(data, graph, mode)
     out = _align(out, table_strategies(targets), graph)
     if allowed is not None:
@@ -723,7 +726,8 @@ def guard_clouds(text: object, allowed: set[str]) -> str:
 async def cloud_options(settings: Settings, digest_text: str, preferred: str | None) -> tuple[dict[str, Any], str]:
     """Second AI call. Never waits long on a rate limit: the caller schedules a background retry.
     All three clouds are discussed as targets here, so the current-cloud guard does not apply."""
-    data, model = await complete_json(settings, CLOUD_SYSTEM, digest_text, max_tokens=3000)
+    with usage.stage("cloud_options"):
+        data, model = await complete_json(settings, CLOUD_SYSTEM, digest_text, max_tokens=3000)
     # Guarded here so the background retry path (engine.retry_cloud_options) is covered too.
     return guard_cloud_options(validate_cloud_options(data, preferred, parse_det(digest_text))), model
 
@@ -811,12 +815,13 @@ async def review(
 ) -> tuple[list[RawFinding], dict[str, Any], str]:
     """Returns (findings, extra, model). extra["partial"] holds a reason when the cloud-options call
     failed; the findings/summary are still valid then."""
-    data, model = await complete_json(
-        settings,
-        system_prompt(bool(requirements)),
-        digest(snap, requirements, profile, prior, stage, cloud),
-        max_tokens=2500,
-    )
+    with usage.stage("review"):
+        data, model = await complete_json(
+            settings,
+            system_prompt(bool(requirements)),
+            digest(snap, requirements, profile, prior, stage, cloud),
+            max_tokens=2500,
+        )
     known = set(snap.files) if snap else set()
     allowed = allowed_clouds(profile, cloud)
     undecided = is_undecided(profile, cloud)

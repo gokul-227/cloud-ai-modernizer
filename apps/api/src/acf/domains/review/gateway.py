@@ -23,6 +23,7 @@ from typing import Any
 import httpx
 
 from acf.config import Settings
+from acf.domains.review import usage
 from acf.domains.review.ai_url import target
 
 log = logging.getLogger(__name__)
@@ -356,8 +357,17 @@ async def _post(client: httpx.AsyncClient, p: Provider, messages: list[dict[str,
         raise _RateLimited("HTTP 429 rate_limit_exceeded", _rate_limit_wait(r))
     if not r.is_success:
         raise ValueError(f"HTTP {r.status_code}")
-    choice = r.json()["choices"][0]
+    data = r.json()
+    choice = data["choices"][0]
     content = choice["message"].get("content")
+    usage.note(
+        provider=p.name,
+        model=p.model,
+        platform=not p.entry_id,
+        usage=data.get("usage") if isinstance(data, dict) else None,
+        prompt_chars=sum(len(m.get("content") or "") for m in messages),
+        completion_chars=len(str(content or "")),
+    )
     if p.entry_id and p.api_key and p.api_key in str(content):
         raise ValueError("Unsafe provider response")
     if not content:

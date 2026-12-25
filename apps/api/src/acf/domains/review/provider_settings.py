@@ -93,6 +93,22 @@ async def scoped_settings(
     return scoped
 
 
+async def trial_used(session: AsyncSession, org: uuid.UUID) -> int:
+    """Trial reviews counted for the organization (completed or in flight), for display."""
+    used = await session.scalar(
+        text("""
+        SELECT count(*) FROM (
+          SELECT review_id FROM review_trial WHERE organization_id=:org
+            AND (expires_at IS NULL OR expires_at>now())
+          UNION
+          SELECT id FROM reviews WHERE organization_id=:org AND status='completed'
+            AND coverage->'ai'->>'used'='true' AND coverage->'ai'->>'platform' IS NULL
+        ) AS assisted"""),
+        {"org": org},
+    )
+    return int(used or 0)
+
+
 async def finish_trial(session: AsyncSession, org: uuid.UUID, rid: uuid.UUID, used: bool) -> None:
     """Commit a successful trial slot in the same transaction as its report, or release it."""
     params = {"org": org, "rid": rid}

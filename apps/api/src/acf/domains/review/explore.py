@@ -7,7 +7,7 @@ from collections import Counter
 from acf.config import Settings
 from acf.logging import redact
 
-from . import gateway
+from . import gateway, usage
 from .analyzers.code_index import Row
 from .analyzers.metadata import clean as clean
 
@@ -115,7 +115,8 @@ async def explain(settings: Settings, rows: list[Row], question: str = "") -> Ro
     )
     result.update(status="No supported answer available.", attempted=True)
     try:
-        data, provider = await gateway.complete_json(settings, system, redact(prompt), max_tokens=500)
+        with usage.stage("ask" if question else "wiki"):
+            data, provider = await gateway.complete_json(settings, system, redact(prompt), max_tokens=500)
     except gateway.NoModelAvailable:
         return dict(result, status="The model is unavailable.")
     result.update(provider=provider)
