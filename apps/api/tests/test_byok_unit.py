@@ -25,7 +25,7 @@ async def test_order_and_isolation():
     key = secrets.token_urlsafe()
 
     class Session:
-        async def scalar(self, statement, params):
+        async def scalar(self, statement, params=None):
             return 0
 
         async def scalars(self, statement):

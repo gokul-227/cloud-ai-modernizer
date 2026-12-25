@@ -2,7 +2,9 @@
 
 Each event's hash covers the previous event's hash plus a canonical JSON of its own fields, so
 any later modification or deletion breaks the chain for that organization. Appends for one
-organization are serialized with a transaction-scoped advisory lock.
+organization are serialized with a transaction-scoped advisory lock. Retention removes only the oldest
+part of a chain and stores the hash of the last removed event in `audit_anchors`, where verification
+then starts.
 """
 
 from __future__ import annotations
@@ -94,11 +96,18 @@ async def record(
 
 async def verify_chain(session: AsyncSession, org_id: uuid.UUID) -> tuple[bool, int, int | None]:
     """Recompute the chain. Returns (valid, events_checked, first_broken_event_id)."""
-    prev = GENESIS
+    anchor = (
+        await session.execute(
+            text("SELECT through_event_id, anchor_hash FROM audit_anchors WHERE organization_id=:org"),
+            {"org": org_id},
+        )
+    ).first()
+    prev = anchor.anchor_hash if anchor else GENESIS
     checked = 0
-    rows = await session.stream_scalars(
-        select(AuditEvent).where(AuditEvent.organization_id == org_id).order_by(AuditEvent.id)
-    )
+    query = select(AuditEvent).where(AuditEvent.organization_id == org_id)
+    if anchor:
+        query = query.where(AuditEvent.id > anchor.through_event_id)
+    rows = await session.stream_scalars(query.order_by(AuditEvent.id))
     async for ev in rows:
         actor = Actor(ev.actor_type, ev.actor_id, ev.on_behalf_of)
         expected = hashlib.sha256(

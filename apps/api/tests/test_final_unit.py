@@ -170,8 +170,8 @@ async def test_cannot_revoke_higher_role(kind, monkeypatch):
 async def test_trial_reserve_release_and_finalize():
     db = AsyncMock()
     db.scalars.return_value = []
-    db.scalar.side_effect = [None, 2, uuid4()]
     org, rid = uuid4(), uuid4()
+    db.scalar.side_effect = [uuid4(), None, 2, uuid4()]  # trial holder, consumed?, used, finalize
     settings = Settings(database_url="unused", migration_database_url="unused")
     scoped = await scoped_settings(db, org, settings, review_id=rid)
     assert scoped.platform_ai_fallback

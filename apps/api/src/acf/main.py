@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 import uuid
@@ -58,7 +59,15 @@ def create_app() -> FastAPI:
                 log.info("resumed %d cloud options retries", resumed)
         except Exception:
             log.exception("could not resume cloud options retries")
+        cleanup = None
+        if settings.retention_interval_hours > 0:
+            from acf.domains.audit.retention import run_forever
+
+            cleanup = asyncio.create_task(run_forever(settings.retention_interval_hours))
         yield
+        if cleanup:
+            cleanup.cancel()
+            await asyncio.gather(cleanup, return_exceptions=True)
         await limiter.close()
         await dispose_engine()
 

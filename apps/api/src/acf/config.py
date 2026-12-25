@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     demo_passcode: SecretStr | None = None
     access_token_ttl_seconds: int = 3600
     trial_ai_reviews: int = Field(default=3, ge=0, le=3)
+    # Organizations one person may own at a time (owner decision OD-1).
+    max_owned_organizations: int = Field(default=5, ge=1, le=100)
     _platform_used: bool = PrivateAttr(default=False)
     _trial_exhausted: bool = PrivateAttr(default=False)
     workos_api_key: SecretStr | None = None
@@ -63,6 +65,8 @@ class Settings(BaseSettings):
     osv_enabled: bool = True
     # Reviews analysed at the same time in this process, across all organizations (memory and CPU bound).
     max_concurrent_reviews: int = Field(default=2, ge=1, le=16)
+    # Hours between data-retention clean-up runs in the API process (0 turns the job off).
+    retention_interval_hours: float = Field(default=24, ge=0, le=168)
 
     # GitHub App (registered once by the platform owner; see docs/integrations/github-app.md)
     public_api_url: str = "http://127.0.0.1:8000"

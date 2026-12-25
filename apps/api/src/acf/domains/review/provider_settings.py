@@ -52,9 +52,12 @@ async def scoped_settings(
     scoped._org_providers = tuple(available)
     scoped._platform_used = False
     if scoped.platform_ai_fallback:
+        # The trial belongs to the person who created this organization and is shared by every organization
+        # they created (acf.trial_used); the lock serialises reservations for that person.
         if review_id:
+            holder = await session.scalar(text("SELECT acf.trial_holder()"))
             await session.execute(
-                text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"), {"key": f"trial:{org}"}
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:key,0))"), {"key": f"trial:{holder}"}
             )
         params = {"org": org, "rid": review_id}
         # A follow-up may finish a review that already consumed its slot.
@@ -64,17 +67,7 @@ async def scoped_settings(
         )
         if consumed:
             return scoped
-        used = await session.scalar(
-            text("""
-            SELECT count(*) FROM (
-              SELECT review_id FROM review_trial WHERE organization_id=:org
-                AND (expires_at IS NULL OR expires_at>now())
-              UNION
-              SELECT id FROM reviews WHERE organization_id=:org AND status='completed'
-                AND coverage->'ai'->>'used'='true' AND coverage->'ai'->>'platform' IS NULL
-            ) AS assisted"""),
-            {"org": org},
-        )
+        used = await session.scalar(text("SELECT acf.trial_used()"))
         if followup or (used or 0) >= scoped.trial_ai_reviews:
             scoped.platform_ai_fallback = False
             scoped._trial_exhausted = not available
