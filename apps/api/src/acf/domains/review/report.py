@@ -13,6 +13,7 @@ import base64
 import hashlib
 import html
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -161,6 +162,7 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "tooling": _l(targets.get("tooling")),
         },
         "data_lineage": {"origin": "deterministic", **lineage.mermaid(_d(profile.get("pipelines")))},
+        "data_engineering": _data_engineering(_d(profile.get("pipelines")), items),
         "cloud_options": {
             "origin": "ai",
             "options": _d(ai.get("cloud_options")),
@@ -206,6 +208,41 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             },
             "limitations": _limitations(coverage),
         },
+    }
+
+
+# Rule id -> technology (same grouping as the Data pipelines tab).
+DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^data\.glue\."), "AWS Glue"),
+    (re.compile(r"^data\.redshift\."), "Amazon Redshift"),
+    (re.compile(r"^data\.(?:spark\.|driver$)"), "Spark"),
+    (re.compile(r"^data\.(?:airflow\.|retry$|catchup$)"), "Airflow"),
+    (re.compile(r"^data\.(?:commit|idempotence)$"), "Kafka"),
+    (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
+]
+
+
+def data_technology(rule_id: str) -> str:
+    return next((name for pattern, name in DATA_FAMILIES if pattern.match(rule_id)), "Other")
+
+
+def _data_engineering(pipelines: dict[str, Any], items: list[dict[str, Any]]) -> dict[str, Any]:
+    techs: dict[str, int] = {}
+    for item in _l(pipelines.get("inventory")):
+        if isinstance(item, dict):
+            techs[str(item.get("tech"))] = techs.get(str(item.get("tech")), 0) + 1
+    by_tech: dict[str, list[dict[str, Any]]] = {}
+    for f in items:
+        if str(f.get("rule_id") or "").startswith("data."):
+            by_tech.setdefault(data_technology(f["rule_id"]), []).append(
+                {k: f[k] for k in ("severity", "title", "rule_id", "recommendation")}
+            )
+    return {
+        "origin": "deterministic",
+        "available": bool(techs or by_tech),
+        "technologies": [{"tech": t, "count": n} for t, n in sorted(techs.items(), key=lambda kv: (-kv[1], kv[0]))],
+        "findings_by_technology": by_tech,
+        "truncated": bool(pipelines.get("truncated")),
     }
 
 
@@ -308,9 +345,18 @@ def to_markdown(r: dict[str, Any]) -> str:
         o.append("No architecture was extracted (no code sources).")
     if ca["tooling"]:
         o += ["", "Tooling (not migrated): " + ", ".join(_md(t) for t in ca["tooling"])]
-    dl = r.get("data_lineage") or {}
-    if dl.get("mermaid"):
-        o += ["", "## Data lineage", "", _lineage_note(dl), "", "```mermaid", str(dl["mermaid"]), "```"]
+    de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
+    if de.get("available") or dl.get("mermaid"):
+        o += ["", "## Data engineering", ""]
+        if de.get("technologies"):
+            o.append("Found: " + ", ".join(f"{_md(t['tech'])} ({t['count']})" for t in de["technologies"]) + ".")
+        if de.get("truncated"):
+            o.append("The pipeline scan reached its limit; some items are missing.")
+        for tech, found in (de.get("findings_by_technology") or {}).items():
+            o += ["", f"### {_md(tech)} ({len(found)})", ""]
+            o += [f"- **{_md(f['severity'])}** {_md(f['title'])}: {_md(f['recommendation'])}" for f in found]
+        if dl.get("mermaid"):
+            o += ["", "### Data lineage", "", _lineage_note(dl), "", "```mermaid", str(dl["mermaid"]), "```"]
     co = r["cloud_options"]
     o += ["", "## Cloud options (AI)", ""]
     if co["options"]:
@@ -506,10 +552,24 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append(_mermaid(ca["mermaid"]) or "<p>No architecture was extracted (no code sources).</p>")
     if ca["tooling"]:
         b.append(f"<p class='muted'>Tooling (not migrated): {_e(', '.join(map(str, ca['tooling'])))}</p>")
-    dl = r.get("data_lineage") or {}
-    if dl.get("mermaid"):
-        b.append("<h2>Data lineage</h2>")
-        b.append(f"<p class='muted'>{_e(_lineage_note(dl))}</p>" + _mermaid(dl["mermaid"]))
+    de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
+    if de.get("available") or dl.get("mermaid"):
+        b.append("<h2>Data engineering</h2>")
+        if de.get("technologies"):
+            found = ", ".join(f"{t['tech']} ({t['count']})" for t in de["technologies"])
+            b.append(f"<p>Found: {_e(found)}.</p>")
+        if de.get("truncated"):
+            b.append("<p class='muted'>The pipeline scan reached its limit; some items are missing.</p>")
+        for tech, rows in (de.get("findings_by_technology") or {}).items():
+            b.append(f"<h3>{_e(tech)} ({len(rows)})</h3><ul>")
+            b += [
+                f"<li><strong>{_e(f['severity'])}</strong> {_e(f['title'])}: {_e(f['recommendation'])}</li>"
+                for f in rows
+            ]
+            b.append("</ul>")
+        if dl.get("mermaid"):
+            b.append("<h3>Data lineage</h3>")
+            b.append(f"<p class='muted'>{_e(_lineage_note(dl))}</p>" + _mermaid(dl["mermaid"]))
     co = r["cloud_options"]
     b.append(f"<h2>Cloud options {_ai()}</h2>")
     if co["options"]:

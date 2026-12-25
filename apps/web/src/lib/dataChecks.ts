@@ -1,0 +1,20 @@
+// Only checks that ship today, each proven on a fixture corpus with a precision and recall gate in CI.
+export const shippedChecks: [string, string[]][] = [
+  ["AWS Glue", [
+    "Out-of-support Glue versions", "Worker type and count sizing", "Auto scaling off", "Missing job timeout",
+    "No retries", "Job bookmarks without transformation_ctx", "Reads without push-down predicates",
+  ]],
+  ["Amazon Redshift", [
+    "Missing distribution style or key", "Missing sort key", "RAW column encoding", "Row-by-row INSERT VALUES",
+    "COPY without ANALYZE", "Unencrypted clusters", "Publicly accessible clusters", "Enhanced VPC routing off",
+    "Short snapshot retention", "Legacy node types",
+  ]],
+  ["Apache Spark", [
+    "Python UDFs where a built-in exists", "count() inside loops", "cache() without unpersist()", "Cross joins",
+    "Single-partition writes", "Data lake appends without partitions", "Adaptive query execution switched off", "Schema inferred on every read",
+  ]],
+  ["Apache Airflow", [
+    "Work done every time the DAG file is parsed", "Credentials in DAG files", "Sensors in poke mode", "One failed run blocking all later runs",
+    "Task dependency cycles", "Deprecated schedule_interval", "Missing task or DAG timeouts", "Backfill without a run limit",
+  ]],
+];

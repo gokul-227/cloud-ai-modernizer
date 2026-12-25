@@ -66,11 +66,54 @@ def test_report_sections_only_when_lineage_exists():
     r = report.build(_review({"pipelines": data}), SimpleNamespace(name="Shop"), [])
     assert r["data_lineage"]["mermaid"] and r["data_lineage"]["origin"] == "deterministic"
     md, html = report.to_markdown(r), report.to_html(r, True)
-    assert "## Data lineage" in md and md.count("```mermaid") >= 1
-    assert "<h2>Data lineage</h2>" in html and '<pre class="mermaid">' in html
+    assert "## Data engineering" in md and "### Data lineage" in md and md.count("```mermaid") >= 1
+    assert "<h2>Data engineering</h2>" in html and "<h3>Data lineage</h3>" in html and '<pre class="mermaid">' in html
+    assert "Found: dbt" in md
     empty = report.build(_review({}), SimpleNamespace(name="Shop"), [])
-    assert empty["data_lineage"]["mermaid"] is None
-    assert "Data lineage" not in report.to_markdown(empty) and "Data lineage" not in report.to_html(empty, True)
+    assert empty["data_lineage"]["mermaid"] is None and empty["data_engineering"]["available"] is False
+    assert "Data engineering" not in report.to_markdown(empty) and "Data engineering" not in report.to_html(empty, True)
+
+
+def test_data_findings_are_grouped_by_technology_and_escaped():
+    from acf.domains.review.analyzers.pipelines import analyze as run
+
+    data, findings = run(snapshot(CORPUS / "glue_bad"))
+    rows = [
+        SimpleNamespace(
+            id=uuid4(),
+            area="performance",
+            severity=f.severity,
+            title=f.title,
+            description=f.description,
+            recommendation=f.recommendation,
+            rule_id=f.rule_id,
+            origin="analyzer",
+            confidence=1.0,
+            effort=None,
+            status="open",
+            status_reason=None,
+            evidence=[],
+        )
+        for f in findings
+    ]
+    rows.append(
+        SimpleNamespace(
+            **{
+                **vars(rows[0]),
+                "id": uuid4(),
+                "rule_id": "data.spark.udf_builtin",
+                "title": "<script>alert(1)</script>",
+            }
+        )
+    )
+    r = report.build(_review({"pipelines": data}), SimpleNamespace(name="Jobs"), rows)
+    groups = r["data_engineering"]["findings_by_technology"]
+    assert set(groups) == {"AWS Glue", "Spark"} and len(groups["AWS Glue"]) == len(findings)
+    assert report.data_technology("data.redshift.dist") == "Amazon Redshift"
+    assert report.data_technology("data.tests") == "SQL and dbt" and report.data_technology("data.x") == "Other"
+    html = report.to_html(r, False)
+    assert "<h3>AWS Glue (" in html and "<script>alert(1)</script>" not in html
+    assert "### Spark (1)" in report.to_markdown(r)
 
 
 async def test_lineage_endpoint(client, make_user, owner_db):
