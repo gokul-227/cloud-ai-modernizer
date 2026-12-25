@@ -17,7 +17,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from acf.domains.review import lineage
+from acf.domains.review import lineage, pillars
 from acf.domains.review.cloud_map import CLOUD_LABEL, target_clouds
 from acf.domains.review.models import AREAS, SEVERITIES
 from acf.domains.review.postprocess import NEEDS_VERIFICATION
@@ -88,6 +88,10 @@ def finding_counts(items: list[dict[str, Any]]) -> tuple[dict[str, int], dict[st
         else:
             counts[f["severity"]] = counts.get(f["severity"], 0) + 1
     return counts, separate
+
+
+def _scored(f: dict[str, Any]) -> bool:
+    return not any(isinstance(e, dict) and e.get("type") == NEEDS_VERIFICATION for e in f.get("evidence") or [])
 
 
 _SEPARATE_LABEL = (
@@ -183,6 +187,7 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "rationale": narrative.get("rationale"),
             "model": narrative.get("model"),
         },
+        "pillars": pillars.summary(main, _scored),
         "findings": {
             "total": len(items),
             "by_area": {a: grouped[a] for a in AREAS if a in grouped}
@@ -473,6 +478,24 @@ def to_markdown(r: dict[str, Any]) -> str:
             o += ["", "**Risks:**"] + [f"- {_md(x)}" for x in mp["risks"]]
     else:
         o.append("Not available.")
+    pl = r.get("pillars")
+    if pl:
+        o += [
+            "",
+            "## Architecture pillars",
+            "",
+            f"_{_md(pl['disclaimer'])}_",
+            "",
+            "| Pillar | Open findings | Critical | High | Medium | Low | Info |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        o += [
+            f"| {p['label']} | {p['total']} | " + " | ".join(str(p["counts"].get(s, 0)) for s in SEVERITIES) + " |"
+            for p in pl["pillars"]
+        ]
+        for p in pl["pillars"]:
+            if p["top"]:
+                o.append(f"- **{p['label']}**: " + "; ".join(_md(t) for t in p["top"]))
     fs = r["findings"]
     o += ["", f"## Findings ({fs['total']})", ""]
     for area, by_sev in fs["by_area"].items():
@@ -725,6 +748,22 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
             b.append(f"<p><strong>Risks:</strong></p><ul>{''.join(f'<li>{_e(x)}</li>' for x in mp['risks'])}</ul>")
     else:
         b.append("<p>Not available.</p>")
+    pl = r.get("pillars")
+    if pl:
+        b.append(f"<h2>Architecture pillars</h2><p class='muted'>{_e(pl['disclaimer'])}</p>")
+        b.append(
+            "<table><thead><tr><th>Pillar</th><th>Open findings</th>"
+            + "".join(f"<th>{_e(s.capitalize())}</th>" for s in SEVERITIES)
+            + "<th>Highest-severity examples</th></tr></thead>"
+        )
+        b += [
+            f"<tr><td><strong>{_e(p['label'])}</strong><br><span class='muted'>{_e(p['about'])}</span></td>"
+            f"<td>{p['total']}</td>"
+            + "".join(f"<td>{int(p['counts'].get(s, 0))}</td>" for s in SEVERITIES)
+            + f"<td>{_e('; '.join(p['top'])) or '–'}</td></tr>"
+            for p in pl["pillars"]
+        ]
+        b.append("</table>")
     fs = r["findings"]
     b.append(f"<h2>Findings ({fs['total']})</h2>")
     for area, by_sev in fs["by_area"].items():
