@@ -21,6 +21,8 @@ import { CoveragePanel } from "@/components/review/CoveragePanel";
 import { statusTone } from "@/components/review/ProductReview";
 import { ReportExport } from "@/components/review/ReportExport";
 import { TicketControl } from "@/components/review/TicketControl";
+import { FindingWork, FindingWorkBadges } from "@/components/review/FindingWork";
+import { useMe } from "@/lib/hooks";
 import { Loader2 } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
@@ -34,6 +36,7 @@ import {
   type Finding,
   type FindingTicket,
   type Integration,
+  type Member,
   type Project,
   type Review,
 } from "@/lib/api";
@@ -60,6 +63,8 @@ function FindingCard({
   subFindings = [],
   allTickets = [],
   canTriage,
+  members,
+  meId,
 }: {
   f: Finding;
   trackers: Integration[];
@@ -67,6 +72,8 @@ function FindingCard({
   subFindings?: Finding[];
   allTickets?: FindingTicket[];
   canTriage: boolean;
+  members?: Member[];
+  meId?: string;
 }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -91,6 +98,7 @@ function FindingCard({
         {meta.aiContext.length > 0 && <span className="text-xs text-slate-500" title="AI findings merged into this one as duplicates">+AI context</span>}
         {f.status !== "open" && <Badge tone={f.status === "dismissed" ? "slate" : "green"}>{sentence(f.status)}</Badge>}
         {tickets.length > 0 && <Badge tone="brand">{tickets.map((t) => t.external_key).join(", ")}</Badge>}
+        <FindingWorkBadges f={f} members={members} meId={meId} />
       </button>
       {open && (
         <div className="mt-3 space-y-3 text-sm">
@@ -119,7 +127,7 @@ function FindingCard({
               <summary className="cursor-pointer text-sm font-medium">{subFindings.length} vulnerable package{subFindings.length === 1 ? "" : "s"}</summary>
               <ul className="mt-2 space-y-2">
                 {subFindings.map((c) => (
-                  <FindingCard key={c.id} canTriage={canTriage} f={c} trackers={trackers} tickets={allTickets.filter((t) => t.finding_id === c.id)} />
+                  <FindingCard key={c.id} canTriage={canTriage} members={members} meId={meId} f={c} trackers={trackers} tickets={allTickets.filter((t) => t.finding_id === c.id)} />
                 ))}
               </ul>
             </details>
@@ -194,6 +202,7 @@ function FindingCard({
           </div>}
           {update.isSuccess && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Finding status updated.</p>}
           <ErrorNotice error={update.error} />
+          <FindingWork f={f} members={members} canTriage={canTriage} />
           {((canTriage && trackers.length > 0) || tickets.length > 0) && <TicketControl f={f} trackers={canTriage ? trackers : []} tickets={tickets} />}
         </div>
       )}
@@ -232,6 +241,9 @@ function Report() {
     queryFn: () => api<FindingTicket[]>(`/api/v1/reviews/${id}/tickets`),
     enabled: done,
   });
+  const members = useQuery({ queryKey: ["members"], queryFn: () => api<Member[]>("/api/v1/members"), enabled: done, retry: false });
+  const me = useMe();
+  const meId = me.data?.id;
   const trackers = useMemo(
     () => (integrations.data ?? []).filter((i) => isTracker(i.provider) && i.status === "active"),
     [integrations.data],
@@ -254,12 +266,14 @@ function Report() {
   });
   const [area, setArea] = useState<Area | "all">("all");
   const [status, setStatus] = useState("open");
+  const [assigned, setAssigned] = useState<"all" | "me" | "unassigned">("all");
   const shown = useMemo(
-    () => (findings.data ?? []).filter((f) => (area === "all" || f.area === area) && (status === "all" || f.status === status)),
-    [findings.data, area, status],
+    () => (findings.data ?? []).filter((f) => (area === "all" || f.area === area) && (status === "all" || f.status === status)
+      && (assigned === "all" || (assigned === "me" ? !!meId && f.assignee_id === meId : !f.assignee_id))),
+    [findings.data, area, status, assigned, meId],
   );
   const grouped = useMemo(() => groupFindings(shown), [shown]);
-  const groups = useSteps(grouped, `${area} ${status}`);
+  const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
   const tab = useHashTab(REPORT_TABS, "overview");
 
   if (review.isLoading) return <Loading />;
@@ -490,6 +504,11 @@ function Report() {
                   <option value="dismissed">Dismissed</option>
                   <option value="all">All</option>
                 </Select>
+                <Select className="w-auto!" value={assigned} onChange={(e) => setAssigned(e.target.value as "all" | "me" | "unassigned")} aria-label="Assignee filter">
+                  <option value="all">Anyone</option>
+                  <option value="me">Assigned to me</option>
+                  <option value="unassigned">Unassigned</option>
+                </Select>
               </div>
             }
           >
@@ -499,6 +518,8 @@ function Report() {
                   key={f.id}
                   f={f}
                   canTriage={canTriage}
+                  members={members.data}
+                  meId={meId}
                   trackers={trackers}
                   tickets={(tickets.data ?? []).filter((t) => t.finding_id === f.id)}
                   subFindings={children}

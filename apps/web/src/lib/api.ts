@@ -349,7 +349,11 @@ export type Finding = {
   evidence: Evidence[];
   status: "open" | "accepted" | "dismissed" | "fixed";
   status_reason: string | null;
+  assignee_id?: string | null;
+  due_date?: string | null;
 };
+
+export type FindingComment = { id: string; finding_id: string; author_id: string | null; author_name: string | null; body: string; created_at: string };
 
 /** Let fetch supply the multipart boundary while sharing auth and tenant checks. */
 export async function uploadArchive(projectId: string, file: File, expectedOrg = session.org()): Promise<Source> {
