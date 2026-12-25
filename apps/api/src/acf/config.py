@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     osv_enabled: bool = True
     # Reviews analysed at the same time in this process, across all organizations (memory and CPU bound).
     max_concurrent_reviews: int = Field(default=2, ge=1, le=16)
+    # ASM-F-004: true -> the API only enqueues reviews and the acf-worker container (python -m acf.worker)
+    # runs them from the durable review_jobs queue. false (default) keeps today's in-process path.
+    review_worker: bool = False
+    review_job_lease_seconds: int = Field(default=120, ge=30, le=3600)
 
     # GitHub App (registered once by the platform owner; see docs/integrations/github-app.md)
     public_api_url: str = "http://127.0.0.1:8000"

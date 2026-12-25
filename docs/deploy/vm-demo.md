@@ -75,6 +75,16 @@ C="docker compose -p acf -f ~/acf/repo/infra/compose/compose.vm.yml --env-file ~
 $C ps; $C logs -f api; docker stats --no-stream $(docker ps -q --filter name=acf-)
 ```
 
+## Review worker (optional, off by default)
+Reviews run inside the API process unless the durable queue is switched on (ASM-F-004). To switch it on, set
+`ACF_REVIEW_WORKER=true` in `public.env` and start with `--profile worker`; `acf-worker` (same image,
+`python -m acf.worker`) then claims reviews from the `review_jobs` table, renews a lease while it works and hands
+jobs back on shutdown, so a deploy no longer interrupts reviews. A worker that dies is replaced by the next one
+after the lease (120 s); a review is given up after three interrupted attempts. Rollback: set it back to `false`
+and drop the profile. The API does not pick up reviews still queued at that moment (they show as interrupted
+after 30 minutes and can be started again), so switch off when the queue is empty. Keep the VM caps: lower the API's
+`cpus`/`mem_limit` by the worker's share when enabling it.
+
 ## Tear down
 ```bash
 ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED '

@@ -49,6 +49,8 @@ x-api-env: &api-env
   ACF_EMAIL_PROVIDER: ${ACF_EMAIL_PROVIDER:-none}
   # Billing stays off in production (owner decision); Stripe TEST keys only, refused otherwise.
   ACF_BILLING_ENABLED: "false"
+  # Durable review queue (ASM-F-004): "true" only together with `--profile worker` (acf-worker runs reviews).
+  ACF_REVIEW_WORKER: ${ACF_REVIEW_WORKER:-false}
   ACF_BREVO_API_KEY: ${ACF_BREVO_API_KEY:-}
   ACF_SMTP_HOST: ${ACF_SMTP_HOST:-}
   ACF_SMTP_USERNAME: ${ACF_SMTP_USERNAME:-}
@@ -102,6 +104,25 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_started}
+  worker:
+    # Off unless started with `--profile worker` and ACF_REVIEW_WORKER=true. When enabled, take its CPU and
+    # memory from the API's share so the running total stays within the VM caps above.
+    <<: *guard
+    container_name: acf-worker
+    image: acf-api:local
+    profiles: [worker]
+    command: ["python", "-m", "acf.worker"]
+    healthcheck: {disable: true}
+    stop_grace_period: 20s
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.4
+    read_only: true
+    tmpfs: [/tmp]
+    environment: *api-env
+    volumes: [acf-data:/app/var/data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
   caddy:
     <<: *guard
     container_name: acf-caddy

@@ -13,12 +13,13 @@ from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import CursorResult, Select, case, func, select, text, update
+from sqlalchemy import CursorResult, Select, and_, case, func, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import OrgDep, SettingsDep, _bind
+from acf.config import get_settings
 from acf.db import sessionmaker
 from acf.domains.audit.service import record
 from acf.domains.billing import entitlements
@@ -406,6 +407,15 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
         )
     active = Review.project_id == p.id, Review.status.in_(["queued", "running"])
     stale = Review.created_at < func.now() - text("interval '30 minutes'")
+    if get_settings().review_worker:
+        # With the durable queue a long wait or run is not an interruption: only reviews without a live job are.
+        stale = and_(
+            stale,
+            text(
+                "NOT EXISTS (SELECT FROM review_jobs j WHERE j.review_id = reviews.id"
+                " AND j.status IN ('queued', 'running'))"
+            ),
+        )
     await ctx.session.execute(
         update(Review)
         .where(*active, stale)
