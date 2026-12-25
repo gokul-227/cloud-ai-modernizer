@@ -35,6 +35,7 @@ from acf.bodylimit import BodyLimit
 from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
 from acf.errors import install_error_handlers
+from acf.errortracking import init_error_tracking
 from acf.logging import configure_logging, org_id_var, request_id_var
 from acf.ratelimit import RateLimiter
 
@@ -44,6 +45,7 @@ log = logging.getLogger("acf.http")
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    init_error_tracking(settings)
     limiter = RateLimiter(
         settings.redis_url, settings.rate_limit_per_minute, auth_per_minute=settings.auth_rate_limit_per_minute
     )

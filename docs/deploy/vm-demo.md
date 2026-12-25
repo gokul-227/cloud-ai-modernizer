@@ -32,6 +32,10 @@ Verify that the API receives the client address from a trusted proxy. Email send
   Used: `ACF_OWNER_DB_PASSWORD`, `ACF_APP_DB_PASSWORD`, `ACF_DEMO_PASSCODE`, `ACF_DEV_TOKEN_SECRET`,
   `ACF_ENCRYPTION_KEY`, `ACF_STATE_SECRET`, `ACF_TUNNEL_TOKEN`, `ACF_CLOUDFLARE_AI_TOKEN`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`.
   The public URL lives in `/home/opc/acf/public.env` (`ACF_PUBLIC_URL=...`).
+- Error tracking (optional): `ACF_SENTRY_DSN` = DSN of an `ai-software-modernizer` project in the self-hosted
+  GlitchTip (Infisical, same env). Unset -> the SDK is never started. Events carry only the exception type,
+  a redacted/truncated message, stack frames without local variables, method + path, and request_id/org_id
+  tags (no bodies, cookies, auth headers, query strings or user details). `ACF_RELEASE` may carry the commit.
 
 ## Deploy / redeploy
 ```bash

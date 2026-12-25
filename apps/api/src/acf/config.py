@@ -101,6 +101,9 @@ class Settings(BaseSettings):
     # Per client IP, for POST requests under /api/v1/auth/ (demo passcode, magic code, OAuth exchanges).
     auth_rate_limit_per_minute: int = 20
     log_level: str = "INFO"
+    # Error tracking: DSN of the self-hosted GlitchTip project (Sentry protocol). Unset -> off.
+    sentry_dsn: SecretStr | None = None
+    release: str = ""  # image tag / commit, shown on error events
 
     @field_validator(
         "encryption_key",
@@ -115,6 +118,7 @@ class Settings(BaseSettings):
         "groq_api_key",
         "cloudflare_ai_token",
         "cloud_oidc_private_key",
+        "sentry_dsn",
         mode="before",
     )
     @classmethod

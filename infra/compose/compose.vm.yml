@@ -37,6 +37,9 @@ x-api-env: &api-env
   ACF_CLOUDFLARE_AI_TOKEN: ${ACF_CLOUDFLARE_AI_TOKEN:-}
   ACF_ENCRYPTION_KEY: ${ACF_ENCRYPTION_KEY:-}
   ACF_STATE_SECRET: ${ACF_STATE_SECRET:?set ACF_STATE_SECRET to >=32 random chars}
+  # Error tracking to the self-hosted GlitchTip (Sentry protocol); empty -> off.
+  ACF_SENTRY_DSN: ${ACF_SENTRY_DSN:-}
+  ACF_RELEASE: ${ACF_RELEASE:-}
 services:
   postgres:
     <<: *guard
