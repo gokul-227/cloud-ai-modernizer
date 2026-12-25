@@ -23,6 +23,7 @@ async def _plan(client, owner) -> tuple[str, dict]:
         files={"file": ("s.zip", make_zip(files), "application/zip")},
     )
     assert up.status_code == 201
+    assert (await client.get(f"/api/v1/projects/{pid}/repository/files", headers=owner.h())).status_code == 200
     plan = (await client.post(f"/api/v1/projects/{pid}/plans", headers=owner.h(), json={"cloud": "aws"})).json()
     return pid, plan
 
