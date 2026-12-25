@@ -1,0 +1,2 @@
+["data.spark.aqe_disabled", "data.spark.infer_schema", "data.spark.udf_builtin", "data.spark.unpersist",
+ "data.spark.cross_join", "data.spark.count_loop", "data.spark.single_partition_write", "data.spark.partition"]

@@ -35,7 +35,9 @@ async def test_order_and_isolation():
             ]
 
     scoped = await scoped_settings(Session(), None, settings)
-    assert [p.name for p in gateway.providers(scoped)] == ["custom", "groq", "ollama"]
+    # ASM-F-005: the org's own providers only, in order; the platform's ollama is never appended.
+    assert [p.name for p in gateway.providers(scoped)] == ["custom", "groq"]
+    assert not scoped.platform_ai_fallback
     assert [p.name for p in gateway.providers(settings)] == ["ollama"]
     scoped.platform_ai_fallback = False
     first, second = gateway.providers(scoped)

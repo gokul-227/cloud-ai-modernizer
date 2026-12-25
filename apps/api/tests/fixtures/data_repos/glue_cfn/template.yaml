@@ -1,0 +1,15 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Resources:
+  NightlyJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: nightly
+      Role: !GetAtt GlueRole.Arn
+      GlueVersion: "2.0"
+      WorkerType: G.1X
+      NumberOfWorkers: 5
+      Timeout: 30
+      MaxRetries: 2
+      Command:
+        Name: glueetl
+        ScriptLocation: s3://example-scripts/nightly.py

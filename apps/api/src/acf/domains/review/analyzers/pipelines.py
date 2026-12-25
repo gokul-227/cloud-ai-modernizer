@@ -6,6 +6,9 @@ from bisect import bisect_right
 from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
+from .data import airflow as airflow_rules
+from .data import glue, redshift
+from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
 LIMIT = 2000
@@ -437,8 +440,18 @@ def spark(s: Scan, text: str) -> None:
             )
 
 
+def _parse(text: str) -> ast.Module | None:
+    try:
+        return ast.parse(text)
+    except (SyntaxError, ValueError, RecursionError, OverflowError, MemoryError):
+        return None
+
+
 def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
     s = Scan()
+    glue_reads: list[Row] = []
+    bookmarks = False
+    warehouse = redshift.State()
     files = [f for f in snap.code_files() if valid(f.path)]
     roots = {(f.source_id, str(PurePosixPath(f.path).parent)) for f in files if f.path.endswith("dbt_project.yml")}
     for f in files:
@@ -454,6 +467,12 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
         root = next((str(p) for p in path.parents if (f.source_id, str(p)) in roots), None)
         s.root = f"{f.source_id}:{root}:"
         before = len(s.items)
+        tree: ast.Module | None = None
+        bookmarks = bookmarks or glue.bookmarks_enabled(text)
+        warehouse.context = warehouse.context or bool(redshift.CONTEXT.search(text[:200_000]))
+        if path.suffix.lower() in (".tf", ".json", ".yml", ".yaml"):
+            glue.jobs(s, f.path, text)
+            redshift.clusters(s, f.path, text, warehouse)
         if path.name == "dbt_project.yml":
             project = re.search(r"""(?m)^name:\s*['"]?([\w.-]+)""", text)
             s.item(
@@ -463,11 +482,13 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
             schema(s, text)
         elif path.suffix.lower() == ".sql":
             sql(s, text, root is not None and "models" in path.parts)
+            redshift.sql(s, text, warehouse)
+        if path.suffix == ".py" and re.search(r"awsglue|GlueContext", text) and (tree := tree or _parse(text)):
+            glue.script(s, tree, glue_reads)
+        if path.suffix == ".py" and re.search(r"(?i)insert\s+into", text) and (tree := tree or _parse(text)):
+            redshift.python(s, tree, warehouse)
         if path.suffix == ".py" and re.search(r"airflow|DAG\(|kafka|Kafka", text):
-            try:
-                tree = ast.parse(text)
-            except (SyntaxError, ValueError, RecursionError, OverflowError, MemoryError):
-                tree = None
+            tree = tree or _parse(text)
             if tree:
                 configs = {
                     n.targets[0].id: mapping(n.value)
@@ -478,12 +499,16 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
                 }
                 if "airflow" in text or "DAG(" in text:
                     airflow(s, tree, configs)
+                    airflow_rules.check(s, tree)
                 if "kafka" in text.lower():
                     kafka(s, tree, configs)
         if path.suffix in (".py", ".scala"):
             code = re.sub(r"(?m)^[ \t]*(?:#|//)[^\n]*", mask, text)
-            if re.search(r"pyspark|SparkSession|\bspark\s*\.|org\.apache\.spark", code):
+            if re.search(r"pyspark|SparkSession|\bspark\s*\.|org\.apache\.spark|GlueContext", code):
                 spark(s, code)
+                spark_rules.text_rules(s, code, path.suffix == ".scala")
+                if path.suffix == ".py" and (tree := tree or _parse(text)):
+                    spark_rules.python(s, tree)
         # Multiple named Terraform resources can share one file.
         for tech, pattern in [
             ("AWS Glue", r"AWS::Glue::Job|aws_glue_job|GlueContext\("),
@@ -535,6 +560,8 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
                         "high",
                         "security",
                     )
+    glue.finish(s, glue_reads, bookmarks)
+    redshift.finish(s, warehouse)
     for key, ev in s.models.items():
         if not s.truncated and key in s.references and key not in s.tested:
             s.issue(

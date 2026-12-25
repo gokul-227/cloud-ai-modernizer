@@ -82,7 +82,16 @@ with DAG('sales', schedule='@daily', catchup=True, start_date=datetime(2020,1,1)
 """
             }
         )
-        self.assertEqual(self.issues, {"data.retry": [8, 9], "data.catchup": [2]})
+        # ASM-F-033: no dagrun/execution timeout, and catchup without max_active_runs.
+        self.assertEqual(
+            self.issues,
+            {
+                "data.retry": [8, 9],
+                "data.catchup": [2],
+                "data.airflow.timeout": [2],
+                "data.airflow.max_active_runs": [2],
+            },
+        )
         self.assertEqual(
             [i["detail"] for i in data["inventory"] if i["tech"] == "Airflow dependency"],
             ["extract → load", "load → publish", "extract → publish", "load → publish"],
@@ -108,7 +117,11 @@ df.toPandas()
 """,
             }
         )
-        self.assertEqual(self.issues, {"data.driver": [6, 4]})
+        # ASM-F-032: cache() without unpersist(), and coalesce(1) before a write (Scala).
+        self.assertEqual(
+            self.issues,
+            {"data.driver": [6, 4], "data.spark.unpersist": [5], "data.spark.single_partition_write": [3]},
+        )
         self.assertEqual(
             self.edges,
             [("reads", "s3://bucket/logs", 4), ("writes", "events", 5), ("reads", "events", 2), ("writes", "out", 3)],
@@ -196,7 +209,7 @@ with DAG("daily"):
             }
         )
         self.assertEqual(self.edges, [("writes", "summary", 4), ("reads", "events", 5), ("reads", "summary", 1)])
-        self.assertEqual(self.issues, {"data.star": [1]})
+        self.assertEqual(self.issues, {"data.star": [1], "data.airflow.timeout": [2]})
 
     def test_empty(self) -> None:
         self.assertEqual(self.scan({"app.py": "pass", "notes.sql": "-- select * from old"})["inventory"], [])

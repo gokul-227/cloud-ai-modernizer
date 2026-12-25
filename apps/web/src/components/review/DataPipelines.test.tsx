@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { DataPipelines } from "./DataPipelines";
+import { DataPipelines, technology } from "./DataPipelines";
 
 afterEach(cleanup);
 
@@ -28,4 +28,31 @@ it("links inventory, lineage and pipeline findings to the reviewed source", () =
   const links = screen.getAllByRole("link", { hidden: true });
   expect(links).toHaveLength(3);
   for (const link of links) expect(link.getAttribute("href")).toBe("/app/projects/detail/?id=p&source=s&file=models%2Fa%26b.sql#L4");
+});
+
+it("groups pipeline findings and inventory by technology", () => {
+  const location = { path: "jobs/a.py", source: "s", line: 2 };
+  const finding = (id: string, rule_id: string, title: string) => ({
+    id, review_id: "r", area: "performance", severity: "medium", rule_id, title, description: "d", recommendation: "r",
+    status: "open", origin: "analyzer", confidence: 1, effort: null, status_reason: null, evidence: [],
+  });
+  render(<DataPipelines project="p" data={{
+    inventory: [{ ...location, tech: "AWS Glue", name: "a", detail: "" }, { ...location, tech: "AWS Glue", name: "b", detail: "" },
+      { ...location, tech: "Spark", name: "c", detail: "" }],
+    lineage: [], truncated: false,
+  }} findings={[finding("1", "data.glue.timeout", "Glue job without a timeout"),
+    finding("2", "data.spark.cross_join", "Explicit cross join"), finding("3", "data.glue.version", "Old Glue")] as never} />);
+  expect(screen.getByText("AWS Glue · 2")).toBeTruthy();
+  expect(screen.getByText("Spark · 1")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "AWS Glue (2)" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Spark (1)" })).toBeTruthy();
+});
+
+it("maps rule ids to technologies", () => {
+  expect(technology("data.redshift.dist")).toBe("Amazon Redshift");
+  expect(technology("data.driver")).toBe("Spark");
+  expect(technology("data.retry")).toBe("Airflow");
+  expect(technology("data.commit")).toBe("Kafka");
+  expect(technology("data.tests")).toBe("SQL and dbt");
+  expect(technology("data.url")).toBe("Other");
 });

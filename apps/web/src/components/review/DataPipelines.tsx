@@ -5,6 +5,20 @@ import { SEV_TONE } from "@/lib/reviewDetails";
 
 type Props = { project: string; data: Pipelines; findings?: Finding[] };
 
+// Rule id -> technology heading for the findings list.
+const FAMILIES: [RegExp, string][] = [
+  [/^data\.glue\./, "AWS Glue"], [/^data\.redshift\./, "Amazon Redshift"],
+  [/^data\.(?:spark\.|driver$)/, "Spark"], [/^data\.(?:airflow\.|retry$|catchup$)/, "Airflow"],
+  [/^data\.(?:commit|idempotence)$/, "Kafka"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
+];
+export const technology = (ruleId: string) => FAMILIES.find(([re]) => re.test(ruleId))?.[1] ?? "Other";
+
+function grouped<T>(items: T[], key: (item: T) => string): [string, T[]][] {
+  const out = new Map<string, T[]>();
+  for (const item of items) out.set(key(item), [...(out.get(key(item)) ?? []), item]);
+  return [...out.entries()];
+}
+
 export function DataPipelines({ project, data, findings }: Props) {
   function evidence(row: Partial<Evidence>) {
     const href = fileLink(project, row);
@@ -19,6 +33,11 @@ export function DataPipelines({ project, data, findings }: Props) {
         <div className="space-y-3 text-sm [overflow-wrap:anywhere]">
           <p>These details come from the code. Names set when a job runs may be missing.</p>
           {data.truncated && <p role="status">The scan reached its limit. Some results are missing.</p>}
+          <ul className="flex flex-wrap gap-2" aria-label="Technologies found">
+            {grouped(data.inventory, (item) => item.tech).map(([tech, rows]) => (
+              <li key={tech}><Badge tone="slate">{tech} · {rows.length}</Badge></li>
+            ))}
+          </ul>
           <details>
             <summary className="cursor-pointer py-2 font-semibold">Inventory ({data.inventory.length})</summary>
             <ul className="divide-y divide-slate-400/30">
@@ -41,14 +60,19 @@ export function DataPipelines({ project, data, findings }: Props) {
           </details>
           {issues && <details open>
             <summary className="cursor-pointer py-2 font-semibold">Pipeline findings ({issues.length})</summary>
-            <ul className="space-y-3">
-              {issues.map(f => <li key={f.id}>
-                <Badge tone={SEV_TONE[f.severity]}>{f.severity}</Badge> <strong>{f.title}</strong>
-                <p>{f.description}</p>
-                <p>{f.recommendation}</p>
-                {f.evidence.filter(e => e.path && e.line).map((e, i) => <div key={i}>{evidence(e)}</div>)}
-              </li>)}
-            </ul>
+            {grouped(issues, (f) => technology(f.rule_id)).map(([tech, items]) => (
+              <section key={tech} className="mt-2">
+                <h3 className="mb-1 font-semibold">{tech} ({items.length})</h3>
+                <ul className="space-y-3">
+                  {items.map(f => <li key={f.id}>
+                    <Badge tone={SEV_TONE[f.severity]}>{f.severity}</Badge> <strong>{f.title}</strong>
+                    <p>{f.description}</p>
+                    <p>{f.recommendation}</p>
+                    {f.evidence.filter(e => e.path && e.line).map((e, i) => <div key={i}>{evidence(e)}</div>)}
+                  </li>)}
+                </ul>
+              </section>
+            ))}
           </details>}
         </div>
       )}
