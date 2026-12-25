@@ -22,13 +22,20 @@ it("offers presets and a password field when empty", () => {
   expect(html).toContain("Your code is sent only to the provider you choose.");
 });
 
+it("explains that the trial uses platform AI only until a provider is added", () => {
+  const html = render(0, true);
+  expect(html).toContain("free trial reviews use the platform");
+  expect(html).toContain("Trial only");
+});
+
 it("shows masked keys, test and order controls and stops at three", () => {
   const html = render(3, true);
   expect(html).toContain("••••abcd");
   expect(html).toContain("3. Groq");
   expect(html).toContain("Test connection");
   expect(html).toContain("Move down");
-  expect(html).toContain("platform provider");
+  expect(html).toContain("Platform AI is never used as a fallback");
+  expect(html).toContain("Never used");
   expect(html).not.toContain("Add provider");
 });
 

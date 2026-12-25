@@ -178,15 +178,17 @@ export default function AIProviders() {
         <div>
           <p className="text-xs font-semibold text-fg-muted">Bring your own key</p>
           <h2 className="mt-0.5 text-[17px] font-semibold">You choose where your code is sent</h2>
-          <p className="mt-1 max-w-2xl text-sm text-fg-muted">{platform_fallback
-            ? "If your providers fail or none are set, a platform provider may also receive your code."
-            : "Your code is sent only to the provider you choose."} Pick one whose terms say it does not train on your data.</p>
+          <p className="mt-1 max-w-2xl text-sm text-fg-muted">{items.length
+            ? "Your code is sent only to the providers you set up. Platform AI is never used as a fallback, even if your providers fail."
+            : platform_fallback
+              ? "Until you add a provider, free trial reviews use the platform's AI providers. Once you add one, only yours is used."
+              : "Add a provider to enable AI analysis. Your code is sent only to the provider you choose."} Pick one whose terms say it does not train on your data.</p>
         </div>
         
       </section>
       <StatTiles items={[
         { icon: ListOrdered, tone: "purple", label: "Providers set up", value: `${items.length} of 3` },
-        { icon: LifeBuoy, tone: "blue", label: "Platform fallback", value: platform_fallback ? "On" : "Off" },
+        { icon: LifeBuoy, tone: "blue", label: "Platform AI", value: items.length ? "Never used" : platform_fallback ? "Trial only" : "Off" },
         { icon: KeyRound, tone: "green", label: "Key storage", value: "Encrypted" },
       ]} />
       <div className="page-grid">

@@ -70,7 +70,7 @@ class _InvalidOutput(ValueError):
 
 def providers(settings: Settings) -> list[Provider]:
     out = list(settings._org_providers)
-    if not settings.platform_ai_fallback:
+    if not settings.platform_ai_fallback or out:  # never fall back from an org's own provider (ASM-F-005)
         return out
     if settings.groq_api_key:
         out.append(

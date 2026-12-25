@@ -75,9 +75,12 @@ async def audit(ctx: OrgDep, row: AIProvider, action: str) -> None:
 @router.get("")
 async def listing(ctx: OrgDep, settings: SettingsDep) -> dict[str, object]:
     authorize(ctx)
+    rows = await entries(ctx.session, ctx.org_id)
     return {
-        "items": [masked(row) for row in await entries(ctx.session, ctx.org_id)],
-        "platform_fallback": settings.platform_ai_fallback,
+        "items": [masked(row) for row in rows],
+        # Platform providers serve only the trial of organizations without a provider of their own.
+        "platform_fallback": settings.platform_ai_fallback and not rows,
+        "policy": "own_provider_only",
     }
 
 

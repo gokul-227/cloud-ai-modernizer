@@ -158,11 +158,9 @@ async def test_requests_pinned_and_fallback(monkeypatch, fallback):
         return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
 
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: real(**kwargs, transport=httpx.MockTransport(handler)))
-    if fallback:
-        assert (await gateway.complete_json(settings, "system", "user"))[1].startswith("ollama:")
-        assert calls == ["customer.example", "platform.example"]
-    else:
-        with pytest.raises(gateway.NoModelAvailable) as error:
-            await gateway.complete_json(settings, "system", "user")
-        assert key not in str(error.value)
-        assert calls == ["customer.example"]
+    # ASM-F-005: whatever the platform switch says, an org's own failing provider never falls back to
+    # the platform's providers, so the customer's code is not sent anywhere else.
+    with pytest.raises(gateway.NoModelAvailable) as error:
+        await gateway.complete_json(settings, "system", "user")
+    assert key not in str(error.value)
+    assert calls == ["customer.example"]

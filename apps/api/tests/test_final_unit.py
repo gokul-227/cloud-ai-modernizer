@@ -183,6 +183,19 @@ async def test_trial_reserve_release_and_finalize():
     assert "expires_at IS NOT NULL" in str(db.execute.await_args.args[0])
 
 
+async def test_own_provider_never_uses_platform_or_trial():
+    """ASM-F-005: an org with its own provider gets no platform fallback, even with trial reviews left."""
+    db = AsyncMock()
+    db.scalars.return_value = [AIProvider(kind="ollama", base_url="https://example.org", id=uuid4(), model="local")]
+    db.scalar.return_value = 0
+    settings = Settings(database_url="unused", migration_database_url="unused", ollama_url="https://platform.example")
+    scoped = await scoped_settings(db, uuid4(), settings, review_id=uuid4())
+    assert not scoped.platform_ai_fallback and not scoped._trial_exhausted
+    assert [p.base_url for p in gateway.providers(scoped)] == ["https://example.org"]
+    db.execute.assert_not_awaited()  # no trial slot reserved
+    assert settings.platform_ai_fallback  # the shared settings object is untouched
+
+
 async def test_exhaustion_preserves_saved_provider_only():
     db = AsyncMock()
     db.scalars.return_value = [AIProvider(kind="ollama", base_url="https://example.org", id=uuid4(), model="local")]

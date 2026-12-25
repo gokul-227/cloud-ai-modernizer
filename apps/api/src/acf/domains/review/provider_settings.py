@@ -51,6 +51,10 @@ async def scoped_settings(
             continue
     scoped._org_providers = tuple(available)
     scoped._platform_used = False
+    if available:
+        # Policy (ASM-F-005): an organization with its own provider never has its code sent to the
+        # platform's shared providers, not even when its own provider fails. Platform keys serve only the trial.
+        scoped.platform_ai_fallback = False
     if scoped.platform_ai_fallback:
         if review_id:
             await session.execute(

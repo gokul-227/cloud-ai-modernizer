@@ -32,6 +32,9 @@ x-api-env: &api-env
   ACF_PUBLIC_API_URL: ${ACF_PUBLIC_URL:-http://127.0.0.1:18480}
   ACF_CORS_ORIGINS: '["${ACF_PUBLIC_URL:-http://127.0.0.1:18480}"]'
   ACF_DATA_DIR: /app/var/data
+  # Platform AI keys serve only the free trial of organizations without their own provider; an org with
+  # its own provider is never failed over to them (ASM-F-005, enforced in code).
+  ACF_PLATFORM_AI_FALLBACK: "true"
   ACF_GROQ_API_KEY: ${GROQ_API_KEY:-}
   ACF_CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
   ACF_CLOUDFLARE_AI_TOKEN: ${ACF_CLOUDFLARE_AI_TOKEN:-}
