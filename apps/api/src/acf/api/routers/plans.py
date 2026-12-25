@@ -11,7 +11,7 @@ from sqlalchemy import select, text
 from acf.api.deps import OrgDep, SettingsDep
 from acf.domains.audit.service import record
 from acf.domains.review import planning, starter
-from acf.domains.review.models import MigrationPlan, ProductSource, Review, SourceIndex
+from acf.domains.review.models import Finding, MigrationPlan, ProductSource, Review, SourceIndex
 from acf.domains.review.planning import Cloud, Row, Strategy
 from acf.errors import Conflict, Forbidden, NotFound
 from acf.rbac import P
@@ -56,7 +56,9 @@ Access = Annotated[Row, Depends(access)]
 
 
 def serialize(plan: MigrationPlan) -> Row:
-    return dict(**plan.payload, version=plan.version, revision=plan.revision, cloud=plan.cloud, status=plan.status)
+    data: Row = dict(**plan.payload, version=plan.version, revision=plan.revision, cloud=plan.cloud, status=plan.status)
+    data["wave_risk"] = planning.wave_risk(data.get("components") or [])  # follows waves edited by hand
+    return data
 
 
 async def save(ctx: OrgDep, plan: MigrationPlan, action: str, details: Row) -> Row:
@@ -130,7 +132,20 @@ async def generate(project_id: uuid.UUID, ctx: OrgDep, settings: SettingsDep, ri
         except NotFound:
             if not profile:
                 raise
-    payload = await asyncio.to_thread(planning.build, body.cloud, profile, snap, index.payload if index else {})
+    findings: list[Row] = []
+    if review and profile:
+        rows = await ctx.session.execute(
+            select(Finding.severity, Finding.status, Finding.evidence).where(
+                Finding.organization_id == ctx.org_id,
+                Finding.review_id == review.id,
+                Finding.status == "open",
+                Finding.severity.in_(("critical", "high")),
+            )
+        )
+        findings = [dict(severity=s, status=st, evidence=ev) for s, st, ev in rows]
+    payload = await asyncio.to_thread(
+        planning.build, body.cloud, profile, snap, index.payload if index else {}, findings
+    )
     if not payload["components"]:
         raise Conflict("No components found. Run a review or index an archive with application code.")
     payload.update(source_id=str(src.id) if src else None, review_id=str(review.id) if review and profile else None)

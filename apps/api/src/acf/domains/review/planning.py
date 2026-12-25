@@ -74,6 +74,76 @@ def advice(node: Row, target: Row, cycle: list[str], count: int) -> Row:
     )
 
 
+RISK_LEVELS = ((50, "high"), (25, "medium"), (0, "low"))
+DATA_KINDS = {"database", "storage", "queue", "search"}
+FLOW_KINDS = {"pipeline", "topic", "stream"}
+
+
+def risk_level(score: int) -> str:
+    return next(level for floor, level in RISK_LEVELS if score >= floor)
+
+
+def risk(node: Row, cycle: list[str], deps: int, dependents: int, serious: tuple[int, int]) -> Row:
+    """Migration risk for one component (ASM-F-070): a 0-100 score built only from detected facts, with every
+    contributing factor stated. `serious` is (critical, high) open findings citing the component's files."""
+    reasons: list[str] = []
+    score = 0
+
+    def add(points: int, why: str) -> None:
+        nonlocal score
+        score += points
+        reasons.append(f"{why} (+{points})")
+
+    kind = node.get("kind")
+    if kind in DATA_KINDS or node.get("stateful"):
+        add(30, "Holds persistent data, so a move needs a data migration and a rollback copy")
+    if kind in FLOW_KINDS:
+        add(15, "Moves data in batches or streams, so rows or messages can be lost or repeated")
+    if cycle:
+        add(
+            25,
+            "Part of a circular dependency, so it must move together with "
+            + ", ".join(c for c in cycle if c != node.get("id")),
+        )
+    links = deps + dependents
+    if links:
+        parts = [f"depends on {deps}" if deps else "", f"{dependents} depend on it" if dependents else ""]
+        add(min(20, 5 * links), "Connected to other components: " + ", ".join(p for p in parts if p))
+    critical, high = serious
+    if critical or high:
+        n = critical + high
+        add(min(20, 10 * critical + 5 * high), f"{n} open critical or high finding{'s' if n != 1 else ''} in its files")
+    score = min(100, score)
+    if not reasons:
+        reasons.append("No persistent data, dependencies or serious findings detected")
+    return dict(risk_score=score, risk_level=risk_level(score), risk_reasons=reasons)
+
+
+def wave_risk(components: list[Row]) -> list[Row]:
+    """Risk per wave: the riskiest component sets the level, so one hard move is never averaged away."""
+    out: dict[int, Row] = {}
+    for c in components:
+        if "risk_score" not in c:
+            continue
+        w = out.setdefault(c["wave"], dict(wave=c["wave"], risk_score=0, high_components=0, components=0))
+        w["components"] += 1
+        w["risk_score"] = max(w["risk_score"], c["risk_score"])
+        w["high_components"] += c["risk_level"] == "high"
+    return [dict(w, risk_level=risk_level(w["risk_score"])) for _, w in sorted(out.items())]
+
+
+def serious_by_path(findings: list[Row]) -> dict[str, tuple[int, int]]:
+    """Open critical/high findings counted per cited file."""
+    out: dict[str, list[int]] = {}
+    for f in findings:
+        if f.get("status", "open") != "open" or f.get("severity") not in ("critical", "high"):
+            continue
+        for path in {e.get("path") for e in f.get("evidence") or [] if isinstance(e, dict) and e.get("path")}:
+            counts = out.setdefault(str(path), [0, 0])
+            counts[0 if f["severity"] == "critical" else 1] += 1
+    return {k: (v[0], v[1]) for k, v in out.items()}
+
+
 def compose_reference(text: str, source: str, target: str) -> int | None:
     """Locate a dependency inside the consuming service, even with repeated targets."""
     indent = field = None
@@ -138,7 +208,7 @@ def citation(item: Row, node: Row, snap: Snapshot | None, index: Row, source: st
     return str(path) + " (line unavailable)"
 
 
-def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
+def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row, findings: list[Row] | None = None) -> Row:
     data = profile.get("pipelines")
     graph = profile.get("current_architecture") or {}
     if snap and not graph.get("nodes"):
@@ -171,10 +241,15 @@ def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
         deps[a].add(b)
         edges.append(dict(source=a, target=b, basis=edge["basis"], evidence=ev))
     order = waves(deps)
+    dependents = {k: sum(k in v for v in deps.values()) for k in nodes}
+    serious = serious_by_path(findings or [])
     components = []
     for key, node in sorted(nodes.items()):
         wave, cycle = order[key]
         target = mapped[key]
+        paths = {e.get("path") for e in node.get("evidence") or [] if isinstance(e, dict)}
+        hits = [serious[p] for p in paths if p in serious]
+        found = (sum(h[0] for h in hits), sum(h[1] for h in hits))
         components.append(
             dict(
                 id=key,
@@ -186,6 +261,7 @@ def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
                 cycle=cycle,
                 notes="",
                 **advice(node, target, cycle, len(deps[key])),
+                **risk(node, cycle, len(deps[key] - {key}), dependents[key] - (key in deps[key]), found),
             )
         )
     return dict(
@@ -198,7 +274,10 @@ def build(cloud: Cloud, profile: Row, snap: Snapshot | None, index: Row) -> Row:
 
 
 def export(plan: Row, markdown: bool) -> str:
-    fields = "id name kind wave cycle target strategy suggested reason effort rule risk check evidence notes".split()
+    fields = (
+        "id name kind wave cycle target strategy suggested reason effort rule risk check evidence notes"
+        " risk_score risk_level risk_reasons"
+    ).split()
     out = io.StringIO()
     writer = csv.writer(out)
     headers = ["version", "status", "cloud", "cost", "approval", "proposed", "truncated", *fields, "dependencies"]
@@ -212,7 +291,13 @@ def export(plan: Row, markdown: bool) -> str:
         deps = ", ".join(
             f"{e['target']} ({e['basis']}, {e['evidence']})" for e in plan["edges"] if e["source"] == c["id"]
         )
-        c = dict(c, cycle=", ".join(c["cycle"]))
+        c = dict(
+            c,
+            cycle=", ".join(c["cycle"]),
+            risk_score=c.get("risk_score", ""),
+            risk_level=c.get("risk_level", "not scored"),
+            risk_reasons="; ".join(c.get("risk_reasons") or []),
+        )
         values = [str(plan[k]) for k in headers[:7]] + [str(c[k]) for k in fields] + [deps]
         if markdown:
             if wave != c["wave"]:

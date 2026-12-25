@@ -65,3 +65,21 @@ it("shows a failed request",async()=>{
   openProject();
   expect(await screen.findByText(/Plan unavailable/)).toBeTruthy();
 });
+
+it("shows migration risk with its reasons per component and per wave",async()=>{
+  const scored = {...plan, wave_risk:[{wave:1,risk_score:40,risk_level:"medium",high_components:0,components:1}],
+    components:[{...plan.components[0], risk_score:40, risk_level:"medium",
+      risk_reasons:["Holds persistent data, so a move needs a data migration and a rollback copy (+30)","Connected to other components: 2 depend on it (+10)"]}]};
+  vi.mocked(api).mockImplementation(async path=>path.includes("/reviews")?noReviews:{...result,plan:scored});
+  openProject();
+  expect(await screen.findByText("Medium migration risk · 40/100")).toBeTruthy();
+  expect(screen.getByText("Medium risk")).toBeTruthy();
+  expect(screen.getByText(/2 depend on it \(\+10\)/)).toBeTruthy();
+});
+
+it("leaves plans made before risk scoring unscored",async()=>{
+  vi.mocked(api).mockImplementation(async path=>path.includes("/reviews")?noReviews:result);
+  openProject();
+  expect(await screen.findByText("Wave 1")).toBeTruthy();
+  expect(screen.queryByText(/migration risk ·/)).toBeNull();
+});

@@ -6,18 +6,32 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useProjectReviews } from "@/lib/lists";
 import { providerName } from "@/lib/providers";
-import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td, sentence } from "./ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td, sentence } from "./ui";
 
 type Item = {
   id: string; name: string; kind: string; wave: number; cycle: string[];
   target: string; strategy: string; suggested: string; reason: string; effort: string;
   rule: string; risk: string; check: string; evidence: string; notes: string;
+  risk_score?: number; risk_level?: RiskLevel; risk_reasons?: string[];
 };
+type RiskLevel = "low" | "medium" | "high";
+type WaveRisk = {wave: number; risk_score: number; risk_level: RiskLevel; high_components: number; components: number};
 type Plan = {
   version: number; revision: number; cloud: string; status: string; reason?: string;
   cost: string; components: Item[]; truncated: boolean; proposed: boolean;
   edges: {source: string; target: string; basis: string; evidence: string}[];
+  wave_risk?: WaveRisk[];
 };
+const RISK_TONE: Record<RiskLevel, "green" | "amber" | "red"> = {low: "green", medium: "amber", high: "red"};
+
+/** Migration risk chip; the reasons behind the score are always one click away (ASM-F-070). */
+export function RiskChip({item}: {item: Pick<Item, "risk_score" | "risk_level" | "risk_reasons">}) {
+  if (item.risk_level === undefined || item.risk_score === undefined) return null;
+  return <details className="text-sm">
+    <summary className="cursor-pointer"><Badge tone={RISK_TONE[item.risk_level]}>{sentence(item.risk_level)} migration risk · {item.risk_score}/100</Badge></summary>
+    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-600 dark:text-slate-300">{(item.risk_reasons ?? []).map(r=><li key={r}>{r}</li>)}</ul>
+  </details>;
+}
 type Result = {versions: number[]; can_edit: boolean; can_approve: boolean; plan: Plan | null};
 const tabs = [["Waves", Columns3], ["Components", List], ["Terraform", FileCode]] as const;
 const strategies = ["rehost", "replatform", "refactor", "repurchase", "retire", "retain"];
@@ -66,13 +80,14 @@ function Board({plan, editable, save, busy}: {
   const items = new Map(plan.components.map(c=>[c.id,c]));
   return <div className="space-y-4">
     {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
-      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span></h3>
+      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}</h3>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
         <div className="space-y-2">
           <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
           <p className="font-semibold text-link">{c.target}</p>
           <p>{sentence(c.strategy)} · Effort {c.effort} · {c.rule}</p>
           <p>Suggested {c.suggested}. {c.reason}</p>
+          <RiskChip item={c}/>
           <p><strong>Risk</strong> · {c.risk}</p>
           <p><strong>Before moving</strong> · {c.check}</p>
           {!!c.cycle.length && <p className="font-semibold">Move together with {c.cycle.filter(id=>id!==c.id).map(id=>items.get(id)?.name).join(", ")}</p>}

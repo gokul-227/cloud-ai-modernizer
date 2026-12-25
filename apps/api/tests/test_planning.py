@@ -200,3 +200,52 @@ def test_starters_validate_with_terraform(tmp_path) -> None:
         for args in (["init", "-backend=false", "-input=false", "-no-color"], ["validate", "-no-color"]):
             done = subprocess.run([binary, *args], cwd=folder, env=env, capture_output=True, text=True, timeout=600)
             assert done.returncode == 0, f"{cloud} terraform {args[0]}:\n{done.stdout}\n{done.stderr}"
+
+
+def test_risk_factors_each_explained() -> None:
+    """ASM-F-070: every factor adds a stated amount; nothing detected means low risk with a reason."""
+    from acf.domains.review.planning import risk
+
+    plain = risk({"id": "web", "kind": "frontend"}, [], 0, 0, (0, 0))
+    assert plain["risk_score"] == 0 and plain["risk_level"] == "low" and plain["risk_reasons"][0].startswith("No ")
+    db = risk({"id": "db", "kind": "database"}, [], 0, 2, (0, 0))
+    assert db["risk_score"] == 40 and db["risk_level"] == "medium"
+    assert any("persistent data" in r and "+30" in r for r in db["risk_reasons"])
+    assert any("2 depend on it" in r and "+10" in r for r in db["risk_reasons"])
+    cyc = risk({"id": "a", "kind": "service"}, ["a", "b"], 1, 1, (1, 1))
+    assert cyc["risk_level"] == "high" and cyc["risk_score"] == 25 + 10 + 15
+    assert any("move together with b" in r for r in cyc["risk_reasons"])
+    assert any("2 open critical or high findings" in r for r in cyc["risk_reasons"])
+    flow = risk({"id": "p", "kind": "pipeline", "stateful": True}, ["p", "q"], 9, 9, (5, 5))
+    assert flow["risk_score"] == 100  # capped
+    assert sum(1 for r in flow["risk_reasons"] if "(+" in r) == 5
+
+
+def test_risk_in_plan_counts_findings_per_component_file_and_waves() -> None:
+    from acf.domains.review.planning import serious_by_path, wave_risk
+
+    compose = "services:\n  api:\n    build: .\n    depends_on: [db]\n  db:\n    image: postgres:16\n"
+    snap = load_zip(make_zip({"compose.yaml": compose}))
+    findings = [
+        {"severity": "critical", "status": "open", "evidence": [{"path": "compose.yaml", "line": 6}]},
+        {"severity": "high", "status": "dismissed", "evidence": [{"path": "compose.yaml"}]},
+        {"severity": "medium", "status": "open", "evidence": [{"path": "compose.yaml"}]},
+        {"severity": "high", "status": "open", "evidence": [{"path": "other.py"}]},
+    ]
+    assert serious_by_path(findings) == {"compose.yaml": (1, 0), "other.py": (0, 1)}
+    p = build("aws", {}, snap, {}, findings)
+    db = next(c for c in p["components"] if c["kind"] == "database")
+    assert db["risk_level"] in {"medium", "high"} and db["risk_reasons"]
+    assert any("1 open critical or high finding in its files" in r for r in db["risk_reasons"])
+    without = next(c for c in build("aws", {}, snap, {})["components"] if c["kind"] == "database")
+    assert without["risk_score"] < db["risk_score"]
+    waves_ = wave_risk(p["components"])
+    assert [w["wave"] for w in waves_] == sorted({c["wave"] for c in p["components"]})
+    first = next(w for w in waves_ if w["wave"] == db["wave"])
+    assert first["risk_score"] >= db["risk_score"]
+    assert wave_risk([{"wave": 1}]) == []  # plans generated before risk scoring stay unscored
+    p.update(version=1, status="draft", cloud="aws")
+    csv_out = export(p, False)
+    assert "risk_score" in csv_out.splitlines()[0] and "persistent data" in csv_out
+    old = dict(p, components=[{k: v for k, v in c.items() if not k.startswith("risk_")} for c in p["components"]])
+    assert "not scored" in export(old, True)
