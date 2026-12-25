@@ -9,5 +9,5 @@ api: ; cd apps/api && uv run uvicorn acf.main:app --reload --host 127.0.0.1 --po
 web: ; cd apps/web && npm run dev
 test: ; cd apps/api && uv run pytest -q -p no:logging && cd ../web && npm test
 ci:
-	cd apps/api && uv run ruff check src tests && uv run ruff format --check src tests && uv run pytest -q -p no:logging
+	cd apps/api && uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy src && uv run pytest -q -p no:logging
 	cd apps/web && npm run lint && npm run typecheck && npm test && npm run build
