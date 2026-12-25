@@ -90,6 +90,9 @@ def finding_counts(items: list[dict[str, Any]]) -> tuple[dict[str, int], dict[st
     return counts, separate
 
 
+REPORT_ENDPOINTS = 200
+
+
 def _scored(f: dict[str, Any]) -> bool:
     return not any(isinstance(e, dict) and e.get("type") == NEEDS_VERIFICATION for e in f.get("evidence") or [])
 
@@ -188,6 +191,7 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "model": narrative.get("model"),
         },
         "pillars": pillars.summary(main, _scored),
+        "api_endpoints": _d(profile.get("api_endpoints")),
         "findings": {
             "total": len(items),
             "by_area": {a: grouped[a] for a in AREAS if a in grouped}
@@ -478,6 +482,17 @@ def to_markdown(r: dict[str, Any]) -> str:
             o += ["", "**Risks:**"] + [f"- {_md(x)}" for x in mp["risks"]]
     else:
         o.append("Not available.")
+    ep = r.get("api_endpoints") or {}
+    if ep.get("total"):
+        shown = _l(ep.get("endpoints"))[:REPORT_ENDPOINTS]
+        o += ["", f"## API endpoints ({ep['total']})", "", "| Service | Method | Path | Source |", "|---|---|---|---|"]
+        o += [
+            f"| {_md(e.get('service'))} | {_md(e.get('method'))} | `{_md(e.get('path'))}` | "
+            f"{_md(e.get('file'))}:{_md(e.get('line'))} |"
+            for e in shown
+        ]
+        if ep["total"] > len(shown):
+            o.append(f"\n_{ep['total'] - len(shown)} more endpoints are listed in the review._")
     pl = r.get("pillars")
     if pl:
         o += [
@@ -748,6 +763,19 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
             b.append(f"<p><strong>Risks:</strong></p><ul>{''.join(f'<li>{_e(x)}</li>' for x in mp['risks'])}</ul>")
     else:
         b.append("<p>Not available.</p>")
+    ep = r.get("api_endpoints") or {}
+    if ep.get("total"):
+        shown = _l(ep.get("endpoints"))[:REPORT_ENDPOINTS]
+        b.append(f"<h2>API endpoints ({int(ep['total'])})</h2>")
+        b.append("<table><thead><tr><th>Service</th><th>Method</th><th>Path</th><th>Source</th></tr></thead>")
+        b += [
+            f"<tr><td>{_e(e.get('service'))}</td><td>{_e(e.get('method'))}</td><td><code>{_e(e.get('path'))}</code>"
+            f"</td><td><code>{_e(e.get('file'))}:{_e(e.get('line'))}</code></td></tr>"
+            for e in shown
+        ]
+        b.append("</table>")
+        if ep["total"] > len(shown):
+            b.append(f"<p class='muted'>{int(ep['total']) - len(shown)} more endpoints are listed in the review.</p>")
     pl = r.get("pillars")
     if pl:
         b.append(f"<h2>Architecture pillars</h2><p class='muted'>{_e(pl['disclaimer'])}</p>")
