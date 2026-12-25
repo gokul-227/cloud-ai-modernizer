@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
 from .data import airflow as airflow_rules
-from .data import glue, redshift, streaming
+from .data import glue, platforms, redshift, streaming
 from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
@@ -475,6 +475,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
             glue.jobs(s, f.path, text)
             redshift.clusters(s, f.path, text, warehouse)
             streaming.check(s, f.path, text, stream_state)
+            platforms.check(s, f.path, text)
         if path.name == "dbt_project.yml":
             project = re.search(r"""(?m)^name:\s*['"]?([\w.-]+)""", text)
             s.item(
@@ -525,6 +526,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
             ("Firehose", r"aws_kinesis_firehose_delivery_stream|AWS::KinesisFirehose::DeliveryStream"),
             ("Amazon MSK", r"aws_msk_cluster|AWS::MSK::Cluster"),
             ("Step Functions", r"aws_sfn_state_machine|AWS::StepFunctions::StateMachine"),
+            ("Databricks", r"databricks_job|databricks_cluster"),
         ]:
             for m in re.finditer(pattern, text, re.I):
                 if len(s.items) >= LIMIT:

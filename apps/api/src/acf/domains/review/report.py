@@ -223,6 +223,8 @@ DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^data\.msk\."), "Amazon MSK"),
     (re.compile(r"^data\.lambda\."), "Lambda stream consumers"),
     (re.compile(r"^data\.sfn\."), "Step Functions"),
+    (re.compile(r"^data\.snowflake\."), "Snowflake"),
+    (re.compile(r"^data\.databricks\."), "Databricks"),
     (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
 ]
 

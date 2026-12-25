@@ -10,6 +10,7 @@ it("lists the shipped data-engineering checks and no unverified claims", () => {
   expect(screen.getByRole("heading", { name: "Data-engineering checks" })).toBeTruthy();
   expect(shippedChecks.map(([t]) => t)).toEqual([
     "AWS Glue", "Amazon Redshift", "Apache Spark", "Apache Airflow", "EMR, Kinesis, Firehose, MSK, Lambda and Step Functions",
+    "Snowflake and Databricks",
   ]);
   expect(screen.getByText("Glue tasks without Retry and Catch")).toBeTruthy();
   expect(screen.getByText("COPY without ANALYZE")).toBeTruthy();

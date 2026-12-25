@@ -23,4 +23,10 @@ export const shippedChecks: [string, string[]][] = [
     "MSK accepting unencrypted client traffic", "Stream consumers without partial batch failure handling",
     "Glue jobs started from Step Functions without waiting", "Glue tasks without Retry and Catch",
   ]],
+  ["Snowflake and Databricks", [
+    "Snowflake warehouses that never or rarely suspend", "Large Snowflake warehouse sizes",
+    "Multi-cluster warehouses that always run several clusters", "Databricks clusters that never terminate",
+    "Databricks Runtime past end of support", "Databricks workers on on-demand capacity only",
+    "Jobs running on all-purpose clusters",
+  ]],
 ];

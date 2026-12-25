@@ -8,3 +8,5 @@ no credential-looking literal is committed.
 
 `streaming_*` (ASM-F-034) cover EMR, Kinesis, Firehose, MSK, Lambda stream consumers and Step Functions
 running Glue, in Terraform, CloudFormation YAML and an Amazon States Language file.
+
+`platforms_*` (ASM-F-038) cover Snowflake warehouses and Databricks clusters, jobs (Terraform) and job JSON.

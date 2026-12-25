@@ -1,0 +1,2 @@
+["data.snowflake.auto_suspend", "data.snowflake.size", "data.snowflake.min_clusters",
+ "data.databricks.autotermination", "data.databricks.runtime", "data.databricks.spot", "data.databricks.all_purpose"]
