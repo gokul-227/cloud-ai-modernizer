@@ -561,7 +561,13 @@ padding:1px 6px;border-radius:4px;background:#eef2ff;color:#3730a3;margin-right:
 .fix{background:#ecfdf5;border-left:3px solid #10b981;padding:6px 10px;margin:6px 0}
 pre{background:#f8fafc;border:1px solid var(--line);padding:8px;overflow-x:auto;white-space:pre-wrap;font-size:12px}
 code{font-size:12px}.score{font-size:40px;font-weight:700}.grid{display:flex;gap:24px;align-items:center}
-@media print{body{padding:0;max-width:none}h2{break-after:avoid}.noprint{display:none}a{color:inherit}}
+.noprint{border:1px solid var(--line);background:#f8fafc;border-radius:6px;padding:6px 10px;font-size:12px}
+@page{size:A4;margin:16mm 14mm 18mm}
+@media print{body{padding:0;max-width:none;font-size:11pt}h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+h2{break-before:auto}.noprint{display:none}a{color:inherit;text-decoration:none}table{page-break-inside:auto}
+thead{display:table-header-group}tr,li,.fix,pre.mermaid,svg{break-inside:avoid;page-break-inside:avoid}
+p{orphans:3;widows:3}pre{overflow:visible;white-space:pre-wrap;word-break:break-word}
+.tag,.finding,th,.fix{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 """
 
 
@@ -589,6 +595,10 @@ def _mermaid(src: object) -> str:
 def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     h = r["header"]
     b: list[str] = []
+    b.append(
+        '<p class="noprint">To save this report as a PDF, use your browser\'s Print command and choose '
+        '"Save as PDF". Pages break between findings and tables keep their headings.</p>'
+    )
     b.append(f"<h1>Product review report — {_e(h['project'])}</h1>")
     b.append(
         f'<p class="muted">{_e(h["finished_at"] or h["created_at"])} · stage: {_e(h["product_stage"])} · '
@@ -600,7 +610,7 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         f'<div class="muted">overall score</div></div><div>{sum(h["finding_counts"].values())} findings'
         f"{f' ({_e(counts + _separately(h))})' if counts else ''}</div></div>"
     )
-    b.append("<table><tr><th>Area</th><th>Score</th></tr>")
+    b.append("<table><thead><tr><th>Area</th><th>Score</th></tr></thead>")
     b += [f"<tr><td>{_e(AREA_LABEL[a])}</td><td>{_e(_score(v))}</td></tr>" for a, v in h["scores"].items()]
     b.append("</table>")
     es = r["executive_summary"]
@@ -667,7 +677,7 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
             b.append(f"<h3>{_e(opt.get('cloud') or CLOUD_LABEL.get(key, key))}</h3><p>{_e(opt.get('overview'))}</p>")
             comps = _l(opt.get("components"))
             if comps:
-                b.append("<table><tr><th>Component</th><th>Service</th><th>Why</th></tr>")
+                b.append("<table><thead><tr><th>Component</th><th>Service</th><th>Why</th></tr></thead>")
                 b += [
                     f"<tr><td>{_e(c.get('name'))}</td><td>{_e(c.get('service'))}</td><td>{_e(c.get('why'))}</td></tr>"
                     for c in comps
@@ -689,7 +699,9 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         b.append(f"<h3>{_e(c['cloud'])}</h3>")
         if c.get("platform"):
             b.append(f"<p class='muted'>Platform: {_e(c['platform'])}</p>")
-        b.append("<table><tr><th>Component</th><th>Current</th><th>Target service</th><th>Strategy</th></tr>")
+        b.append(
+            "<table><thead><tr><th>Component</th><th>Current</th><th>Target service</th><th>Strategy</th></tr></thead>"
+        )
         b += [
             f"<tr><td>{_e(x.get('name'))}</td><td>{_e(x.get('current'))}</td><td>{_e(x.get('service'))}</td>"
             f"<td>{_e(x.get('strategy'))}</td></tr>"
@@ -735,7 +747,7 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append("<h2>Dependency roll-up</h2>")
     if dp["rollup"]:
         b.append(f"<p><strong>{_e(dp['rollup']['title'])}</strong></p><p>{_e(dp['rollup']['description'])}</p>")
-        b.append("<table><tr><th>Package finding</th><th>Severity</th></tr>")
+        b.append("<table><thead><tr><th>Package finding</th><th>Severity</th></tr></thead>")
         b += [f"<tr><td>{_e(f['title'])}</td><td>{_e(f['severity'])}</td></tr>" for f in dp["packages"]]
         b.append("</table>")
     else:

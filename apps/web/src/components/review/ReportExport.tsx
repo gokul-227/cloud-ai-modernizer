@@ -61,6 +61,7 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
             </Button>
           ))}
         </div>
+        <p className="text-xs text-slate-500">Need a PDF? Download the HTML report, open it in your browser, choose Print and then Save as PDF. It is laid out for A4 pages.</p>
         {download.isSuccess && <p role="status">Download requested.</p>}
         <ErrorNotice error={download.error} />
         {canShare && <div className="flex flex-wrap items-center gap-2">

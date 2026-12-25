@@ -91,6 +91,9 @@ def test_html_escapes_untrusted_text():
 
     out = report.to_html(report.build(R(), Pr(), []))
     assert "<script>alert" not in out and "<img src=x" not in out and "&lt;b&gt;P" in out
+    # Print to PDF (ASM-F-108): page size and margins, no breaks inside findings or rows, guidance hidden in print.
+    assert "@page{size:A4" in out and "break-inside:avoid" in out and "thead{display:table-header-group}" in out
+    assert 'class="noprint"' in out and "Save as PDF" in out and ".noprint{display:none}" in out
 
 
 async def test_export_rbac_and_tenant_isolation(client, make_user):

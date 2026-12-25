@@ -47,4 +47,5 @@ it("shows failed review and share queries without reporting an empty result", as
   const links = render(client, <ReportExport reviewId="test" />);
   expect(links).toContain("Access denied");
   expect(links).not.toContain("No shared links yet");
+  expect(links).toContain("Save as PDF"); // ASM-F-108: print-to-PDF guidance next to the downloads
 });

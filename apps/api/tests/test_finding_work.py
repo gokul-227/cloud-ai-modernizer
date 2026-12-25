@@ -55,7 +55,7 @@ async def test_assign_due_date_comment_and_filter(client, make_user):
     pid = await setup_project(owner)
     await outsider.create_org()
     fid = await _finding(owner, pid)
-    dev_id = await _invite(client, owner, dev, "engineer")
+    dev_id = await _invite(client, owner, dev, "developer")
     outsider_id = (await client.get("/api/v1/me", headers=outsider.h())).json()["id"]
 
     nothing = await client.patch(f"/api/v1/findings/{fid}", json={}, headers=owner.h())
