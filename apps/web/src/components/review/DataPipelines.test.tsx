@@ -60,3 +60,21 @@ it("maps rule ids to technologies", () => {
   expect(technology("data.databricks.runtime")).toBe("Databricks");
   expect(technology("data.url")).toBe("Other");
 });
+
+it("explains lakehouse readiness item by item", () => {
+  const location = { path: "jobs/load.py", source: "s", line: 3 };
+  render(<DataPipelines project="p" data={{
+    inventory: [{ ...location, tech: "Spark", name: "load", detail: "" }], lineage: [], truncated: false,
+    lake: {
+      score: 50, met: 1, total: 2, basis: "Signals found in code.", row_formats: null,
+      items: [
+        { key: "columnar", label: "Columnar file format", met: true, evidence: location, advice: null },
+        { key: "lifecycle", label: "Storage lifecycle rules", met: false, evidence: null, advice: "Add lifecycle rules." },
+      ],
+    },
+  }} />);
+  expect(screen.getByText("Lakehouse readiness: 1 of 2 (50%)")).toBeTruthy();
+  expect(screen.getByText("Met")).toBeTruthy();
+  expect(screen.getByText("Missing")).toBeTruthy();
+  expect(screen.getByText("Add lifecycle rules.")).toBeTruthy();
+});

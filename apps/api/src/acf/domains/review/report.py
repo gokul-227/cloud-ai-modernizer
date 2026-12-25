@@ -244,9 +244,11 @@ def _data_engineering(pipelines: dict[str, Any], items: list[dict[str, Any]]) ->
             by_tech.setdefault(data_technology(f["rule_id"]), []).append(
                 {k: f[k] for k in ("severity", "title", "rule_id", "recommendation")}
             )
+    lake = _d(pipelines.get("lake")) or None
     return {
         "origin": "deterministic",
-        "available": bool(techs or by_tech),
+        "available": bool(techs or by_tech or lake),
+        "lake": lake,
         "technologies": [{"tech": t, "count": n} for t, n in sorted(techs.items(), key=lambda kv: (-kv[1], kv[0]))],
         "findings_by_technology": by_tech,
         "truncated": bool(pipelines.get("truncated")),
@@ -359,6 +361,22 @@ def to_markdown(r: dict[str, Any]) -> str:
             o.append("Found: " + ", ".join(f"{_md(t['tech'])} ({t['count']})" for t in de["technologies"]) + ".")
         if de.get("truncated"):
             o.append("The pipeline scan reached its limit; some items are missing.")
+        if lh := de.get("lake"):
+            o += [
+                "",
+                f"### Lakehouse readiness: {lh['met']} of {lh['total']} ({lh['score']}%)",
+                "",
+                str(lh["basis"]),
+                "",
+            ]
+            for i in _l(lh.get("items")):
+                where_ev = _d(i.get("evidence"))
+                where = (
+                    f" ({_md(where_ev.get('path'))}:{where_ev.get('line')})"
+                    if where_ev
+                    else f": {_md(i.get('advice'))}"
+                )
+                o.append(f"- {'Met' if i.get('met') else 'Missing'}: {_md(i.get('label'))}{where}")
         for tech, found in (de.get("findings_by_technology") or {}).items():
             o += ["", f"### {_md(tech)} ({len(found)})", ""]
             o += [f"- **{_md(f['severity'])}** {_md(f['title'])}: {_md(f['recommendation'])}" for f in found]
@@ -567,6 +585,14 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
             b.append(f"<p>Found: {_e(found)}.</p>")
         if de.get("truncated"):
             b.append("<p class='muted'>The pipeline scan reached its limit; some items are missing.</p>")
+        if lh := de.get("lake"):
+            b.append(f"<h3>Lakehouse readiness: {lh['met']} of {lh['total']} ({lh['score']}%)</h3>")
+            b.append(f"<p class='muted'>{_e(lh['basis'])}</p><ul>")
+            for i in _l(lh.get("items")):
+                where_ev = _d(i.get("evidence"))
+                where = f" ({where_ev.get('path')}:{where_ev.get('line')})" if where_ev else f": {i.get('advice')}"
+                b.append(f"<li>{'Met' if i.get('met') else 'Missing'}: {_e(str(i.get('label')) + where)}</li>")
+            b.append("</ul>")
         for tech, rows in (de.get("findings_by_technology") or {}).items():
             b.append(f"<h3>{_e(tech)} ({len(rows)})</h3><ul>")
             b += [

@@ -93,6 +93,21 @@ export function DataPipelines({ project, data, findings, reviewId }: Props) {
               </li>)}
             </ul>
           </details>
+          {data.lake && (
+            <section aria-label="Lakehouse readiness" className="space-y-1">
+              <h3 className="font-semibold">Lakehouse readiness: {data.lake.met} of {data.lake.total} ({data.lake.score}%)</h3>
+              <p className="text-fg-muted">{data.lake.basis}</p>
+              <ul className="space-y-1">
+                {data.lake.items.map((item) => (
+                  <li key={item.key}>
+                    <Badge tone={item.met ? "green" : "amber"}>{item.met ? "Met" : "Missing"}</Badge> {item.label}
+                    {item.evidence ? evidence(item.evidence) : <p className="text-fg-muted">{item.advice}</p>}
+                  </li>
+                ))}
+              </ul>
+              {data.lake.row_formats && <p className="text-fg-muted">CSV or JSON data is also read or written here: {evidence(data.lake.row_formats)}</p>}
+            </section>
+          )}
           {reviewId && data.lineage.length > 0 && <LineageDiagram reviewId={reviewId} />}
           <details open>
             <summary className="cursor-pointer py-2 font-semibold">Lineage ({data.lineage.length})</summary>
