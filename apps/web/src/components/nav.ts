@@ -83,6 +83,7 @@ export const SECTIONS: Section[] = [
       { label: "Organization settings", href: "/app/settings/" },
       { label: "AI provider", href: "/app/settings/ai-provider/" },
       { label: "Usage", href: "/app/settings/usage/" },
+      { label: "Plan", href: "/app/settings/plan/" },
       { label: "Your account", href: "/app/settings/account/" },
     ] },
 ];
