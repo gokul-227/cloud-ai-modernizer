@@ -33,6 +33,18 @@ READ_ONLY_POLICIES = (
     "arn:aws:iam::aws:policy/SecurityAudit",
     "arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",
 )
+# Read-only data-platform inventory (ASM-F-045): metadata and run states, never data.
+DATA_READ_ACTIONS = (
+    "glue:GetJobs",
+    "glue:GetJobRuns",
+    "glue:GetDatabases",
+    "redshift:DescribeClusters",
+    "elasticmapreduce:ListClusters",
+    "kinesis:ListStreams",
+)
+GLUE_JOBS_PER_REGION = 50
+GLUE_RUNS = 20
+GLUE_FAILING_SHARE = 0.2
 ADMIN_PORTS = {22: "SSH", 3389: "RDP"}
 DB_PORTS = {
     3306: "MySQL",
@@ -61,6 +73,7 @@ def new_external_id() -> str:
 def template() -> str:
     """CloudFormation template for the read-only role. Static: no per-customer data inside."""
     policies = "\n".join(f"        - {p}" for p in READ_ONLY_POLICIES)
+    data_actions = "\n".join(f"                  - {a}" for a in DATA_READ_ACTIONS)
     return f"""AWSTemplateFormatVersion: "2010-09-09"
 Description: Read-only access for AI Software Modernizer product reviews (no write permissions).
 Parameters:
@@ -97,6 +110,14 @@ Resources:
               - Effect: Allow
                 Action:
                   - ce:GetCostAndUsage
+                Resource: "*"
+        - PolicyName: DataPlatformRead
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+{data_actions}
                 Resource: "*"
 Outputs:
   RoleArn:
@@ -214,6 +235,94 @@ class _Scan:
         self.run(f"ebs:{region}", self.ebs, region)
         self.run(f"security_groups:{region}", self.security_groups, region)
         self.run(f"rds:{region}", self.rds, region)
+        self.run(f"glue:{region}", self.glue, region)
+        self.run(f"redshift:{region}", self.redshift, region)
+        self.run(f"emr:{region}", self.emr, region)
+        self.run(f"kinesis:{region}", self.kinesis, region)
+
+    # -- Data platform (ASM-F-045): Glue, Redshift, EMR, Kinesis metadata only
+    def glue(self, region: str) -> None:
+        glue = self.client("glue", region)
+        jobs = [j["Name"] for page in glue.get_paginator("get_jobs").paginate() for j in page.get("Jobs", [])]
+        self.count("glue_jobs", len(jobs))
+        self.count(
+            "glue_databases",
+            sum(len(p.get("DatabaseList", [])) for p in glue.get_paginator("get_databases").paginate()),
+        )
+        for name in jobs[:GLUE_JOBS_PER_REGION]:
+            runs = glue.get_job_runs(JobName=name, MaxResults=GLUE_RUNS).get("JobRuns", [])
+            failed = [r for r in runs if r.get("JobRunState") in ("FAILED", "TIMEOUT", "ERROR")]
+            if len(runs) >= 5 and len(failed) / len(runs) >= GLUE_FAILING_SHARE:
+                self.add(
+                    "reliability",
+                    "medium",
+                    f"Glue job {name} failed {len(failed)} of its last {len(runs)} runs",
+                    "Repeated failures mean late or missing data downstream, and each failed run is still billed.",
+                    "Open the failed runs' error messages in the Glue console and fix the most common cause first.",
+                    "glue.failing",
+                    region,
+                    name,
+                    runs=len(runs),
+                    failed=len(failed),
+                )
+
+    def redshift(self, region: str) -> None:
+        rs = self.client("redshift", region)
+        n = 0
+        for page in rs.get_paginator("describe_clusters").paginate():
+            for c in page.get("Clusters", []):
+                n += 1
+                cid = c.get("ClusterIdentifier", "?")
+                if c.get("PubliclyAccessible"):
+                    self.add(
+                        "security",
+                        "critical",
+                        f"Redshift cluster {cid} is publicly accessible",
+                        "The cluster has a public endpoint; only security groups stand in the way.",
+                        "Turn off public accessibility and connect through the VPC.",
+                        "redshift.public",
+                        region,
+                        cid,
+                    )
+                if not c.get("Encrypted"):
+                    self.add(
+                        "security",
+                        "high",
+                        f"Redshift cluster {cid} is not encrypted",
+                        "Data, backups and snapshots are not encrypted at rest.",
+                        "Enable encryption with a KMS key (Redshift can encrypt a running cluster).",
+                        "redshift.unencrypted",
+                        region,
+                        cid,
+                        effort="medium",
+                    )
+        self.count("redshift_clusters", n)
+
+    def emr(self, region: str) -> None:
+        emr = self.client("emr", region)
+        active = ["STARTING", "BOOTSTRAPPING", "RUNNING", "WAITING"]
+        n = 0
+        for page in emr.get_paginator("list_clusters").paginate(ClusterStates=active):
+            for c in page.get("Clusters", []):
+                n += 1
+                if (c.get("Status") or {}).get("State") == "WAITING":
+                    self.add(
+                        "cost",
+                        "medium",
+                        f"EMR cluster {c.get('Name') or c.get('Id')} is waiting idle",
+                        "A WAITING cluster has no running steps but its instances are billed.",
+                        "Terminate it, or set an auto-termination idle timeout.",
+                        "emr.idle",
+                        region,
+                        str(c.get("Id")),
+                    )
+        self.count("emr_clusters_active", n)
+
+    def kinesis(self, region: str) -> None:
+        kin = self.client("kinesis", region)
+        self.count(
+            "kinesis_streams", sum(len(p.get("StreamNames", [])) for p in kin.get_paginator("list_streams").paginate())
+        )
 
     # -- EC2 / EBS / security groups
     def ec2(self, region: str) -> None:
