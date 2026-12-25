@@ -130,8 +130,9 @@ async def test_lineage_endpoint(client, make_user, owner_db):
     project = await owner_db.fetchrow("SELECT organization_id FROM projects WHERE id=$1", __import__("uuid").UUID(pid))
     rid = uuid4()
     await owner_db.execute(
-        "INSERT INTO reviews(id, organization_id, project_id, status, profile, source_ids, product_stage, scores)"
-        " VALUES($1,$2,$3,'completed',$4::jsonb,'[]'::jsonb,'existing','{}'::jsonb)",
+        "INSERT INTO reviews(id, organization_id, project_id, status, profile, source_ids, product_stage, scores,"
+        " coverage)"
+        " VALUES($1,$2,$3,'completed',$4::jsonb,'[]'::jsonb,'existing','{}'::jsonb,'{}'::jsonb)",
         rid,
         project["organization_id"],
         __import__("uuid").UUID(pid),
