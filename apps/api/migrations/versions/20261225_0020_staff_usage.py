@@ -2,8 +2,8 @@
 
 from alembic import op
 
-revision = "0020"
-down_revision = "0019"
+revision = "b0020"
+down_revision = "b0019"
 branch_labels = depends_on = None
 
 SEARCH = """ FROM public.organizations o WHERE o.deleted_at IS NULL
