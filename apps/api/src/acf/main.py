@@ -16,6 +16,7 @@ from acf.api.routers import (
     access,
     account,
     ai_providers,
+    billing,
     cloud,
     github,
     integrations,
@@ -35,6 +36,7 @@ from acf.api.routers import (
 from acf.bodylimit import BodyLimit
 from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
+from acf.domains.billing.plans import load as load_plans
 from acf.domains.notifications import review_ready  # noqa: F401 - registers the review-ready email listener
 from acf.errors import install_error_handlers
 from acf.errortracking import init_error_tracking
@@ -48,6 +50,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
     init_error_tracking(settings)
+    load_plans()  # an invalid plans file refuses to start
     limiter = RateLimiter(
         settings.redis_url, settings.rate_limit_per_minute, auth_per_minute=settings.auth_rate_limit_per_minute
     )
@@ -146,6 +149,7 @@ def create_app() -> FastAPI:
         tickets.router,
         cloud.router,
         mcp.router,
+        billing.router,
     ):
         app.include_router(r)
     return app

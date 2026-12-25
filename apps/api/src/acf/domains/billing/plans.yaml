@@ -1,0 +1,43 @@
+# Plans (ASM-F-100). The structure is engineering; names, prices and limits are OWNER DECISIONS.
+# `launch` is the default and reproduces today's free behaviour exactly. Prices are never shown while
+# billing is off (ACF_BILLING_ENABLED=false). `null` limit = unlimited. No secrets in this file:
+# Stripe price ids are public identifiers of TEST-mode prices, left empty until the owner creates them.
+default: launch
+currency: EUR
+plans:
+  launch:
+    name: Launch
+    price_monthly: null          # free during launch
+    stripe_price_id: null
+    limits:
+      trial_ai_reviews: 3        # AI reviews on platform keys per organization (also capped by ACF_TRIAL_AI_REVIEWS)
+      platform_explore_per_day: 50
+      max_upload_mb: 50          # also capped by ACF_MAX_UPLOAD_BYTES
+      ai_providers: 3
+      projects: null
+      members: null
+      api_keys: null
+  professional:
+    name: Professional
+    price_monthly: null          # OWNER DECISION
+    stripe_price_id: null        # TEST-mode price id, set by the owner
+    limits:
+      trial_ai_reviews: 3
+      platform_explore_per_day: 50
+      max_upload_mb: 50
+      ai_providers: 3
+      projects: null
+      members: null
+      api_keys: null
+  business:
+    name: Business
+    price_monthly: null          # OWNER DECISION
+    stripe_price_id: null
+    limits:
+      trial_ai_reviews: 3
+      platform_explore_per_day: 50
+      max_upload_mb: 50
+      ai_providers: 3
+      projects: null
+      members: null
+      api_keys: null

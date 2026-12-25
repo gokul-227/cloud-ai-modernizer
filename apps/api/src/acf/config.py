@@ -116,6 +116,12 @@ class Settings(BaseSettings):
     smtp_port: int = 587
     smtp_username: str | None = None
     smtp_password: SecretStr | None = None
+    # Plans and billing (ASM-F-100..102). Billing stays OFF in production; Stripe TEST keys only.
+    plans_file: str = ""  # empty -> bundled acf/domains/billing/plans.yaml
+    billing_enabled: bool = False
+    stripe_secret_key: SecretStr | None = None
+    stripe_webhook_secret: SecretStr | None = None
+    stripe_api_url: str = "https://api.stripe.com"
 
     @field_validator(
         "encryption_key",
@@ -134,6 +140,8 @@ class Settings(BaseSettings):
         "posthog_key",
         "brevo_api_key",
         "smtp_password",
+        "stripe_secret_key",
+        "stripe_webhook_secret",
         mode="before",
     )
     @classmethod
@@ -141,6 +149,14 @@ class Settings(BaseSettings):
         # Compose passes `${VAR:-}`, i.e. an empty string, when a secret is not configured. SecretStr("") is truthy,
         # so without this an empty signing secret would be used as an (empty) HMAC key instead of disabling the feature.
         return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def _stripe_test_only(self) -> Settings:
+        # Owner rule: no real charges. Live keys are refused outright, whatever the environment.
+        key = self.stripe_secret_key.get_secret_value() if self.stripe_secret_key else ""
+        if key and not key.startswith(("sk_test_", "rk_test_")):
+            raise ValueError("ACF_STRIPE_SECRET_KEY must be a Stripe TEST key (sk_test_/rk_test_)")
+        return self
 
     @model_validator(mode="after")
     def _safe_production(self) -> Settings:

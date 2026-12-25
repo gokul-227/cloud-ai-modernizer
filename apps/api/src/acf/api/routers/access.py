@@ -18,6 +18,7 @@ from acf.api.deps import IdentityDep, OrgDep, SessionDep, _bind
 from acf.auth import generate_api_key, hash_secret
 from acf.config import get_settings
 from acf.domains.audit.service import Actor, record
+from acf.domains.billing import entitlements
 from acf.domains.identity.models import ApiKey, User
 from acf.domains.integrations import slack_links
 from acf.domains.notifications import email
@@ -309,6 +310,13 @@ async def create_invitation(body: InvitationCreate, ctx: OrgDep) -> InvitationCr
     _check_grant(ctx, body.role_key)
     if ctx.identity.kind != "user":
         raise Forbidden("user_session")
+    members = await ctx.session.scalar(select(func.count()).select_from(Membership)) or 0
+    pending = await ctx.session.scalar(
+        select(func.count())
+        .select_from(Invitation)
+        .where(Invitation.accepted_at.is_(None), Invitation.revoked_at.is_(None), Invitation.expires_at > func.now())
+    )
+    await entitlements.require(ctx.session, ctx.org_id, "members", members + (pending or 0))
     token = secrets.token_urlsafe(32)
     inv = Invitation(
         organization_id=ctx.org_id,
@@ -497,6 +505,8 @@ async def create_api_key(body: ApiKeyCreate, ctx: OrgDep) -> ApiKeyCreated:
     _check_grant(ctx, body.role_key)
     if ctx.identity.kind != "user":
         raise Forbidden("user_session")  # keys cannot mint keys
+    active = await ctx.session.scalar(select(func.count()).select_from(ApiKey).where(ApiKey.revoked_at.is_(None)))
+    await entitlements.require(ctx.session, ctx.org_id, "api_keys", active or 0)
     full, prefix, digest = generate_api_key()
     key = ApiKey(
         organization_id=ctx.org_id,

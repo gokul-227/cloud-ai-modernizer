@@ -21,6 +21,7 @@ from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import OrgDep, SettingsDep, _bind
 from acf.db import sessionmaker
 from acf.domains.audit.service import record
+from acf.domains.billing import entitlements
 from acf.domains.review import engine, fetch
 from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
@@ -144,9 +145,11 @@ async def upload_archive(
 ) -> SourceOut:
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.REPO_ANALYZE, workspace_id=p.workspace_id, project_id=p.id)
-    data = await file.read(settings.max_upload_bytes + 1)
-    if len(data) > settings.max_upload_bytes:
-        raise ProblemError(413, "too_large", f"Archives are limited to {settings.max_upload_bytes // 1_000_000} MB")
+    plan_mb = await entitlements.limit(ctx.session, ctx.org_id, "max_upload_mb") or 0
+    cap = min(settings.max_upload_bytes, plan_mb * 1_000_000)
+    data = await file.read(cap + 1)
+    if len(data) > cap:
+        raise ProblemError(413, "too_large", f"Archives are limited to {cap // 1_000_000} MB")
     return await _store_archive(ctx, settings, p, name or file.filename or "upload.zip", data, None, "archive")
 
 

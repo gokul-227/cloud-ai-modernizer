@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from acf.config import Settings
 from acf.db import Base
+from acf.domains.billing import entitlements
 from acf.domains.integrations.secrets_box import SecretsBoxError, open_token
 from acf.domains.review.gateway import Provider
 
@@ -79,7 +80,8 @@ async def scoped_settings(
             ) AS assisted"""),
             {"org": org},
         )
-        if followup or (used or 0) >= scoped.trial_ai_reviews:
+        cap = min(scoped.trial_ai_reviews, await entitlements.limit(session, org, "trial_ai_reviews") or 0)
+        if followup or (used or 0) >= cap:
             scoped.platform_ai_fallback = False
             scoped._trial_exhausted = not available
         elif review_id:

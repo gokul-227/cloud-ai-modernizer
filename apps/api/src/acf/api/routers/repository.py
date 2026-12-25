@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from acf.api.deps import OrgDep, SettingsDep
 from acf.domains.audit.models import AuditEvent
 from acf.domains.audit.service import record
+from acf.domains.billing import entitlements
 from acf.domains.review import engine, explore, usage
 from acf.domains.review.analyzers.base import Snapshot, load_zip
 from acf.domains.review.analyzers.code_index import Row, build, valid
@@ -139,9 +140,9 @@ async def search(
     return dict(total=len(rows), items=rows[offset : offset + limit])
 
 
-# Answers on the platform's shared AI keys (organizations without their own key) per organization per day.
-# Reviews have their own trial allowance; without this cap one account could spend the shared quota for everyone.
-PLATFORM_EXPLORE_PER_DAY = 50
+# Answers on the platform's shared AI keys (organizations without their own key) per organization per day
+# come from the plan (limit platform_explore_per_day, 50 on the launch plan). Reviews have their own trial
+# allowance; without this cap one account could spend the shared quota for everyone.
 PLATFORM_LIMIT_STATUS = "Today's free AI answers are used up. Add your own AI key in Settings, or try again tomorrow."
 
 
@@ -164,7 +165,8 @@ async def _platform_explore_used(ctx: OrgDep) -> int:
 
 async def respond(ctx: OrgDep, settings: SettingsDep, src: ProductSource, rows: list[Row], question: str = "") -> Row:
     settings = await scoped_settings(ctx.session, ctx.org_id, settings)
-    if settings.platform_ai_fallback and await _platform_explore_used(ctx) >= PLATFORM_EXPLORE_PER_DAY:
+    per_day = await entitlements.limit(ctx.session, ctx.org_id, "platform_explore_per_day") or 0
+    if settings.platform_ai_fallback and await _platform_explore_used(ctx) >= per_day:
         settings.platform_ai_fallback = False
         if not settings._org_providers:
             return dict(items=rows, answers=[], status=PLATFORM_LIMIT_STATUS)
