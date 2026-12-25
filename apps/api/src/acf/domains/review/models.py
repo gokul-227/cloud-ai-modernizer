@@ -177,3 +177,28 @@ class MigrationPlan(TimestampMixin, Base):
     cloud: Mapped[str] = mapped_column(String(8))
     status: Mapped[str] = mapped_column(String(12), default="draft")
     payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+
+
+class PlanItemProgress(Base):
+    """One status change of a plan component (ASM-F-073). Append-only: the newest row is the current status."""
+
+    __tablename__ = "plan_item_progress"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "project_id", "plan_version"],
+            ["migration_plans.organization_id", "migration_plans.project_id", "migration_plans.version"],
+            ondelete="CASCADE",
+            name="fk_plan_progress_plan",
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE")
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    plan_version: Mapped[int] = mapped_column(Integer)
+    component_id: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(12))
+    note: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

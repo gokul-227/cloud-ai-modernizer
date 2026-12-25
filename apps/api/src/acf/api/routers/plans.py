@@ -10,8 +10,9 @@ from sqlalchemy import select, text
 
 from acf.api.deps import OrgDep, SettingsDep
 from acf.domains.audit.service import record
+from acf.domains.identity.models import User
 from acf.domains.review import effort, planning, starter
-from acf.domains.review.models import Finding, MigrationPlan, ProductSource, Review, SourceIndex
+from acf.domains.review.models import Finding, MigrationPlan, PlanItemProgress, ProductSource, Review, SourceIndex
 from acf.domains.review.planning import Cloud, Row, Strategy
 from acf.errors import Conflict, Forbidden, NotFound
 from acf.rbac import P
@@ -32,6 +33,14 @@ class Edit(BaseModel):
     wave: int = Field(ge=1, le=100)
     strategy: Strategy
     notes: str = Field(max_length=2000)
+
+
+ProgressStatus = Literal["not_started", "in_progress", "done", "blocked"]
+
+
+class ProgressIn(BaseModel):
+    status: ProgressStatus
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
 
 
 class Approve(BaseModel):
@@ -241,3 +250,95 @@ async def download(
             "Content-Disposition": f'attachment; filename="plan-{version}.{fmt}"',
         },
     )
+
+
+async def _progress(ctx: OrgDep, project_id: uuid.UUID, plan: MigrationPlan) -> Row:
+    """Current status per component (newest log row), % done per wave and overall, and recent history."""
+    rows = (
+        await ctx.session.execute(
+            select(PlanItemProgress, User.display_name)
+            .outerjoin(User, User.id == PlanItemProgress.actor_id)
+            .where(
+                PlanItemProgress.organization_id == ctx.org_id,
+                PlanItemProgress.project_id == project_id,
+                PlanItemProgress.plan_version == plan.version,
+            )
+            .order_by(PlanItemProgress.created_at.desc(), PlanItemProgress.id.desc())
+            .limit(2000)
+        )
+    ).all()
+    events: list[Row] = [
+        dict(
+            component=r.component_id,
+            status=r.status,
+            note=r.note,
+            actor=name,
+            at=r.created_at.isoformat(),
+        )
+        for r, name in rows
+    ]
+    current: dict[str, Row] = {}
+    for e in events:
+        current.setdefault(e["component"], e)
+    components = serialize(plan).get("components") or []
+    waves: dict[int, Row] = {}
+    for c in components:
+        w = waves.setdefault(c["wave"], dict(wave=c["wave"], total=0, done=0, in_progress=0, blocked=0))
+        w["total"] += 1
+        state = current.get(c["id"], {}).get("status", "not_started")
+        if state in ("done", "in_progress", "blocked"):
+            w[state] += 1
+    wave_rows = [dict(w, percent=round(100 * w["done"] / w["total"])) for _, w in sorted(waves.items())]
+    total = sum(w["total"] for w in wave_rows)
+    done = sum(w["done"] for w in wave_rows)
+    return dict(
+        version=plan.version,
+        tracking=plan.status == "approved",
+        items=current,
+        waves=wave_rows,
+        percent=round(100 * done / total) if total else 0,
+        history=events[:200],
+    )
+
+
+@router.get("/{version}/progress")
+async def progress(project_id: uuid.UUID, version: int, ctx: OrgDep, rights: Access) -> Row:
+    return await _progress(ctx, project_id, await get_plan(ctx, project_id, version))
+
+
+@router.patch("/{version}/items/{item}")
+async def set_progress(
+    project_id: uuid.UUID, version: int, item: str, body: ProgressIn, ctx: OrgDep, rights: Access
+) -> Row:
+    project = await _project(ctx, project_id)
+    await ctx.require_scoped(P.MIGRATION_MANAGE, workspace_id=project.workspace_id, project_id=project_id)
+    if ctx.identity.kind != "user":
+        raise Forbidden("user_session")
+    plan = await get_plan(ctx, project_id, version)
+    if plan.status != "approved":
+        raise Conflict("Approve the plan before tracking progress.")
+    if not any(c["id"] == item for c in serialize(plan).get("components") or []):
+        raise NotFound("Component")
+    ctx.session.add(
+        PlanItemProgress(
+            organization_id=ctx.org_id,
+            project_id=project_id,
+            plan_version=version,
+            component_id=item,
+            status=body.status,
+            note=body.note or None,
+            actor_id=ctx.identity.user_id,
+        )
+    )
+    await ctx.session.flush()
+    await record(
+        ctx.session,
+        org_id=ctx.org_id,
+        actor=ctx.actor,
+        action="plan.progress",
+        resource_type="migration_plan",
+        resource_id=plan.id,
+        details=dict(version=version, component=item, status=body.status),
+        ip_address=ctx.ip,
+    )
+    return await _progress(ctx, project_id, plan)
