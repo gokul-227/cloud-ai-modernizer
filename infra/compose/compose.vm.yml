@@ -43,6 +43,8 @@ x-api-env: &api-env
   # Error tracking to the self-hosted GlitchTip (Sentry protocol); empty -> off.
   ACF_SENTRY_DSN: ${ACF_SENTRY_DSN:-}
   ACF_RELEASE: ${ACF_RELEASE:-}
+  # Product analytics forwarding to PostHog EU (server-side, no cookies); empty -> off.
+  ACF_POSTHOG_KEY: ${ACF_POSTHOG_KEY:-}
 services:
   postgres:
     <<: *guard

@@ -77,6 +77,7 @@ async def test_staff_matrix(client, make_user, owner_db, app_db):
             "organizations",
             "jobs",
             "usage",
+            "funnel",
             "flags",
             "audit",
             "operators",

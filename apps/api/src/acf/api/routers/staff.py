@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.api.deps import SettingsDep, get_identity, get_session
 from acf.auth import API_KEY_PREFIX
+from acf.domains.analytics import service as analytics
 from acf.domains.platform import service
 from acf.errors import Forbidden, NotFound, ProblemError
 
@@ -157,6 +158,22 @@ async def overview(actor: Staff) -> dict[str, int]:
     if not rows:
         raise NotFound("Page")
     return rows[0]
+
+
+class FunnelWeek(BaseModel):
+    week: str
+    counts: dict[str, int]
+
+
+class Funnel(BaseModel):
+    steps: list[str]
+    weeks: list[FunnelWeek]
+
+
+@router.get("/funnel", response_model=Funnel)
+async def funnel(actor: Staff) -> dict[str, Any]:
+    """Weekly product-event counts for the last eight weeks (first-party analytics, ids only)."""
+    return {"steps": list(analytics.FUNNEL), "weeks": await service.read(actor.session, "funnel")}
 
 
 class Search(BaseModel):

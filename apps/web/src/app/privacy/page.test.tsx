@@ -12,5 +12,13 @@ it("describes self-service export and deletion and what organizations keep after
   expect(text).toContain("may still contain your email address (from invitations) and the IP addresses you used");
   expect(text).toContain("These records are kept for security");
   expect(text).not.toMatch(/only by an anonymous ID/);
-  expect(screen.getByText("Last updated: 24 December 2026")).toBeTruthy();
+  expect(screen.getByText("Last updated: 25 December 2026")).toBeTruthy();
+});
+
+it("discloses product analytics without content and the own-provider rule", () => {
+  render(<Privacy />);
+  const text = document.body.textContent!;
+  expect(text).toContain("never your code, documents, names or email address");
+  expect(text).toContain("without cookies or session recordings");
+  expect(text).toContain("the platform's providers are never used");
 });

@@ -99,3 +99,20 @@ it("shows audit events, roles and durations in plain words", async () => {
   expect(await screen.findByText("2 min 5 s")).toBeTruthy();
   expect(screen.getByText("Review failed")).toBeTruthy();
 });
+
+it("shows this week's funnel counts next to last week's", async () => {
+  vi.spyOn(globalThis,"fetch").mockImplementation(async path => {
+    const url = String(path);
+    if (url.endsWith("/me")) return Response.json({role:"support",id:"actor"});
+    if (url.endsWith("/overview")) return Response.json({reviews:1});
+    if (url.endsWith("/funnel")) return Response.json({steps:["signup","review_started"],weeks:[
+      {week:"2026-12-21",counts:{signup:7,review_started:4}},{week:"2026-12-14",counts:{signup:2}}]});
+    return Response.json({items:[],more:false});
+  });
+  render(<Providers><StaffPage /></Providers>);
+  await screen.findByText("Weekly funnel");
+  expect((await screen.findByText("Sign-ups")).parentElement!.textContent).toContain("7");
+  expect(screen.getByText("Sign-ups").parentElement!.textContent).toContain("Last week: 2");
+  expect(screen.getByText("Reviews started").parentElement!.textContent).toContain("Last week: 0");
+  expect(screen.getByText(/Week starting 2026-12-21/)).toBeTruthy();
+});

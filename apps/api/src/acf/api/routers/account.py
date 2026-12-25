@@ -31,6 +31,7 @@ from acf.api.deps import IdentityDep, SessionDep, SettingsDep, member_context
 from acf.auth import Identity
 from acf.config import Settings
 from acf.db import set_tenant_context
+from acf.domains.analytics import service as analytics
 from acf.domains.audit.models import AuditEvent
 from acf.domains.audit.service import record
 from acf.domains.identity.models import ApiKey, User
@@ -283,5 +284,6 @@ async def delete_my_account(
     user.is_platform_admin = False
     user.last_login_at = None
     await session.flush()
+    await analytics.forget_user(session)
     # Last: if the provider call fails the transaction rolls back and nothing was deleted.
     await forget_at_identity_provider(settings, identity)

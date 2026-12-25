@@ -104,6 +104,9 @@ class Settings(BaseSettings):
     # Error tracking: DSN of the self-hosted GlitchTip project (Sentry protocol). Unset -> off.
     sentry_dsn: SecretStr | None = None
     release: str = ""  # image tag / commit, shown on error events
+    # Product analytics forwarding (server-side only). Unset key -> no-op. EU cloud by default.
+    posthog_key: SecretStr | None = None
+    posthog_host: str = "https://eu.i.posthog.com"
 
     @field_validator(
         "encryption_key",
@@ -119,6 +122,7 @@ class Settings(BaseSettings):
         "cloudflare_ai_token",
         "cloud_oidc_private_key",
         "sentry_dsn",
+        "posthog_key",
         mode="before",
     )
     @classmethod

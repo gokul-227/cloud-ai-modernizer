@@ -10,7 +10,19 @@ from acf.config import Settings
 from acf.errors import Forbidden, NotFound
 
 VIEWS = frozenset(
-    {"overview", "organizations", "organization", "users", "user", "jobs", "usage", "flags", "operators", "audit"}
+    {
+        "overview",
+        "organizations",
+        "organization",
+        "users",
+        "user",
+        "jobs",
+        "usage",
+        "flags",
+        "operators",
+        "audit",
+        "funnel",
+    }
 )
 
 

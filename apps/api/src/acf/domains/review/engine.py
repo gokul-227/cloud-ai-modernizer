@@ -22,6 +22,7 @@ from sqlalchemy import text as sql_text
 from acf.api.deps import _bind
 from acf.config import Settings, get_settings
 from acf.db import sessionmaker
+from acf.domains.analytics import service as analytics
 from acf.domains.integrations import cloud as cloud_connector
 from acf.domains.review import ai, cloud_map, cloud_reco, usage
 from acf.domains.review.analyzers import (
@@ -458,6 +459,9 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         platform = bool(ai_status.get("used") and settings._platform_used)
         ai_status["platform"] = platform
         await finish_trial(s, org_id, review_id, platform)
+        await analytics.emit(
+            s, "review_completed", org_id=org_id, props={"ai": bool(ai_status.get("used")), "platform": platform}
+        )
         for f in found:
             s.add(
                 Finding(
