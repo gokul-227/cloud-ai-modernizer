@@ -25,6 +25,7 @@ from acf.config import Settings, get_settings
 from acf.db import dispose_engine, sessionmaker
 from acf.domains.billing.plans import load as load_plans
 from acf.domains.review import engine
+from acf.domains.review.effort import load as load_effort
 from acf.errortracking import init_error_tracking
 from acf.logging import configure_logging
 
@@ -151,6 +152,7 @@ async def main() -> None:
     configure_logging(settings.log_level)
     init_error_tracking(settings)
     load_plans()
+    load_effort()  # an invalid effort file refuses to start
     w = Worker(settings)
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGTERM, signal.SIGINT):

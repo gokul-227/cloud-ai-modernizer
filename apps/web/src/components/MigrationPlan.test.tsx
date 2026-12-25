@@ -83,3 +83,13 @@ it("leaves plans made before risk scoring unscored",async()=>{
   expect(await screen.findByText("Wave 1")).toBeTruthy();
   expect(screen.queryByText(/migration risk ·/)).toBeNull();
 });
+
+it("shows labelled effort ranges for the plan, each wave and each component",async()=>{
+  const sized = {...plan, effort_ranges:{unit:"person-days", label:"Estimate from configurable coefficients; not a quote",
+    components:{db:{low:3,high:10}}, waves:[{wave:1,low:3,high:10}], total:{low:3,high:10}, unsized:0}};
+  vi.mocked(api).mockImplementation(async path=>path.includes("/reviews")?noReviews:{...result,plan:sized});
+  openProject();
+  expect(await screen.findByText("Estimate 3–10 person-days")).toBeTruthy();
+  expect(screen.getByText(/Effort M \(estimate 3–10 person-days\)/)).toBeTruthy();
+  expect(screen.getByText(/not a quote/)).toBeTruthy();
+});

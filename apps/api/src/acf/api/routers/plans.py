@@ -10,7 +10,7 @@ from sqlalchemy import select, text
 
 from acf.api.deps import OrgDep, SettingsDep
 from acf.domains.audit.service import record
-from acf.domains.review import planning, starter
+from acf.domains.review import effort, planning, starter
 from acf.domains.review.models import Finding, MigrationPlan, ProductSource, Review, SourceIndex
 from acf.domains.review.planning import Cloud, Row, Strategy
 from acf.errors import Conflict, Forbidden, NotFound
@@ -58,6 +58,7 @@ Access = Annotated[Row, Depends(access)]
 def serialize(plan: MigrationPlan) -> Row:
     data: Row = dict(**plan.payload, version=plan.version, revision=plan.revision, cloud=plan.cloud, status=plan.status)
     data["wave_risk"] = planning.wave_risk(data.get("components") or [])  # follows waves edited by hand
+    data["effort_ranges"] = effort.ranges(data.get("components") or [])  # follows the coefficients file
     return data
 
 

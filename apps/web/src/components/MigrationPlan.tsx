@@ -21,7 +21,11 @@ type Plan = {
   cost: string; components: Item[]; truncated: boolean; proposed: boolean;
   edges: {source: string; target: string; basis: string; evidence: string}[];
   wave_risk?: WaveRisk[];
+  effort_ranges?: EffortRanges;
 };
+type Range = {low: number; high: number};
+type EffortRanges = {unit: string; label: string; components: Record<string, Range>; waves: ({wave: number} & Range)[]; total: Range; unsized: number};
+export const days = (r: Range, unit = "person-days") => `${r.low === r.high ? r.low : `${r.low}–${r.high}`} ${unit}`;
 const RISK_TONE: Record<RiskLevel, "green" | "amber" | "red"> = {low: "green", medium: "amber", high: "red"};
 
 /** Migration risk chip; the reasons behind the score are always one click away (ASM-F-070). */
@@ -80,12 +84,12 @@ function Board({plan, editable, save, busy}: {
   const items = new Map(plan.components.map(c=>[c.id,c]));
   return <div className="space-y-4">
     {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
-      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}</h3>
+      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}{(()=>{const e=plan.effort_ranges?.waves.find(x=>x.wave===w); return e && <span className="text-sm font-normal text-slate-500">Estimate {days(e, plan.effort_ranges!.unit)}</span>;})()}</h3>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
         <div className="space-y-2">
           <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
           <p className="font-semibold text-link">{c.target}</p>
-          <p>{sentence(c.strategy)} · Effort {c.effort} · {c.rule}</p>
+          <p>{sentence(c.strategy)} · Effort {c.effort}{plan.effort_ranges?.components[c.id] ? ` (estimate ${days(plan.effort_ranges.components[c.id], plan.effort_ranges.unit)})` : ""} · {c.rule}</p>
           <p>Suggested {c.suggested}. {c.reason}</p>
           <RiskChip item={c}/>
           <p><strong>Risk</strong> · {c.risk}</p>
@@ -170,6 +174,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
         <ErrorNotice error={write.error}/>
         {plan && <>
           <p><strong>{providerName(plan.cloud)} · {sentence(plan.status)}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
+          {plan.effort_ranges && plan.effort_ranges.total.high > 0 && <p>Effort estimate for the whole plan: <strong>{days(plan.effort_ranges.total, plan.effort_ranges.unit)}</strong>. {plan.effort_ranges.label}; it follows each component&apos;s size, migration risk and strategy.{plan.effort_ranges.unsized ? ` ${plan.effort_ranges.unsized} component${plan.effort_ranges.unsized === 1 ? " has" : "s have"} no size and ${plan.effort_ranges.unsized === 1 ? "is" : "are"} not counted.` : ""}</p>}
           {cloud && cloud!==plan.cloud && <p>Generate a new version to switch clouds. Downloads still use {providerName(plan.cloud)}.</p>}
           {plan.truncated && <p>The review graph reached its limit. Check for missing components.</p>}
           {plan.proposed && <p>Proposed from requirements. Verify these components against the source.</p>}

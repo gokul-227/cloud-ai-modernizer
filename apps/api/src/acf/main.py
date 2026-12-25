@@ -38,6 +38,7 @@ from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
 from acf.domains.billing.plans import load as load_plans
 from acf.domains.notifications import review_ready  # noqa: F401 - registers the review-ready email listener
+from acf.domains.review.effort import load as load_effort
 from acf.errors import install_error_handlers
 from acf.errortracking import init_error_tracking
 from acf.logging import configure_logging, org_id_var, request_id_var
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     configure_logging(settings.log_level)
     init_error_tracking(settings)
     load_plans()  # an invalid plans file refuses to start
+    load_effort()  # an invalid effort file refuses to start
     limiter = RateLimiter(
         settings.redis_url, settings.rate_limit_per_minute, auth_per_minute=settings.auth_rate_limit_per_minute
     )

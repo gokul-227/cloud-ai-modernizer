@@ -124,6 +124,7 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     # Plans and billing (ASM-F-100..102). Billing stays OFF in production; Stripe TEST keys only.
     plans_file: str = ""  # empty -> bundled acf/domains/billing/plans.yaml
+    effort_file: str = ""  # empty -> bundled acf/domains/review/effort.yaml (ASM-F-071)
     billing_enabled: bool = False
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None

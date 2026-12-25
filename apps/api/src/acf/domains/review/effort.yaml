@@ -1,0 +1,19 @@
+# Effort ranges for migration plans (ASM-F-071). Estimates only: person-days per component, before testing
+# windows and change freezes. Edit this file (or point ACF_EFFORT_FILE at a copy) to match your team; the
+# application refuses to start when the file is invalid.
+unit: person-days
+size_days:          # T-shirt size from the plan -> [low, high]
+  S: [1, 3]
+  M: [3, 8]
+  L: [8, 20]
+risk_multiplier:    # migration risk level (ASM-F-070) -> factor on both ends
+  low: 1.0
+  medium: 1.25
+  high: 1.6
+strategy_multiplier:
+  rehost: 0.8
+  replatform: 1.0
+  refactor: 1.5
+  repurchase: 1.2
+  retire: 0.3
+  retain: 0.1

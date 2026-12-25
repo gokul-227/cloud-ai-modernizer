@@ -239,6 +239,12 @@ async def test_migration_plan_access_and_history(client, make_user, app_db):
     assert (await client.get(project + "/repository/files", headers=headers)).status_code == 200
     plan = (await client.post(root, headers=headers, json={"cloud": "aws"})).json()
     assert plan["version"] == 1 and plan["status"] == "draft"
+    # Risk (ASM-F-070) and effort ranges (ASM-F-071) come with the plan and follow hand-edited waves.
+    db = next(c for c in plan["components"] if c["kind"] == "database")
+    assert db["risk_level"] in {"low", "medium", "high"} and db["risk_reasons"]
+    assert {w["wave"] for w in plan["wave_risk"]} == {c["wave"] for c in plan["components"]}
+    assert plan["effort_ranges"]["unit"] == "person-days" and "not a quote" in plan["effort_ranges"]["label"]
+    assert plan["effort_ranges"]["total"]["high"] >= plan["effort_ranges"]["total"]["low"] > 0
     invitation = await client.post(
         "/api/v1/invitations", json={"email": viewer.email, "role_key": "read_only"}, headers=headers
     )
@@ -253,7 +259,9 @@ async def test_migration_plan_access_and_history(client, make_user, app_db):
     for suffix in ("", "/1/terraform", "/1/export/md", "/1/export/csv", "/1/export/zip"):
         assert (await client.get(root + suffix, headers=other.h())).status_code == 404
         assert (await client.get(root + suffix, headers=read)).status_code == 200
-    assert (await client.patch(root + "/1", headers=headers, json=edit)).json()["revision"] == 2
+    edited = (await client.patch(root + "/1", headers=headers, json=edit)).json()
+    assert edited["revision"] == 2 and 3 in {w["wave"] for w in edited["effort_ranges"]["waves"]}
+    assert 3 in {w["wave"] for w in edited["wave_risk"]}
     assert (await client.patch(root + "/1", headers=headers, json=edit)).status_code == 409
     approval = dict(revision=2, reason="Rollback reviewed")
     url = root + "/1/approve"
