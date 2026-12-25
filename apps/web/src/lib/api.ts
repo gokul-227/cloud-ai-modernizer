@@ -178,6 +178,7 @@ export type Invitation = {
   revoked_at: string | null;
   created_at: string;
   accept_token?: string;
+  emailed?: boolean;
 };
 export type ApiKey = {
   id: string;

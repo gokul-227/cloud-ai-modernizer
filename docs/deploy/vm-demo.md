@@ -39,6 +39,10 @@ Verify that the API receives the client address from a trusted proxy. Email send
 - Product analytics: first-party `product_events` (staff console → Overview → Weekly funnel) always on.
   Optional `ACF_POSTHOG_KEY` (PostHog EU project key, Infisical) forwards the same events server-side after
   commit (pseudonymous id, `$process_person_profile=false`, no cookies, no replay). Unset -> no-op.
+- Email (ASM-F-011): `ACF_EMAIL_PROVIDER=brevo` + `ACF_BREVO_API_KEY` (Brevo free tier), or `smtp` +
+  `ACF_SMTP_HOST/USERNAME/PASSWORD` (STARTTLS, port 587). Sender `contact@ai-software-modernizer.com`: add
+  the provider's SPF/DKIM records first. Default `none`: invitations stay copy-link only. Mails go through
+  `email_outbox` (sender loop in the API, 5 attempts with backoff); address and body are cleared once sent.
 
 ## Deploy / redeploy
 ```bash

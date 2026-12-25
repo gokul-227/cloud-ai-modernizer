@@ -107,6 +107,15 @@ class Settings(BaseSettings):
     # Product analytics forwarding (server-side only). Unset key -> no-op. EU cloud by default.
     posthog_key: SecretStr | None = None
     posthog_host: str = "https://eu.i.posthog.com"
+    # Transactional email (invitations, review ready). "none" -> off; invitations keep the copy-link flow.
+    email_provider: Literal["none", "brevo", "smtp"] = "none"
+    email_from: str = "contact@ai-software-modernizer.com"
+    brevo_api_key: SecretStr | None = None
+    brevo_api_url: str = "https://api.brevo.com/v3/smtp/email"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
 
     @field_validator(
         "encryption_key",
@@ -123,6 +132,8 @@ class Settings(BaseSettings):
         "cloud_oidc_private_key",
         "sentry_dsn",
         "posthog_key",
+        "brevo_api_key",
+        "smtp_password",
         mode="before",
     )
     @classmethod

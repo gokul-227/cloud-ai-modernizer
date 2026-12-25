@@ -23,8 +23,8 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
-from sqlalchemy import delete, func, select, update
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.api.deps import IdentityDep, SessionDep, SettingsDep, member_context
@@ -37,6 +37,7 @@ from acf.domains.audit.service import record
 from acf.domains.identity.models import ApiKey, User
 from acf.domains.integrations import slack_links
 from acf.domains.integrations.models import SlackUserLink
+from acf.domains.notifications import email
 from acf.domains.platform import service as platform
 from acf.domains.tenancy.models import Invitation, Membership, Organization, RoleAssignment
 from acf.errors import Conflict, ProblemError
@@ -95,6 +96,34 @@ async def forget_at_identity_provider(settings: Settings, identity: Identity) ->
             "Sign-in provider unavailable",
             "Your account was not deleted because the sign-in provider did not respond. Try again in a few minutes.",
         )
+
+
+class Preferences(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    review_ready: bool
+
+
+class PreferencesOut(Preferences):
+    email_available: bool  # False while no email provider is configured: the setting is saved but unused
+
+
+@router.get("/me/preferences", response_model=PreferencesOut)
+async def get_preferences(session: SessionDep, identity: IdentityDep) -> PreferencesOut:
+    user_id = _user_id(identity)
+    await set_tenant_context(session, org_id=None, user_id=user_id)
+    value = await session.scalar(text("SELECT notify_review_ready FROM users WHERE id=:id"), {"id": user_id})
+    return PreferencesOut(review_ready=bool(value), email_available=email.enabled())
+
+
+@router.put("/me/preferences", response_model=PreferencesOut)
+async def set_preferences(body: Preferences, session: SessionDep, identity: IdentityDep) -> PreferencesOut:
+    """Opt in or out of the "review ready" email. Invitations are always sent when email is available."""
+    user_id = _user_id(identity)
+    await set_tenant_context(session, org_id=None, user_id=user_id)
+    await session.execute(
+        text("UPDATE users SET notify_review_ready=:v WHERE id=:id"), {"v": body.review_ready, "id": user_id}
+    )
+    return PreferencesOut(review_ready=body.review_ready, email_available=email.enabled())
 
 
 @router.get("/me/export")

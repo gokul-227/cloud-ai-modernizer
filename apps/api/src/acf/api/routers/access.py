@@ -16,9 +16,11 @@ from sqlalchemy.exc import IntegrityError
 from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import IdentityDep, OrgDep, SessionDep, _bind
 from acf.auth import generate_api_key, hash_secret
+from acf.config import get_settings
 from acf.domains.audit.service import Actor, record
 from acf.domains.identity.models import ApiKey, User
 from acf.domains.integrations import slack_links
+from acf.domains.notifications import email
 from acf.domains.tenancy.models import Invitation, Membership, Organization, Role, RoleAssignment
 from acf.errors import Conflict, Forbidden, NotFound, ProblemError
 from acf.rbac import ALL, BUILTIN_ROLES, P, can_grant, role_permissions
@@ -297,7 +299,8 @@ class InvitationOut(BaseModel):
 
 
 class InvitationCreated(InvitationOut):
-    accept_token: str  # shown once; email delivery arrives with the notification service
+    accept_token: str  # shown once, so the inviter can always copy the link themselves
+    emailed: bool = False  # True when the invitation was also queued for email delivery
 
 
 @router.post("/invitations", status_code=201, response_model=InvitationCreated)
@@ -328,7 +331,31 @@ async def create_invitation(body: InvitationCreate, ctx: OrgDep) -> InvitationCr
         details={"email": inv.email, "role": inv.role_key},
         ip_address=ctx.ip,
     )
-    return InvitationCreated(**InvitationOut.model_validate(inv).model_dump(), accept_token=token)
+    emailed = await _email_invitation(ctx, inv, token)
+    return InvitationCreated(**InvitationOut.model_validate(inv).model_dump(), accept_token=token, emailed=emailed)
+
+
+async def _email_invitation(ctx: OrgDep, inv: Invitation, token: str) -> bool:
+    settings = get_settings()
+    if not email.enabled(settings):
+        return False
+    org_name = await ctx.session.scalar(select(Organization.name).where(Organization.id == ctx.org_id))
+    inviter = await ctx.session.scalar(select(User.display_name).where(User.id == ctx.identity.user_id))
+    link = f"{settings.public_base_url.rstrip('/')}/accept/#token={token}"
+    role = BUILTIN_ROLES[inv.role_key].name if inv.role_key in BUILTIN_ROLES else inv.role_key
+    return await email.enqueue(
+        ctx.session,
+        org_id=ctx.org_id,
+        kind="invitation",
+        to=inv.email,
+        subject=f"You are invited to {org_name} on {settings.brand_name}"[:200],
+        body=(
+            f"{inviter or 'A teammate'} invited you to join {org_name} as {role}.\n\n"
+            f"Accept the invitation (sign in with {inv.email}):\n{link}\n\n"
+            f"The link works once and expires on {inv.expires_at:%d %B %Y}. "
+            "If you did not expect this, you can ignore this email."
+        ),
+    )
 
 
 @router.get("/invitations", response_model=Page[InvitationOut])

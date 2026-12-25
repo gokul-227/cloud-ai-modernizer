@@ -45,6 +45,12 @@ x-api-env: &api-env
   ACF_RELEASE: ${ACF_RELEASE:-}
   # Product analytics forwarding to PostHog EU (server-side, no cookies); empty -> off.
   ACF_POSTHOG_KEY: ${ACF_POSTHOG_KEY:-}
+  # Transactional email: none (default, copy-link invitations only) | brevo | smtp. Needs sender DNS (SPF/DKIM).
+  ACF_EMAIL_PROVIDER: ${ACF_EMAIL_PROVIDER:-none}
+  ACF_BREVO_API_KEY: ${ACF_BREVO_API_KEY:-}
+  ACF_SMTP_HOST: ${ACF_SMTP_HOST:-}
+  ACF_SMTP_USERNAME: ${ACF_SMTP_USERNAME:-}
+  ACF_SMTP_PASSWORD: ${ACF_SMTP_PASSWORD:-}
 services:
   postgres:
     <<: *guard

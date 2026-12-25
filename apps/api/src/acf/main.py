@@ -35,6 +35,7 @@ from acf.api.routers import (
 from acf.bodylimit import BodyLimit
 from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
+from acf.domains.notifications import review_ready  # noqa: F401 - registers the review-ready email listener
 from acf.errors import install_error_handlers
 from acf.errortracking import init_error_tracking
 from acf.logging import configure_logging, org_id_var, request_id_var
@@ -61,7 +62,11 @@ def create_app() -> FastAPI:
                 log.info("resumed %d cloud options retries", resumed)
         except Exception:
             log.exception("could not resume cloud options retries")
+        from acf.domains.notifications import email
+
+        email.start()
         yield
+        await email.stop()
         await limiter.close()
         await dispose_engine()
 

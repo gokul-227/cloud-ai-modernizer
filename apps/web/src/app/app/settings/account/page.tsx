@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { Download, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { Dialog } from "@/components/Dialog";
 import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, PageHeader, SuccessNotice } from "@/components/ui";
-import { session } from "@/lib/api";
+import { api, session } from "@/lib/api";
 import { DELETE_PHRASE, deleteErrorMessage, deleteMyAccount, downloadMyData } from "@/lib/account";
 import { useMe } from "@/lib/hooks";
 import { AccountSuspended, isUserSuspended } from "@/components/AccountSuspended";
@@ -60,6 +60,8 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
             </div>
             <p className="mt-3 text-xs text-fg-muted">Your name and email come from your sign-in provider. Change them there and they update the next time you sign in.</p>
           </Card>
+
+          <EmailPreferences />
 
           <Card title="Download my data">
             <p className="text-sm text-fg-muted">
@@ -130,5 +132,30 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
         </div>
       </div>
     </>
+  );
+}
+
+type Preferences = { review_ready: boolean; email_available: boolean };
+
+/** Opt-in "review ready" email. While the platform has no email provider the choice is saved and says so. */
+function EmailPreferences() {
+  const qc = useQueryClient();
+  const prefs = useQuery({ queryKey: ["me", "preferences"], queryFn: () => api<Preferences>("/api/v1/me/preferences", { org: false }), retry: false });
+  const save = useMutation({
+    mutationFn: (review_ready: boolean) => api<Preferences>("/api/v1/me/preferences", { method: "PUT", body: { review_ready }, org: false }),
+    onSuccess: (data) => qc.setQueryData(["me", "preferences"], data),
+  });
+  return (
+    <Card title="Email">
+      {!prefs.data ? (prefs.isLoading ? <Loading /> : <ErrorNotice error={prefs.error} onRetry={() => prefs.refetch()} />) : <>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" checked={prefs.data.review_ready} disabled={save.isPending}
+            onChange={(e) => save.mutate(e.target.checked)} />
+          <span>Email me when a review in one of my organizations is ready</span>
+        </label>
+        {!prefs.data.email_available && <p className="mt-2 text-xs text-fg-muted">Email delivery is not set up on this platform yet, so no emails are sent. Your choice is saved for when it is.</p>}
+        <ErrorNotice error={save.error} />
+      </>}
+    </Card>
   );
 }

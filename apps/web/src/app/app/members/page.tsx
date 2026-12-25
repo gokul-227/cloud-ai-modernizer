@@ -177,6 +177,7 @@ export default function Members() {
           {inviteLink && (
             <div className="mt-4 space-y-1 text-xs">
               <SuccessNotice>Invitation created for {created?.email}.</SuccessNotice>
+              {created?.emailed && <p>We also emailed the invitation to {created.email}. You can share the link yourself as well.</p>}
               <p className="font-medium">Share this link with {created?.email}. It is shown only once and expires {current && fmtDate(current.expires_at)}.</p>
               <code className="block break-all rounded bg-slate-100 p-2 dark:bg-slate-800">{inviteLink}</code>
               <Button onClick={async () => {
