@@ -103,3 +103,14 @@ it("shows the data platform score when the review has one", () => {
   render(<DataPipelines project="p" data={base} />);
   expect(screen.queryByText(/Data platform score/)).toBeNull();
 });
+
+it("lists cost drivers with their evidence and no prices", () => {
+  const location = { path: "infra/a.tf", source: "s", line: 2 };
+  render(<DataPipelines project="p" data={{
+    inventory: [{ ...location, tech: "Amazon EMR", name: "x", detail: "" }], lineage: [], truncated: false,
+    cost_drivers: [{ ...location, service: "Amazon EMR", driver: "Instance hours", detail: "On-demand instances only" }],
+  }} />);
+  expect(screen.getByText("Cost drivers (1)")).toBeTruthy();
+  expect(screen.getByText(/On-demand instances only/)).toBeTruthy();
+  expect(screen.getByText(/No prices/)).toBeTruthy();
+});

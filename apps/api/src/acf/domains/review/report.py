@@ -248,16 +248,24 @@ def _data_engineering(pipelines: dict[str, Any], items: list[dict[str, Any]]) ->
     lake = _d(pipelines.get("lake")) or None
     governance = _d(pipelines.get("governance")) or None
     score = _d(pipelines.get("score")) or None
+    drivers = [d for d in _l(pipelines.get("cost_drivers")) if isinstance(d, dict)]
     return {
         "score": score,
+        "cost_drivers": drivers,
         "origin": "deterministic",
-        "available": bool(techs or by_tech or lake or governance),
+        "available": bool(techs or by_tech or lake or governance or drivers),
         "lake": lake,
         "governance": governance,
         "technologies": [{"tech": t, "count": n} for t, n in sorted(techs.items(), key=lambda kv: (-kv[1], kv[0]))],
         "findings_by_technology": by_tech,
         "truncated": bool(pipelines.get("truncated")),
     }
+
+
+COST_DRIVER_NOTE = (
+    "What each service bills by and the setting in this repository that multiplies it. No prices: they depend on "
+    "region, contract and usage."
+)
 
 
 def _governance_lines(g: dict[str, Any]) -> list[str]:
@@ -399,6 +407,12 @@ def to_markdown(r: dict[str, Any]) -> str:
                     else f": {_md(i.get('advice'))}"
                 )
                 o.append(f"- {'Met' if i.get('met') else 'Missing'}: {_md(i.get('label'))}{where}")
+        if de.get("cost_drivers"):
+            o += ["", "### Cost drivers", "", COST_DRIVER_NOTE, ""]
+            for d in de["cost_drivers"]:
+                o.append(
+                    f"- {_md(d['service'])}: {_md(d['driver'])}. {_md(d['detail'])} ({_md(d['path'])}:{d['line']})"
+                )
         if gv := de.get("governance"):
             o += ["", "### Data quality and governance", "", str(gv["basis"]), ""]
             o += [f"- {line}" for line in _governance_lines(gv)]
@@ -619,6 +633,14 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
                 where_ev = _d(i.get("evidence"))
                 where = f" ({where_ev.get('path')}:{where_ev.get('line')})" if where_ev else f": {i.get('advice')}"
                 b.append(f"<li>{'Met' if i.get('met') else 'Missing'}: {_e(str(i.get('label')) + where)}</li>")
+            b.append("</ul>")
+        if de.get("cost_drivers"):
+            b.append(f"<h3>Cost drivers</h3><p class='muted'>{_e(COST_DRIVER_NOTE)}</p><ul>")
+            b += [
+                f"<li><strong>{_e(d['service'])}</strong>: {_e(d['driver'])}. {_e(d['detail'])} "
+                f"({_e(d['path'])}:{_e(d['line'])})</li>"
+                for d in de["cost_drivers"]
+            ]
             b.append("</ul>")
         if gv := de.get("governance"):
             b.append(f"<h3>Data quality and governance</h3><p class='muted'>{_e(gv['basis'])}</p><ul>")

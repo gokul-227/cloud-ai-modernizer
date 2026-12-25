@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
 from .data import airflow as airflow_rules
-from .data import glue, governance, lake, platforms, redshift, streaming
+from .data import costs, glue, governance, lake, platforms, redshift, streaming
 from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
@@ -455,6 +455,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
     stream_state = streaming.State()
     lake_state = lake.State()
     gov_state = governance.State()
+    cost_state = costs.State()
     files = [f for f in snap.code_files() if valid(f.path)]
     roots = {(f.source_id, str(PurePosixPath(f.path).parent)) for f in files if f.path.endswith("dbt_project.yml")}
     for f in files:
@@ -480,6 +481,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
             redshift.clusters(s, f.path, text, warehouse)
             streaming.check(s, f.path, text, stream_state)
             platforms.check(s, f.path, text)
+            costs.scan(s, f.path, text, cost_state)
         if path.name == "dbt_project.yml":
             project = re.search(r"""(?m)^name:\s*['"]?([\w.-]+)""", text)
             s.item(
@@ -592,6 +594,8 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
         out["lake"] = readiness
     if signals := governance.finish(s, gov_state, set(s.models), s.tested):
         out["governance"] = signals
+    if drivers := costs.finish(cost_state):
+        out["cost_drivers"] = drivers
     return out, list(s.rules.values())
 
 

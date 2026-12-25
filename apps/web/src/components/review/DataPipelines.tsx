@@ -99,6 +99,18 @@ export function DataPipelines({ project, data, findings, reviewId }: Props) {
               </li>)}
             </ul>
           </details>
+          {!!data.cost_drivers?.length && (
+            <details>
+              <summary className="cursor-pointer py-2 font-semibold">Cost drivers ({data.cost_drivers.length})</summary>
+              <p className="text-fg-muted">What each service bills by and the setting here that multiplies it. No prices: they depend on region, contract and usage.</p>
+              <ul className="divide-y divide-slate-400/30">
+                {data.cost_drivers.map((d, i) => <li key={i} className="py-2">
+                  <strong>{d.service}</strong>: {d.driver}. {d.detail}
+                  {evidence(d)}
+                </li>)}
+              </ul>
+            </details>
+          )}
           {data.governance && (
             <section aria-label="Data quality and governance" className="space-y-1">
               <h3 className="font-semibold">Data quality and governance</h3>
