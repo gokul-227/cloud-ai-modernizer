@@ -77,6 +77,7 @@ def load_all(text: str, loader: type[yaml.SafeLoader] = yaml.SafeLoader) -> Iter
     try:
         while ld.check_node():
             node = ld.get_node()
+            assert node is not None  # check_node confirmed a document is available.
             budget -= expanded_size(node, budget)
             yield ld.construct_document(node)
     except RecursionError as exc:
