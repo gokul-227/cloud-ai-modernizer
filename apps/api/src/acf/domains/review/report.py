@@ -218,6 +218,11 @@ DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^data\.(?:spark\.|driver$)"), "Spark"),
     (re.compile(r"^data\.(?:airflow\.|retry$|catchup$)"), "Airflow"),
     (re.compile(r"^data\.(?:commit|idempotence)$"), "Kafka"),
+    (re.compile(r"^data\.emr\."), "Amazon EMR"),
+    (re.compile(r"^data\.(?:kinesis|firehose)\."), "Kinesis and Firehose"),
+    (re.compile(r"^data\.msk\."), "Amazon MSK"),
+    (re.compile(r"^data\.lambda\."), "Lambda stream consumers"),
+    (re.compile(r"^data\.sfn\."), "Step Functions"),
     (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
 ]
 

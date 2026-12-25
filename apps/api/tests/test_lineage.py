@@ -111,6 +111,8 @@ def test_data_findings_are_grouped_by_technology_and_escaped():
     assert set(groups) == {"AWS Glue", "Spark"} and len(groups["AWS Glue"]) == len(findings)
     assert report.data_technology("data.redshift.dist") == "Amazon Redshift"
     assert report.data_technology("data.tests") == "SQL and dbt" and report.data_technology("data.x") == "Other"
+    assert report.data_technology("data.kinesis.retention") == "Kinesis and Firehose"
+    assert report.data_technology("data.lambda.batch_failure") == "Lambda stream consumers"
     html = report.to_html(r, False)
     assert "<h3>AWS Glue (" in html and "<script>alert(1)</script>" not in html
     assert "### Spark (1)" in report.to_markdown(r)

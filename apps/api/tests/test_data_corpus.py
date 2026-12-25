@@ -76,7 +76,7 @@ def test_precision_recall_report(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_new_patterns_are_linear() -> None:
     """ReDoS guard: every new pattern on ~1 MB of near-miss text, timed one by one."""
-    from acf.domains.review.analyzers.data import glue, iac, redshift, spark
+    from acf.domains.review.analyzers.data import glue, iac, redshift, spark, streaming
 
     cases = {
         "iac._TF_ATTR": (iac._TF_ATTR, ('  a = "' + "b" * 90 + "\n") * 10_000),
@@ -92,6 +92,11 @@ def test_new_patterns_are_linear() -> None:
         "spark._AQE_OFF": (spark._AQE_OFF, "spark.sql.adaptive.enabled = " * 35_000),
         "spark._INFER": (spark._INFER, "'inferschema' , " * 60_000),
         "spark._SCALA_SINGLE": (spark._SCALA_SINGLE, ".coalesce( 1 )" + " ." * 400_000),
+        "streaming._SPOT": (streaming._SPOT, "market = " * 100_000),
+        "streaming._GLUE_TASK": (streaming._GLUE_TASK, "arn:aws:states:::glue:startJob" * 30_000),
+        "streaming._KEEP_ALIVE": (streaming._KEEP_ALIVE, "keep_job_flow_alive_when_no_steps = " * 25_000),
+        "streaming._CORE_TF": (streaming._CORE_TF, ("core_instance_group {" + "x" * 1990) * 400),
+        "streaming._CORE_CFN": (streaming._CORE_CFN, ("CoreInstanceGroup:" + "x" * 590) * 1_500),
     }
     for name, (pattern, text) in cases.items():
         start = time.perf_counter()

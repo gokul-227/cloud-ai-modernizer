@@ -1,0 +1,13 @@
+{
+  "Comment": "Nightly ETL",
+  "StartAt": "RunJob",
+  "States": {
+    "RunJob": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun",
+      "Parameters": {"JobName": "nightly"},
+      "Next": "Done"
+    },
+    "Done": {"Type": "Succeed"}
+  }
+}

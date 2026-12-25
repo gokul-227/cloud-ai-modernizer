@@ -71,7 +71,7 @@ export default function DataPipelinesPage() {
       </section>
 
       <section className="panel p-6">
-        <h2 className="text-xl font-bold">Checks for Glue, Redshift, Spark and Airflow</h2>
+        <h2 className="text-xl font-bold">Data-engineering checks</h2>
         <p className="mt-2 text-fg-muted">
           Each finding links to the file and line it came from and appears in the review and in the exported report,
           grouped by technology, with a lineage diagram.

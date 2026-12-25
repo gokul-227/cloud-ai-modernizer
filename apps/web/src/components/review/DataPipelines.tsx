@@ -51,7 +51,9 @@ function LineageDiagram({ reviewId }: { reviewId: string }) {
 const FAMILIES: [RegExp, string][] = [
   [/^data\.glue\./, "AWS Glue"], [/^data\.redshift\./, "Amazon Redshift"],
   [/^data\.(?:spark\.|driver$)/, "Spark"], [/^data\.(?:airflow\.|retry$|catchup$)/, "Airflow"],
-  [/^data\.(?:commit|idempotence)$/, "Kafka"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
+  [/^data\.(?:commit|idempotence)$/, "Kafka"], [/^data\.emr\./, "Amazon EMR"],
+  [/^data\.(?:kinesis|firehose)\./, "Kinesis and Firehose"], [/^data\.msk\./, "Amazon MSK"],
+  [/^data\.lambda\./, "Lambda stream consumers"], [/^data\.sfn\./, "Step Functions"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
 ];
 export const technology = (ruleId: string) => FAMILIES.find(([re]) => re.test(ruleId))?.[1] ?? "Other";
 

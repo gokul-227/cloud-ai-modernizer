@@ -1,0 +1,16 @@
+{
+  "Comment": "Nightly ETL",
+  "StartAt": "RunJob",
+  "States": {
+    "RunJob": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {"JobName": "nightly"},
+      "Retry": [{"ErrorEquals": ["Glue.ConcurrentRunsExceededException", "States.TaskFailed"], "IntervalSeconds": 60, "MaxAttempts": 3, "BackoffRate": 2}],
+      "Catch": [{"ErrorEquals": ["States.ALL"], "Next": "Notify"}],
+      "Next": "Done"
+    },
+    "Notify": {"Type": "Fail"},
+    "Done": {"Type": "Succeed"}
+  }
+}

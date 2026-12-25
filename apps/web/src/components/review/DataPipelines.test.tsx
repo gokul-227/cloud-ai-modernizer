@@ -54,5 +54,8 @@ it("maps rule ids to technologies", () => {
   expect(technology("data.retry")).toBe("Airflow");
   expect(technology("data.commit")).toBe("Kafka");
   expect(technology("data.tests")).toBe("SQL and dbt");
+  expect(technology("data.emr.spot")).toBe("Amazon EMR");
+  expect(technology("data.firehose.buffering")).toBe("Kinesis and Firehose");
+  expect(technology("data.sfn.glue_sync")).toBe("Step Functions");
   expect(technology("data.url")).toBe("Other");
 });

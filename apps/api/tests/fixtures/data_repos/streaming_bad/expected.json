@@ -1,0 +1,3 @@
+["data.emr.auto_termination", "data.emr.spot", "data.kinesis.provisioned", "data.kinesis.retention",
+ "data.kinesis.encryption", "data.firehose.buffering", "data.msk.plaintext", "data.lambda.batch_failure",
+ "data.sfn.glue_sync", "data.sfn.glue_retry"]

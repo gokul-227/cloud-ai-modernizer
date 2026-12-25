@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
 from .data import airflow as airflow_rules
-from .data import glue, redshift
+from .data import glue, redshift, streaming
 from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
@@ -452,6 +452,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
     glue_reads: list[Row] = []
     bookmarks = False
     warehouse = redshift.State()
+    stream_state = streaming.State()
     files = [f for f in snap.code_files() if valid(f.path)]
     roots = {(f.source_id, str(PurePosixPath(f.path).parent)) for f in files if f.path.endswith("dbt_project.yml")}
     for f in files:
@@ -473,6 +474,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
         if path.suffix.lower() in (".tf", ".json", ".yml", ".yaml"):
             glue.jobs(s, f.path, text)
             redshift.clusters(s, f.path, text, warehouse)
+            streaming.check(s, f.path, text, stream_state)
         if path.name == "dbt_project.yml":
             project = re.search(r"""(?m)^name:\s*['"]?([\w.-]+)""", text)
             s.item(
@@ -518,6 +520,11 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
             ),
             ("Dataflow", r"DataflowRunner|google_dataflow_(?:flex_template_)?job|dataflow.googleapis.com/Job"),
             ("Warehouse", r"aws_redshift_cluster|google_bigquery_dataset|snowflake_warehouse|AWS::Redshift::Cluster"),
+            ("Amazon EMR", r"aws_emr_cluster|AWS::EMR::Cluster"),
+            ("Kinesis", r"aws_kinesis_stream|AWS::Kinesis::Stream\b"),
+            ("Firehose", r"aws_kinesis_firehose_delivery_stream|AWS::KinesisFirehose::DeliveryStream"),
+            ("Amazon MSK", r"aws_msk_cluster|AWS::MSK::Cluster"),
+            ("Step Functions", r"aws_sfn_state_machine|AWS::StepFunctions::StateMachine"),
         ]:
             for m in re.finditer(pattern, text, re.I):
                 if len(s.items) >= LIMIT:
@@ -562,6 +569,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
                     )
     glue.finish(s, glue_reads, bookmarks)
     redshift.finish(s, warehouse)
+    streaming.finish(s, stream_state)
     for key, ev in s.models.items():
         if not s.truncated and key in s.references and key not in s.tested:
             s.issue(

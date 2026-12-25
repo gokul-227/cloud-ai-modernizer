@@ -17,4 +17,10 @@ export const shippedChecks: [string, string[]][] = [
     "Work done every time the DAG file is parsed", "Credentials in DAG files", "Sensors in poke mode", "One failed run blocking all later runs",
     "Task dependency cycles", "Deprecated schedule_interval", "Missing task or DAG timeouts", "Backfill without a run limit",
   ]],
+  ["EMR, Kinesis, Firehose, MSK, Lambda and Step Functions", [
+    "EMR clusters without auto-termination", "Large EMR clusters without spot capacity", "Fixed Kinesis shard counts",
+    "Long Kinesis retention", "Kinesis streams not encrypted at rest", "Firehose buffers that write many small files",
+    "MSK accepting unencrypted client traffic", "Stream consumers without partial batch failure handling",
+    "Glue jobs started from Step Functions without waiting", "Glue tasks without Retry and Catch",
+  ]],
 ];
