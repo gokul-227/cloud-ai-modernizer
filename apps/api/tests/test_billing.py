@@ -169,9 +169,9 @@ async def test_limits_are_enforced_when_billing_is_on(client, make_user, billing
     r = await client.post("/api/v1/invitations", json={"email": other.email, "role_key": "developer"}, headers=u.h())
     assert r.status_code == 402 and r.json()["limit"] == "members"  # the owner is the one member allowed
     assert (
-        await client.post("/api/v1/api-keys", json={"name": "a", "role_key": "developer"}, headers=u.h())
+        await client.post("/api/v1/api-keys", json={"name": "key-a", "role_key": "developer"}, headers=u.h())
     ).is_success
-    r = await client.post("/api/v1/api-keys", json={"name": "b", "role_key": "developer"}, headers=u.h())
+    r = await client.post("/api/v1/api-keys", json={"name": "key-b", "role_key": "developer"}, headers=u.h())
     assert r.status_code == 402 and r.json()["allowed"] == 1
     e = (await client.get("/api/v1/entitlements", headers=u.h())).json()
     assert e["billing_enabled"] is True and e["limits"]["projects"] == 1

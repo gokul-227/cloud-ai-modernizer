@@ -66,7 +66,7 @@ PUBLIC = {
     ("GET", "/api/v1/shared/{token}"),  # the unguessable, expiring, revocable token is the grant
 }
 # The caller's own account: answering a signed-in user is correct whatever X-Organization-Id says.
-SELF = {("GET", "/api/v1/me"), ("GET", "/api/v1/me/export")}
+SELF = {("GET", "/api/v1/me"), ("GET", "/api/v1/me/export"), ("GET", "/api/v1/me/preferences")}
 
 
 async def test_every_route_refuses_anonymous_callers(app, client):  # type: ignore[no-untyped-def]
