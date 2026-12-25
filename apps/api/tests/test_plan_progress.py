@@ -64,6 +64,10 @@ async def test_progress_per_wave_with_history(client, make_user):
     assert body["percent"] == round(100 / len(plan["components"]))
     assert [e["status"] for e in body["history"] if e["component"] == first] == ["done", "in_progress"]
 
+    assert (await client.get(f"/api/v1/projects/{pid}/plans", headers=h)).json()["can_track"] is True
+    assert (await client.get(f"/api/v1/projects/{pid}/plans", headers=dev.h(org=owner.org))).json()[
+        "can_track"
+    ] is False
     viewer = (await client.get(f"{root}/progress", headers=dev.h(org=owner.org))).json()  # read is enough
     assert viewer["items"][first]["status"] == "done"
     actions = [e["action"] for e in (await client.get("/api/v1/audit-events", headers=owner.h())).json()["items"]]

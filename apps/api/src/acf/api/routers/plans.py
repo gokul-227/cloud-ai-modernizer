@@ -58,7 +58,12 @@ async def access(project_id: uuid.UUID, ctx: OrgDep, response: Response) -> Row:
         edit = member
     except Forbidden:
         edit = False
-    return dict(can_edit=edit, can_approve=member and ctx.role_key in {"org_owner", "org_admin"})
+    try:
+        await ctx.require_scoped(P.MIGRATION_MANAGE, workspace_id=project.workspace_id, project_id=project_id)
+        track = member
+    except Forbidden:
+        track = False
+    return dict(can_edit=edit, can_approve=member and ctx.role_key in {"org_owner", "org_admin"}, can_track=track)
 
 
 Access = Annotated[Row, Depends(access)]

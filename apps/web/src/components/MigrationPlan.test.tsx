@@ -82,6 +82,7 @@ it("leaves plans made before risk scoring unscored",async()=>{
   openProject();
   expect(await screen.findByText("Wave 1")).toBeTruthy();
   expect(screen.queryByText(/migration risk ·/)).toBeNull();
+  expect(api).not.toHaveBeenCalledWith("/api/v1/projects/p/plans/1/progress"); // drafts are not tracked
 });
 
 it("shows labelled effort ranges for the plan, each wave and each component",async()=>{
@@ -92,4 +93,35 @@ it("shows labelled effort ranges for the plan, each wave and each component",asy
   expect(await screen.findByText("Estimate 3–10 person-days")).toBeTruthy();
   expect(screen.getByText(/Effort M \(estimate 3–10 person-days\)/)).toBeTruthy();
   expect(screen.getByText(/not a quote/)).toBeTruthy();
+});
+
+it("tracks progress per component on an approved plan",async()=>{
+  const approved = {...plan, status:"approved"};
+  const progress = (status:string)=>({version:1, tracking:true, percent:status==="done"?100:0,
+    items:status==="not_started"?{}:{db:{component:"db",status,note:null,actor:"Ana",at:"2026-12-25T10:00:00Z"}},
+    waves:[{wave:1,total:1,done:status==="done"?1:0,in_progress:0,blocked:0,percent:status==="done"?100:0}],
+    history:status==="not_started"?[]:[{component:"db",status,note:null,actor:"Ana",at:"2026-12-25T10:00:00Z"}]});
+  vi.mocked(api).mockImplementation(async (path,opts)=>path.includes("/reviews")?noReviews
+    :opts?.method==="PATCH"?progress("done"):path.endsWith("/progress")?progress("not_started")
+    :{...result,plan:approved,can_track:true});
+  openProject();
+  const select = await screen.findByLabelText("Progress of Inventory");
+  expect(await screen.findByText("0% done")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("Note for Inventory"),{target:{value:" Cut over "}});
+  fireEvent.change(select,{target:{value:"done"}});
+  await waitFor(()=>expect(api).toHaveBeenCalledWith("/api/v1/projects/p/plans/1/items/db",{method:"PATCH",body:{status:"done",note:"Cut over"}}));
+  expect(await screen.findByText("100% done")).toBeTruthy();
+  expect(screen.getByText(/Progress: 100% of components done/)).toBeTruthy();
+});
+
+it("shows progress read-only without migration rights",async()=>{
+  vi.mocked(api).mockImplementation(async path=>path.includes("/reviews")?noReviews:path.endsWith("/progress")?
+    {version:1,tracking:true,percent:0,items:{db:{component:"db",status:"blocked",note:"Waiting for DBA",actor:null,at:"2026-12-25T10:00:00Z"}},
+      waves:[{wave:1,total:1,done:0,in_progress:0,blocked:1,percent:0}],history:[]}
+    :{...result,plan:{...plan,status:"approved"}});
+  openProject();
+  expect(await screen.findByText("Blocked")).toBeTruthy();
+  expect(screen.getByText("Waiting for DBA")).toBeTruthy();
+  expect(screen.queryByLabelText("Progress of Inventory")).toBeNull();
+  expect(api).toHaveBeenCalledWith("/api/v1/projects/p/plans/1/progress");
 });
