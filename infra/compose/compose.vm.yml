@@ -15,7 +15,7 @@ x-guard: &guard
   logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
   networks: [acf]
 x-api-env: &api-env
-  ACF_ENVIRONMENT: staging
+  ACF_ENVIRONMENT: production
   ACF_AUTH_MODE: ${ACF_AUTH_MODE:-demo}
   ACF_WORKOS_CLIENT_ID: ${ACF_WORKOS_CLIENT_ID:-}
   ACF_WORKOS_API_KEY: ${ACF_WORKOS_API_KEY:-}
@@ -32,11 +32,29 @@ x-api-env: &api-env
   ACF_PUBLIC_API_URL: ${ACF_PUBLIC_URL:-http://127.0.0.1:18480}
   ACF_CORS_ORIGINS: '["${ACF_PUBLIC_URL:-http://127.0.0.1:18480}"]'
   ACF_DATA_DIR: /app/var/data
+  # Platform AI keys serve only the free trial of organizations without their own provider; an org with
+  # its own provider is never failed over to them (ASM-F-005, enforced in code).
+  ACF_PLATFORM_AI_FALLBACK: "true"
   ACF_GROQ_API_KEY: ${GROQ_API_KEY:-}
   ACF_CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
   ACF_CLOUDFLARE_AI_TOKEN: ${ACF_CLOUDFLARE_AI_TOKEN:-}
   ACF_ENCRYPTION_KEY: ${ACF_ENCRYPTION_KEY:-}
   ACF_STATE_SECRET: ${ACF_STATE_SECRET:?set ACF_STATE_SECRET to >=32 random chars}
+  # Error tracking to the self-hosted GlitchTip (Sentry protocol); empty -> off.
+  ACF_SENTRY_DSN: ${ACF_SENTRY_DSN:-}
+  ACF_RELEASE: ${ACF_RELEASE:-}
+  # Product analytics forwarding to PostHog EU (server-side, no cookies); empty -> off.
+  ACF_POSTHOG_KEY: ${ACF_POSTHOG_KEY:-}
+  # Transactional email: none (default, copy-link invitations only) | brevo | smtp. Needs sender DNS (SPF/DKIM).
+  ACF_EMAIL_PROVIDER: ${ACF_EMAIL_PROVIDER:-none}
+  # Billing stays off in production (owner decision); Stripe TEST keys only, refused otherwise.
+  ACF_BILLING_ENABLED: "false"
+  # Durable review queue (ASM-F-004): "true" only together with `--profile worker` (acf-worker runs reviews).
+  ACF_REVIEW_WORKER: ${ACF_REVIEW_WORKER:-false}
+  ACF_BREVO_API_KEY: ${ACF_BREVO_API_KEY:-}
+  ACF_SMTP_HOST: ${ACF_SMTP_HOST:-}
+  ACF_SMTP_USERNAME: ${ACF_SMTP_USERNAME:-}
+  ACF_SMTP_PASSWORD: ${ACF_SMTP_PASSWORD:-}
 services:
   postgres:
     <<: *guard
@@ -86,6 +104,25 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
       redis: {condition: service_started}
+  worker:
+    # Off unless started with `--profile worker` and ACF_REVIEW_WORKER=true. When enabled, take its CPU and
+    # memory from the API's share so the running total stays within the VM caps above.
+    <<: *guard
+    container_name: acf-worker
+    image: acf-api:local
+    profiles: [worker]
+    command: ["python", "-m", "acf.worker"]
+    healthcheck: {disable: true}
+    stop_grace_period: 20s
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 0.4
+    read_only: true
+    tmpfs: [/tmp]
+    environment: *api-env
+    volumes: [acf-data:/app/var/data]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
   caddy:
     <<: *guard
     container_name: acf-caddy

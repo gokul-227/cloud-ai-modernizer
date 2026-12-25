@@ -168,3 +168,35 @@ def test_data_pipeline_targets_and_waves() -> None:
     assert rows["Kafka topic sales"]["target"] == "Amazon MSK"
     assert rows["dbt base"]["wave"] < rows["dbt report"]["wave"] < rows["dbt final"]["wave"]
     assert rows["Kafka topic sales"]["wave"] < rows["Kafka consumer c"]["wave"]
+
+
+def test_starters_validate_with_terraform(tmp_path) -> None:
+    """ASM-F-018: every cloud starter, with all component kinds, passes `terraform init -backend=false` and
+    `terraform validate`. Downloads providers, so it runs only when ACF_TERRAFORM_VALIDATE=1 (the CI
+    `terraform` job sets it); no cloud credentials are used or needed."""
+    import os
+    import shutil
+    import subprocess
+
+    import pytest
+
+    from acf.domains.review import starter
+
+    binary = shutil.which("terraform")
+    if os.environ.get("ACF_TERRAFORM_VALIDATE") != "1" or not binary:
+        pytest.skip("set ACF_TERRAFORM_VALIDATE=1 with Terraform installed")
+    env = {**os.environ, "TF_IN_AUTOMATION": "1", "CHECKPOINT_DISABLE": "1"}
+    env.setdefault("TF_PLUGIN_CACHE_DIR", str(tmp_path / "plugins"))
+    os.makedirs(env["TF_PLUGIN_CACHE_DIR"], exist_ok=True)
+    rows = [
+        dict(kind=k, strategy="replatform", name="x", notes="")
+        for k in ("service", "frontend", "worker", "database", "queue", "storage")
+    ]
+    for cloud in starter.PROVIDERS:
+        folder = tmp_path / cloud
+        folder.mkdir()
+        for name, value in starter.files(cloud, rows).items():
+            (folder / name).write_text(value)
+        for args in (["init", "-backend=false", "-input=false", "-no-color"], ["validate", "-no-color"]):
+            done = subprocess.run([binary, *args], cwd=folder, env=env, capture_output=True, text=True, timeout=600)
+            assert done.returncode == 0, f"{cloud} terraform {args[0]}:\n{done.stdout}\n{done.stderr}"

@@ -13,9 +13,11 @@ import base64
 import hashlib
 import html
 import json
+import re
 from datetime import UTC, datetime
 from typing import Any
 
+from acf.domains.review import lineage
 from acf.domains.review.cloud_map import CLOUD_LABEL, target_clouds
 from acf.domains.review.models import AREAS, SEVERITIES
 from acf.domains.review.postprocess import NEEDS_VERIFICATION
@@ -159,6 +161,8 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "components": _l(_d(profile.get("current_architecture")).get("nodes")),
             "tooling": _l(targets.get("tooling")),
         },
+        "data_lineage": {"origin": "deterministic", **lineage.mermaid(_d(profile.get("pipelines")))},
+        "data_engineering": _data_engineering(_d(profile.get("pipelines")), items),
         "cloud_options": {
             "origin": "ai",
             "options": _d(ai.get("cloud_options")),
@@ -205,6 +209,85 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "limitations": _limitations(coverage),
         },
     }
+
+
+# Rule id -> technology (same grouping as the Data pipelines tab).
+DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"^data\.glue\."), "AWS Glue"),
+    (re.compile(r"^data\.redshift\."), "Amazon Redshift"),
+    (re.compile(r"^data\.(?:spark\.|driver$)"), "Spark"),
+    (re.compile(r"^data\.(?:airflow\.|retry$|catchup$)"), "Airflow"),
+    (re.compile(r"^data\.(?:commit|idempotence)$"), "Kafka"),
+    (re.compile(r"^data\.emr\."), "Amazon EMR"),
+    (re.compile(r"^data\.(?:kinesis|firehose)\."), "Kinesis and Firehose"),
+    (re.compile(r"^data\.msk\."), "Amazon MSK"),
+    (re.compile(r"^data\.lambda\."), "Lambda stream consumers"),
+    (re.compile(r"^data\.sfn\."), "Step Functions"),
+    (re.compile(r"^data\.snowflake\."), "Snowflake"),
+    (re.compile(r"^data\.databricks\."), "Databricks"),
+    (re.compile(r"^data\.governance\."), "Data governance"),
+    (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
+]
+
+
+def data_technology(rule_id: str) -> str:
+    return next((name for pattern, name in DATA_FAMILIES if pattern.match(rule_id)), "Other")
+
+
+def _data_engineering(pipelines: dict[str, Any], items: list[dict[str, Any]]) -> dict[str, Any]:
+    techs: dict[str, int] = {}
+    for item in _l(pipelines.get("inventory")):
+        if isinstance(item, dict):
+            techs[str(item.get("tech"))] = techs.get(str(item.get("tech")), 0) + 1
+    by_tech: dict[str, list[dict[str, Any]]] = {}
+    for f in items:
+        if str(f.get("rule_id") or "").startswith("data."):
+            by_tech.setdefault(data_technology(f["rule_id"]), []).append(
+                {k: f[k] for k in ("severity", "title", "rule_id", "recommendation")}
+            )
+    lake = _d(pipelines.get("lake")) or None
+    governance = _d(pipelines.get("governance")) or None
+    score = _d(pipelines.get("score")) or None
+    drivers = [d for d in _l(pipelines.get("cost_drivers")) if isinstance(d, dict)]
+    return {
+        "score": score,
+        "cost_drivers": drivers,
+        "origin": "deterministic",
+        "available": bool(techs or by_tech or lake or governance or drivers),
+        "lake": lake,
+        "governance": governance,
+        "technologies": [{"tech": t, "count": n} for t, n in sorted(techs.items(), key=lambda kv: (-kv[1], kv[0]))],
+        "findings_by_technology": by_tech,
+        "truncated": bool(pipelines.get("truncated")),
+    }
+
+
+COST_DRIVER_NOTE = (
+    "What each service bills by and the setting in this repository that multiplies it. No prices: they depend on "
+    "region, contract and usage."
+)
+
+
+def _governance_lines(g: dict[str, Any]) -> list[str]:
+    yes = {True: "yes", False: "none found"}
+    out = []
+    if g.get("dbt_models"):
+        out.append(f"dbt models with tests: {g['dbt_tested']} of {g['dbt_models']} ({g['test_coverage']}%)")
+    out.append("Data quality frameworks: " + (", ".join(map(str, _l(g.get("frameworks")))) or "none found"))
+    if g.get("pii_columns"):
+        out.append(
+            f"Columns named like personal data: {g['pii_columns']}, without tags: {g['pii_unprotected']}"
+            f" (masking policies: {yes[bool(g.get('masking_policies'))]})"
+        )
+    out.append(f"Data contracts: {yes[bool(g.get('contracts'))]}; ownership metadata: {yes[bool(g.get('ownership'))]}")
+    return out
+
+
+def _lineage_note(dl: dict[str, Any]) -> str:
+    note = "Inputs and outputs named in the code (names set at run time may be missing)."
+    if dl.get("truncated"):
+        note += f" Showing {dl.get('edges')} of {dl.get('total')} links."
+    return note
 
 
 def _limitations(coverage: dict[str, Any]) -> list[str]:
@@ -299,6 +382,45 @@ def to_markdown(r: dict[str, Any]) -> str:
         o.append("No architecture was extracted (no code sources).")
     if ca["tooling"]:
         o += ["", "Tooling (not migrated): " + ", ".join(_md(t) for t in ca["tooling"])]
+    de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
+    if de.get("available") or dl.get("mermaid"):
+        o += ["", "## Data engineering", ""]
+        if sc := de.get("score"):
+            o += [f"**Data platform score: {sc['value']}/100.** {sc['method']}", ""]
+        if de.get("technologies"):
+            o.append("Found: " + ", ".join(f"{_md(t['tech'])} ({t['count']})" for t in de["technologies"]) + ".")
+        if de.get("truncated"):
+            o.append("The pipeline scan reached its limit; some items are missing.")
+        if lh := de.get("lake"):
+            o += [
+                "",
+                f"### Lakehouse readiness: {lh['met']} of {lh['total']} ({lh['score']}%)",
+                "",
+                str(lh["basis"]),
+                "",
+            ]
+            for i in _l(lh.get("items")):
+                where_ev = _d(i.get("evidence"))
+                where = (
+                    f" ({_md(where_ev.get('path'))}:{where_ev.get('line')})"
+                    if where_ev
+                    else f": {_md(i.get('advice'))}"
+                )
+                o.append(f"- {'Met' if i.get('met') else 'Missing'}: {_md(i.get('label'))}{where}")
+        if de.get("cost_drivers"):
+            o += ["", "### Cost drivers", "", COST_DRIVER_NOTE, ""]
+            for d in de["cost_drivers"]:
+                o.append(
+                    f"- {_md(d['service'])}: {_md(d['driver'])}. {_md(d['detail'])} ({_md(d['path'])}:{d['line']})"
+                )
+        if gv := de.get("governance"):
+            o += ["", "### Data quality and governance", "", str(gv["basis"]), ""]
+            o += [f"- {line}" for line in _governance_lines(gv)]
+        for tech, found in (de.get("findings_by_technology") or {}).items():
+            o += ["", f"### {_md(tech)} ({len(found)})", ""]
+            o += [f"- **{_md(f['severity'])}** {_md(f['title'])}: {_md(f['recommendation'])}" for f in found]
+        if dl.get("mermaid"):
+            o += ["", "### Data lineage", "", _lineage_note(dl), "", "```mermaid", str(dl["mermaid"]), "```"]
     co = r["cloud_options"]
     o += ["", "## Cloud options (AI)", ""]
     if co["options"]:
@@ -494,6 +616,46 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append(_mermaid(ca["mermaid"]) or "<p>No architecture was extracted (no code sources).</p>")
     if ca["tooling"]:
         b.append(f"<p class='muted'>Tooling (not migrated): {_e(', '.join(map(str, ca['tooling'])))}</p>")
+    de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
+    if de.get("available") or dl.get("mermaid"):
+        b.append("<h2>Data engineering</h2>")
+        if sc := de.get("score"):
+            b.append(f"<p><strong>Data platform score: {_e(sc['value'])}/100.</strong> {_e(sc['method'])}</p>")
+        if de.get("technologies"):
+            found = ", ".join(f"{t['tech']} ({t['count']})" for t in de["technologies"])
+            b.append(f"<p>Found: {_e(found)}.</p>")
+        if de.get("truncated"):
+            b.append("<p class='muted'>The pipeline scan reached its limit; some items are missing.</p>")
+        if lh := de.get("lake"):
+            b.append(f"<h3>Lakehouse readiness: {lh['met']} of {lh['total']} ({lh['score']}%)</h3>")
+            b.append(f"<p class='muted'>{_e(lh['basis'])}</p><ul>")
+            for i in _l(lh.get("items")):
+                where_ev = _d(i.get("evidence"))
+                where = f" ({where_ev.get('path')}:{where_ev.get('line')})" if where_ev else f": {i.get('advice')}"
+                b.append(f"<li>{'Met' if i.get('met') else 'Missing'}: {_e(str(i.get('label')) + where)}</li>")
+            b.append("</ul>")
+        if de.get("cost_drivers"):
+            b.append(f"<h3>Cost drivers</h3><p class='muted'>{_e(COST_DRIVER_NOTE)}</p><ul>")
+            b += [
+                f"<li><strong>{_e(d['service'])}</strong>: {_e(d['driver'])}. {_e(d['detail'])} "
+                f"({_e(d['path'])}:{_e(d['line'])})</li>"
+                for d in de["cost_drivers"]
+            ]
+            b.append("</ul>")
+        if gv := de.get("governance"):
+            b.append(f"<h3>Data quality and governance</h3><p class='muted'>{_e(gv['basis'])}</p><ul>")
+            b += [f"<li>{_e(line)}</li>" for line in _governance_lines(gv)]
+            b.append("</ul>")
+        for tech, rows in (de.get("findings_by_technology") or {}).items():
+            b.append(f"<h3>{_e(tech)} ({len(rows)})</h3><ul>")
+            b += [
+                f"<li><strong>{_e(f['severity'])}</strong> {_e(f['title'])}: {_e(f['recommendation'])}</li>"
+                for f in rows
+            ]
+            b.append("</ul>")
+        if dl.get("mermaid"):
+            b.append("<h3>Data lineage</h3>")
+            b.append(f"<p class='muted'>{_e(_lineage_note(dl))}</p>" + _mermaid(dl["mermaid"]))
     co = r["cloud_options"]
     b.append(f"<h2>Cloud options {_ai()}</h2>")
     if co["options"]:

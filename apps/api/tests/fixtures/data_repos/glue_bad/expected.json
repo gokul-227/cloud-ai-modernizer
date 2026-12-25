@@ -1,0 +1,2 @@
+["data.glue.version", "data.glue.sizing", "data.glue.timeout", "data.glue.retries", "data.glue.autoscaling",
+ "data.glue.bookmark_ctx", "data.glue.pushdown"]

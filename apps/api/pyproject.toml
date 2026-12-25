@@ -17,6 +17,7 @@ dependencies = [
     "python-multipart>=0.0.34",
     "pyyaml>=6.0.2",
     "redis>=8.2.0",
+    "sentry-sdk>=2.40,<3",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.55.0",
 ]
@@ -48,7 +49,7 @@ plugins = ["pydantic.mypy"]
 
 [dependency-groups]
 dev = [
-    "moto[ec2,iam,rds,s3,sts]>=5.2.6",
+    "moto[ec2,iam,rds,s3,sts,glue]>=5.2.6",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",

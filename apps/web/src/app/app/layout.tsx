@@ -4,7 +4,7 @@ import { chooseOrganization } from "@/lib/organization";
 
 import clsx from "clsx";
 import {
-  Building2, ChevronDown, CircleHelp, ClipboardList, FileSearch, Folder, FolderPlus, House, KeyRound, LogOut, Menu as MenuIcon,
+  Activity, Building2, ChevronDown, CircleHelp, ClipboardList, FileSearch, Folder, FolderPlus, Gauge, House, KeyRound, LogOut, Menu as MenuIcon,
   Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -32,7 +32,7 @@ const icons: Record<string, LucideIcon> = {
   "/app/dashboard/": House, "/app/get-started/": Sparkles, "/app/projects/": Folder, "/app/reviews/": FileSearch,
   "/app/integrations/": Plug, "/app/link-slack/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings, "/app/settings/ai-provider/": Sparkles,
-  "/app/settings/account/": UserRound,
+  "/app/settings/usage/": Activity, "/app/settings/plan/": Gauge, "/app/settings/account/": UserRound,
 };
 const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, integrations: Plug, organization: Building2 };
 // Pages the API only answers for holders of a permission.

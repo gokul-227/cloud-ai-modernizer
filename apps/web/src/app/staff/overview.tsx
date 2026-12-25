@@ -54,6 +54,37 @@ function Feed({ view, title, empty, actor }: { view: string; title: string; empt
   </Card>;
 }
 
+type Funnel = { steps: string[]; weeks: { week: string; counts: Record<string, number> }[] };
+const STEP_LABELS: Record<string, string> = {
+  signup: "Sign-ups", org_created: "Organizations created", source_added: "Sources added", review_started: "Reviews started",
+  review_completed: "Reviews completed", report_exported: "Reports exported", share_created: "Share links created",
+};
+
+/** Weekly counts of first-party product events (ids only, no content), newest week first. */
+export function FunnelCard({ actor }: { actor: string }) {
+  const { data, error, refetch } = useQuery({
+    queryKey: ["staff", actor, "funnel"], queryFn: () => api<Funnel>("/api/v1/staff/funnel", { org: false }),
+    retry: false, gcTime: 0,
+  });
+  const [current, previous] = data?.weeks ?? [];
+  return <Card title="Weekly funnel">
+    {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> : !data || !current ? <Loading /> : <>
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+        {data.steps.map((step) => {
+          const now = current.counts[step] ?? 0;
+          const before = previous?.counts[step] ?? 0;
+          return <li key={step} className="rounded-lg bg-slate-50 p-2 dark:bg-slate-800">
+            <span className="block text-xl font-bold tabular-nums">{now.toLocaleString()}</span>
+            <span className="block text-xs text-fg-muted">{STEP_LABELS[step] ?? sentence(step)}</span>
+            <span className="block text-xs text-fg-muted">Last week: {before.toLocaleString()}</span>
+          </li>;
+        })}
+      </ol>
+      <p className="mt-2 text-xs text-fg-muted">Week starting {current.week} (UTC). Counts come from recorded product events only; nothing is estimated.</p>
+    </>}
+  </Card>;
+}
+
 export function Overview({ actor }: { actor: string }) {
   const { data, error, refetch } = useQuery({
     queryKey: ["staff", actor, "overview"], queryFn: () => api<Record<string, number>>("/api/v1/staff/overview", {org:false}),
@@ -74,6 +105,7 @@ export function Overview({ actor }: { actor: string }) {
           return <li key={key}>{view ? <a href={"#" + view} className={look + " hover:bg-hover"}>{body}</a> : <div className={look}>{body}</div>}</li>;
         })}
       </ul>}
+    <div className="mt-3"><FunnelCard actor={actor} /></div>
     <div className="mt-3 grid items-start gap-3 md:grid-cols-3">
       {feeds.map(([view,title,empty]) => <Feed key={view} view={view} title={title} empty={empty} actor={actor}/>)}
     </div>

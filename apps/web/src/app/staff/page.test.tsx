@@ -30,10 +30,18 @@ it("does not render a directory after denial", async () => {
 });
 
 it("distinguishes missing usage from zero", async () => {
-  const fetcher = open("usage",{ items:[{name:"Organization",reviews:0,model_tokens:null,model_calls:null}] });
+  const fetcher = open("usage",{ items:[{name:"Organization",reviews:0,model_tokens:null,model_calls:null,platform_calls:null}] });
   await screen.findByText("0");
-  expect(screen.getAllByText("Not recorded")).toHaveLength(2);
+  expect(screen.getAllByText("Not recorded")).toHaveLength(3);
   for (const [,init] of fetcher.mock.calls) expect(init?.headers).not.toHaveProperty("X-Organization-Id");
+});
+
+it("shows this month's AI calls and tokens per organization", async () => {
+  open("usage",{ items:[{name:"Organization",reviews:2,model_tokens:4321,model_calls:7,platform_calls:5}] });
+  await screen.findByText("4,321");
+  expect(screen.getAllByText("AI calls this month").length).toBeGreaterThan(0);
+  for (const value of ["7", "5"]) expect(screen.getByText(value)).toBeTruthy();
+  expect(screen.queryAllByText("Not recorded")).toHaveLength(0);
 });
 
 it("shows only the masked address until a reason is submitted", async () => {
@@ -98,4 +106,21 @@ it("shows audit events, roles and durations in plain words", async () => {
   open("jobs",{items:[{id:"j",name:"Team",status:"failed",error_code:"REVIEW_FAILED",duration_seconds:125,created_at:"2026-01-01"}],more:false});
   expect(await screen.findByText("2 min 5 s")).toBeTruthy();
   expect(screen.getByText("Review failed")).toBeTruthy();
+});
+
+it("shows this week's funnel counts next to last week's", async () => {
+  vi.spyOn(globalThis,"fetch").mockImplementation(async path => {
+    const url = String(path);
+    if (url.endsWith("/me")) return Response.json({role:"support",id:"actor"});
+    if (url.endsWith("/overview")) return Response.json({reviews:1});
+    if (url.endsWith("/funnel")) return Response.json({steps:["signup","review_started"],weeks:[
+      {week:"2026-12-21",counts:{signup:7,review_started:4}},{week:"2026-12-14",counts:{signup:2}}]});
+    return Response.json({items:[],more:false});
+  });
+  render(<Providers><StaffPage /></Providers>);
+  await screen.findByText("Weekly funnel");
+  expect((await screen.findByText("Sign-ups")).parentElement!.textContent).toContain("7");
+  expect(screen.getByText("Sign-ups").parentElement!.textContent).toContain("Last week: 2");
+  expect(screen.getByText("Reviews started").parentElement!.textContent).toContain("Last week: 0");
+  expect(screen.getByText(/Week starting 2026-12-21/)).toBeTruthy();
 });

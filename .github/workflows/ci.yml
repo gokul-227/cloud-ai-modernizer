@@ -1,9 +1,10 @@
 name: CI
-# Manual and pull-request triggers only: the owner's GitHub Actions minutes are shared with other
-# private repositories. `make ci` runs the same checks locally.
+# Public repository: GitHub Actions minutes are free. `make ci` runs the same checks locally.
 on:
   pull_request:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: read
 env:
@@ -29,7 +30,23 @@ jobs:
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
       - run: uv sync --frozen
       - run: uv run ruff check src tests && uv run ruff format --check src tests
+      - run: uv run mypy src
       - run: uv run pytest -q -p no:logging
+  terraform:
+    # ASM-F-018: the generated Terraform starters must initialise and validate for every cloud (no credentials).
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: apps/api}}
+    env: {TF_VERSION: 1.12.0, TF_SHA256: c71fd5d500a7e4d869bf5d12176c72d1dfc00440b862116797694361671f77c8}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - name: Install Terraform (checksum pinned)
+        run: |
+          curl -fsSLo /tmp/tf.zip "https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip"
+          echo "${TF_SHA256}  /tmp/tf.zip" | sha256sum -c -
+          sudo unzip -o /tmp/tf.zip terraform -d /usr/local/bin
+      - run: uv sync --frozen
+      - run: ACF_TERRAFORM_VALIDATE=1 uv run pytest -q -p no:logging --noconftest tests/test_planning.py -k terraform
   web:
     runs-on: ubuntu-latest
     defaults: {run: {working-directory: apps/web}}

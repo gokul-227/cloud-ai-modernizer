@@ -19,6 +19,9 @@ async def test_provider_lifecycle(client, make_user, app_db, monkeypatch):
     await _invite(client, owner, admin, "org_admin")
     await _invite(client, owner, viewer, "developer")
     path = "/api/v1/ai-providers"
+    monkeypatch.setattr(get_settings(), "platform_ai_fallback", True)
+    empty = (await client.get(path, headers=owner.h())).json()
+    assert empty["platform_fallback"] is True and empty["policy"] == "own_provider_only"
     key = secrets.token_urlsafe()
     body = dict(kind="openai", base_url="https://example.org/v1", model="example", api_key=key)
     assert (await client.post(path, headers=viewer.h(), json=body)).status_code == 403
@@ -46,6 +49,7 @@ async def test_provider_lifecycle(client, make_user, app_db, monkeypatch):
         assert (await client.post(path, headers=admin.h(), json=body)).status_code == status
     assert (await client.post(item + "/move?direction=down", headers=admin.h())).json()["priority"] == 2
     listing = await client.get(path, headers=owner.h())
+    assert listing.json()["platform_fallback"] is False  # ASM-F-005: own provider -> no platform fallback
     assert key not in listing.text and listing.json()["items"][1]["id"] == data["id"]
     assert (await client.delete(item, headers=admin.h())).status_code == 204
     audit = await client.get("/api/v1/audit-events", headers=owner.h())

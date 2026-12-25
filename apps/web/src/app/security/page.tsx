@@ -100,8 +100,9 @@ export default function SecurityPage() {
           </li>
           <li>
             <strong>AI providers:</strong> Code excerpts, requirements or indexed metadata may be
-            sent to the AI provider configured by your organization (or platform fallback providers
-            during the 3-review trial when enabled).
+            sent to the AI provider configured by your organization. Organizations without their own
+            provider may use the platform&apos;s providers for the 3-review trial; an organization with its own
+            provider is never failed over to the platform&apos;s providers.
           </li>
           <li>
             <strong>Connector maturity:</strong> GitHub App, Slack, Jira, Linear, AWS, Azure and GCP

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 export const origin = "https://ai-software-modernizer.com";
 export const BRAND_NAME = "AI Software Modernizer";
 export const CONTACT_EMAIL = "contact@ai-software-modernizer.com";
+/** Public service status (uptime monitor), run by the operator outside this app. */
+export const STATUS_URL = "https://admin.ai-software-modernizer.com/status";
 export const DEFAULT_LASTMOD = "2026-12-19";
 
 export type PublicPageConfig = {

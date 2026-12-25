@@ -25,7 +25,7 @@ const prompts: Record<string, string> = {
 const labels: Record<string, string> = {
   name: "Name", email: "Email", action: "Action", organizations: "Organizations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
   duration_seconds: "Duration", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
-  suspended: "Account status", model_calls: "Model calls", model_tokens: "Model tokens",
+  suspended: "Account status", model_calls: "AI calls this month", model_tokens: "AI tokens this month", platform_calls: "On platform AI",
   created_at: "Created", occurred_at: "Time", role: "Role", status: "Status", reviews: "Reviews",
   actor: "Actor", target: "Target", reason: "Reason", enabled: "Enabled", error_code: "Error code",
 };
@@ -33,7 +33,7 @@ const notes: Record<string, string> = {
   organizations: "Find an organization, see its details and suspend or restore it. Every change needs a reason.",
   users: "Look up a person by exact email or user ID. Email addresses stay hidden until you give a reason.",
   jobs: "Product review jobs across all organizations, newest first.",
-  usage: "Reviews and model use for each organization. Not recorded means no data, not zero.",
+  usage: "Reviews and AI use for each organization. AI counts cover the current calendar month (UTC) from the usage ledger. Not recorded means no data, not zero.",
   flags: "Switch platform features on or off for everyone. Changes are recorded in the platform audit.",
   operators: "People with staff access. Only the owner can add, change or remove staff.",
   audit: "Platform events: who did what, to what, when and why.",
@@ -69,7 +69,7 @@ const columns: Record<string, string[]> = {
   users: ["email","suspended"],
   operators: ["email","role","created_at","suspended","disabled_at"],
   jobs: ["name","created_at","status","duration_seconds","error_code"],
-  usage: ["name","reviews","model_calls","model_tokens"],
+  usage: ["name","reviews","model_calls","model_tokens","platform_calls"],
   audit: ["action","occurred_at","actor","target","reason"],
   flags: ["name","enabled"],
 };

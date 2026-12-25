@@ -27,11 +27,22 @@ Verify that the API receives the client address from a trusted proxy. Email send
   token `ACF_TUNNEL_TOKEN`). Without a token, the `quick-tunnel` profile (`acf-cloudflared-quick`) gives a random trycloudflare.com URL.
 - Caps: running total 1.25 CPU / ~1.7 GB (+0.2 CPU / 256 MB while migrate runs), `cpu_shares=128`,
   `oom_score_adj=900`, so RAP always wins. Only host port: `127.0.0.1:18480` (caddy).
-- Demo mode: `ACF_ENVIRONMENT=staging`, `ACF_AUTH_MODE=demo` (passcode sign-in). Static analysis only.
+- Live mode: `ACF_ENVIRONMENT=production`, `ACF_AUTH_MODE=demo` (passcode sign-in). Static analysis only.
 - Secrets: Infisical project `INFISICAL_PROJECT_ID`, env `prod` -> `/home/opc/acf/secrets.env` (0600).
   Used: `ACF_OWNER_DB_PASSWORD`, `ACF_APP_DB_PASSWORD`, `ACF_DEMO_PASSCODE`, `ACF_DEV_TOKEN_SECRET`,
   `ACF_ENCRYPTION_KEY`, `ACF_STATE_SECRET`, `ACF_TUNNEL_TOKEN`, `ACF_CLOUDFLARE_AI_TOKEN`, `GROQ_API_KEY`, `CLOUDFLARE_ACCOUNT_ID`.
   The public URL lives in `/home/opc/acf/public.env` (`ACF_PUBLIC_URL=...`).
+- Error tracking (optional): `ACF_SENTRY_DSN` = DSN of an `ai-software-modernizer` project in the self-hosted
+  GlitchTip (Infisical, same env). Unset -> the SDK is never started. Events carry only the exception type,
+  a redacted/truncated message, stack frames without local variables, method + path, and request_id/org_id
+  tags (no bodies, cookies, auth headers, query strings or user details). `ACF_RELEASE` may carry the commit.
+- Product analytics: first-party `product_events` (staff console → Overview → Weekly funnel) always on.
+  Optional `ACF_POSTHOG_KEY` (PostHog EU project key, Infisical) forwards the same events server-side after
+  commit (pseudonymous id, `$process_person_profile=false`, no cookies, no replay). Unset -> no-op.
+- Email (ASM-F-011): `ACF_EMAIL_PROVIDER=brevo` + `ACF_BREVO_API_KEY` (Brevo free tier), or `smtp` +
+  `ACF_SMTP_HOST/USERNAME/PASSWORD` (STARTTLS, port 587). Sender `contact@ai-software-modernizer.com`: add
+  the provider's SPF/DKIM records first. Default `none`: invitations stay copy-link only. Mails go through
+  `email_outbox` (sender loop in the API, 5 attempts with backoff); address and body are cleared once sent.
 
 ## Deploy / redeploy
 ```bash
@@ -64,6 +75,16 @@ C="docker compose -p acf -f ~/acf/repo/infra/compose/compose.vm.yml --env-file ~
 $C ps; $C logs -f api; docker stats --no-stream $(docker ps -q --filter name=acf-)
 ```
 
+## Review worker (optional, off by default)
+Reviews run inside the API process unless the durable queue is switched on (ASM-F-004). To switch it on, set
+`ACF_REVIEW_WORKER=true` in `public.env` and start with `--profile worker`; `acf-worker` (same image,
+`python -m acf.worker`) then claims reviews from the `review_jobs` table, renews a lease while it works and hands
+jobs back on shutdown, so a deploy no longer interrupts reviews. A worker that dies is replaced by the next one
+after the lease (120 s); a review is given up after three interrupted attempts. Rollback: set it back to `false`
+and drop the profile. The API does not pick up reviews still queued at that moment (they show as interrupted
+after 30 minutes and can be started again), so switch off when the queue is empty. Keep the VM caps: lower the API's
+`cpus`/`mem_limit` by the worker's share when enabling it.
+
 ## Tear down
 ```bash
 ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED '
@@ -73,3 +94,10 @@ ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED '
   rm -rf ~/acf'
 ```
 Never touch non-`acf-` containers, networks or volumes.
+
+## Source archive retention (off by default)
+
+`ACF_ARCHIVE_RETENTION_DAYS` (default `0`) controls how long uploaded or imported source archives are kept.
+`0` keeps them until the user deletes the source. With a value such as `90`, a daily task removes archives older
+than that, drops their repository index, marks the source failed with the reason shown in the UI and records a
+`source.archive_expired` audit event. Reviews and reports already produced are kept.

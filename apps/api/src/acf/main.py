@@ -17,6 +17,7 @@ from acf.api.routers import (
     access,
     account,
     ai_providers,
+    billing,
     cloud,
     github,
     integrations,
@@ -29,13 +30,17 @@ from acf.api.routers import (
     slack,
     staff,
     tickets,
+    usage,
     workos,
     workspaces,
 )
 from acf.bodylimit import BodyLimit
 from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
+from acf.domains.billing.plans import load as load_plans
+from acf.domains.notifications import review_ready  # noqa: F401 - registers the review-ready email listener
 from acf.errors import install_error_handlers
+from acf.errortracking import init_error_tracking
 from acf.logging import configure_logging, org_id_var, request_id_var
 from acf.ratelimit import RateLimiter
 
@@ -45,6 +50,8 @@ log = logging.getLogger("acf.http")
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.log_level)
+    init_error_tracking(settings)
+    load_plans()  # an invalid plans file refuses to start
     limiter = RateLimiter(
         settings.redis_url, settings.rate_limit_per_minute, auth_per_minute=settings.auth_rate_limit_per_minute
     )
@@ -59,12 +66,19 @@ def create_app() -> FastAPI:
                 log.info("resumed %d cloud options retries", resumed)
         except Exception:
             log.exception("could not resume cloud options retries")
+        from acf.domains.notifications import email
+        from acf.domains.review import archive_retention
+
         cleanup = None
         if settings.retention_interval_hours > 0:
             from acf.domains.audit.retention import run_forever
 
             cleanup = asyncio.create_task(run_forever(settings.retention_interval_hours))
+        email.start()
+        archive_retention.start()  # no-op while ACF_ARCHIVE_RETENTION_DAYS is 0 (default)
         yield
+        await archive_retention.stop()
+        await email.stop()
         if cleanup:
             cleanup.cancel()
             await asyncio.gather(cleanup, return_exceptions=True)
@@ -137,6 +151,7 @@ def create_app() -> FastAPI:
         workspaces.router,
         repository.router,
         ai_providers.router,
+        usage.router,
         reviews.router,
         reports.router,
         integrations.router,
@@ -146,6 +161,7 @@ def create_app() -> FastAPI:
         tickets.router,
         cloud.router,
         mcp.router,
+        billing.router,
     ):
         app.include_router(r)
     return app

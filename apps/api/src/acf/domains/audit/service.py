@@ -18,6 +18,7 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from acf.domains.analytics import service as analytics
 from acf.domains.audit.models import AuditEvent
 from acf.logging import request_id_var
 
@@ -91,6 +92,15 @@ async def record(
     )
     session.add(event)
     await session.flush()
+    await analytics.from_audit(
+        session,
+        org_id=org_id,
+        actor_type=actor.type,
+        actor_id=actor.id,
+        on_behalf_of=actor.on_behalf_of,
+        action=action,
+        details=details,
+    )
     return event
 
 

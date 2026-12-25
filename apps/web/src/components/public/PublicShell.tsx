@@ -9,7 +9,7 @@ import { session } from "@/lib/api";
 import { GUIDES } from "@/lib/guides";
 import { LANDING_INTEGRATIONS } from "@/lib/landing";
 import { PRODUCT_CAPABILITIES } from "@/lib/productPages";
-import { CONTACT_EMAIL } from "@/lib/publicPages";
+import { CONTACT_EMAIL, STATUS_URL } from "@/lib/publicPages";
 
 const primaryNav = [
   { href: "/", label: "Home", icon: House },
@@ -201,6 +201,7 @@ export function PublicShell({
             {[["/privacy/", "Privacy"], ["/terms/", "Terms"], ["/impressum/", "Contact and legal notice"], ["/security/", "Security"], ["/faq/", "FAQ"]].map(([href, label]) =>
               <Link key={href} href={href} className="hover:underline">{label}</Link>)}
             <a href="/.well-known/security.txt" className="hover:underline">security.txt</a>
+            <a href={STATUS_URL} className="hover:underline" rel="noopener">Service status</a>
             <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">Contact</a>
           </nav>
           <span className="sm:ml-auto">© {new Date().getFullYear()} {BRAND}</span>
@@ -266,6 +267,7 @@ export function PublicShell({
               </li>
               <li><Link href="/impressum/" className="hover:underline">Contact and legal notice</Link></li>
               <li><a href="/.well-known/security.txt" className="hover:underline">security.txt</a></li>
+              <li><a href={STATUS_URL} className="hover:underline" rel="noopener">Service status</a></li>
               {!account && <li>
                 <Link href="/login/" className="hover:underline">Workspace sign-in</Link>
               </li>}

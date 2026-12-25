@@ -113,7 +113,7 @@ def test_template_is_read_only_with_external_id():
     assert stmt[0]["Principal"] == {"AWS": {"Ref": "TrustedPrincipalArn"}}
     assert stmt[0]["Condition"] == {"StringEquals": {"sts:ExternalId": {"Ref": "ExternalId"}}}
     actions = [a for p in props["Policies"] for s in p["PolicyDocument"]["Statement"] for a in s["Action"]]
-    assert actions == ["ce:GetCostAndUsage"]
+    assert actions == ["ce:GetCostAndUsage", *aws.DATA_READ_ACTIONS]  # read-only metadata (ASM-F-045)
     text = aws.template()
     assert "AdministratorAccess" not in text and "ReadOnlyAccess\n" not in text and "*:*" not in text
 

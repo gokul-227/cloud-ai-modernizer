@@ -148,7 +148,14 @@ async def test_repository_answers_on_shared_ai_keys_are_capped_per_day(client, m
 
     monkeypatch.setattr(explore.gateway, "providers", lambda settings: [True])
     monkeypatch.setattr(explore.gateway, "complete_json", complete)
-    monkeypatch.setattr(repository, "PLATFORM_EXPLORE_PER_DAY", 2)
+    from acf.domains.billing import entitlements
+
+    real_limit = entitlements.limit
+
+    async def small(session, org, key):
+        return 2 if key == "platform_explore_per_day" else await real_limit(session, org, key)
+
+    monkeypatch.setattr(entitlements, "limit", small)
     u = await make_user("explore")
     pid = await setup_project(u)
     buf = io.BytesIO()

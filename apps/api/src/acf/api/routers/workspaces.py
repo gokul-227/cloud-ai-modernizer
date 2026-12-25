@@ -17,6 +17,7 @@ from acf.api.deps import OrgDep
 from acf.api.routers.access import _check_grant
 from acf.domains.audit.models import AuditEvent
 from acf.domains.audit.service import record, verify_chain
+from acf.domains.billing import entitlements
 from acf.domains.tenancy.models import Membership, RoleAssignment
 from acf.domains.workspace.models import Environment, Project, Workspace
 from acf.errors import Conflict, NotFound
@@ -329,6 +330,9 @@ async def _project(ctx: OrgDep, project_id: uuid.UUID) -> Project:
 async def create_project(body: ProjectIn, request: Request, ctx: OrgDep) -> JSONResponse:
     await ctx.require_scoped(P.PROJECT_CREATE, workspace_id=body.workspace_id)
     await _workspace(ctx, body.workspace_id)
+    await entitlements.require(
+        ctx.session, ctx.org_id, "projects", await ctx.session.scalar(select(func.count()).select_from(Project)) or 0
+    )
 
     async def handler() -> tuple[int, ProjectOut]:
         p = Project(

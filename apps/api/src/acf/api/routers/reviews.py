@@ -13,14 +13,16 @@ from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import CursorResult, Select, case, func, select, text, update
+from sqlalchemy import CursorResult, Select, and_, case, func, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.api.common import ListLimit, Offset, Page, count, paginate
 from acf.api.deps import OrgDep, SettingsDep, _bind
+from acf.config import get_settings
 from acf.db import sessionmaker
 from acf.domains.audit.service import record
+from acf.domains.billing import entitlements
 from acf.domains.review import engine, fetch
 from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
@@ -144,9 +146,11 @@ async def upload_archive(
 ) -> SourceOut:
     p = await _project(ctx, project_id)
     await ctx.require_scoped(P.REPO_ANALYZE, workspace_id=p.workspace_id, project_id=p.id)
-    data = await file.read(settings.max_upload_bytes + 1)
-    if len(data) > settings.max_upload_bytes:
-        raise ProblemError(413, "too_large", f"Archives are limited to {settings.max_upload_bytes // 1_000_000} MB")
+    plan_mb = await entitlements.limit(ctx.session, ctx.org_id, "max_upload_mb") or 0
+    cap = min(settings.max_upload_bytes, plan_mb * 1_000_000)
+    data = await file.read(cap + 1)
+    if len(data) > cap:
+        raise ProblemError(413, "too_large", f"Archives are limited to {cap // 1_000_000} MB")
     return await _store_archive(ctx, settings, p, name or file.filename or "upload.zip", data, None, "archive")
 
 
@@ -403,6 +407,15 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
         )
     active = Review.project_id == p.id, Review.status.in_(["queued", "running"])
     stale = Review.created_at < func.now() - text("interval '30 minutes'")
+    if get_settings().review_worker:
+        # With the durable queue a long wait or run is not an interruption: only reviews without a live job are.
+        stale = and_(
+            stale,
+            text(
+                "NOT EXISTS (SELECT FROM review_jobs j WHERE j.review_id = reviews.id"
+                " AND j.status IN ('queued', 'running'))"
+            ),
+        )
     await ctx.session.execute(
         update(Review)
         .where(*active, stale)

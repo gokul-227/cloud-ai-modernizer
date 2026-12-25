@@ -10,6 +10,7 @@ from sqlalchemy import text
 
 from acf.api.deps import OrgDep, SettingsDep
 from acf.domains.audit.service import record
+from acf.domains.billing import entitlements
 from acf.domains.integrations.secrets_box import SecretsBoxError, seal
 from acf.domains.review.ai_url import target
 from acf.domains.review.gateway import probe
@@ -75,9 +76,12 @@ async def audit(ctx: OrgDep, row: AIProvider, action: str) -> None:
 @router.get("")
 async def listing(ctx: OrgDep, settings: SettingsDep) -> dict[str, object]:
     authorize(ctx)
+    rows = await entries(ctx.session, ctx.org_id)
     return {
-        "items": [masked(row) for row in await entries(ctx.session, ctx.org_id)],
-        "platform_fallback": settings.platform_ai_fallback,
+        "items": [masked(row) for row in rows],
+        # Platform providers serve only the trial of organizations without a provider of their own.
+        "platform_fallback": settings.platform_ai_fallback and not rows,
+        "policy": "own_provider_only",
     }
 
 
@@ -111,8 +115,9 @@ async def apply(row: AIProvider, body: ProviderInput, settings: SettingsDep) -> 
 @router.post("", status_code=201)
 async def create(ctx: OrgDep, settings: SettingsDep, body: ProviderInput) -> dict[str, object]:
     rows = await locked(ctx)
-    if len(rows) >= 3:
-        raise ProblemError(409, "limit", "You can save up to three providers.")
+    cap = await entitlements.limit(ctx.session, ctx.org_id, "ai_providers") or 0
+    if len(rows) >= cap:
+        raise ProblemError(409, "limit", f"You can save up to {cap} providers.")
     row = AIProvider(organization_id=ctx.org_id, priority=len(rows) + 1)
     await apply(row, body, settings)
     ctx.session.add(row)

@@ -1,0 +1,15 @@
+{
+  "name": "ingest",
+  "tasks": [
+    {
+      "task_key": "load",
+      "new_cluster": {
+        "spark_version": "15.4.x-scala2.12",
+        "node_type_id": "i3.xlarge",
+        "autoscale": {"min_workers": 1, "max_workers": 6},
+        "aws_attributes": {"availability": "SPOT_WITH_FALLBACK"}
+      },
+      "notebook_task": {"notebook_path": "/Jobs/ingest"}
+    }
+  ]
+}

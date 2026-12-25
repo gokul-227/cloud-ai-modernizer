@@ -149,3 +149,26 @@ it("tells platform staff to close their staff role first and shows the server's 
   fireEvent.click(within(dialog).getByRole("button", { name: "Delete my account" }));
   expect((await within(dialog).findByRole("alert")).textContent).toContain("close your staff role in the staff console");
 });
+
+it("saves the review-ready email preference and says when email is not set up", async () => {
+  const bodies: unknown[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/api/v1/me/preferences")) {
+      if (init?.method === "PUT") {
+        bodies.push(JSON.parse(String(init.body)));
+        return Response.json({ review_ready: true, email_available: false });
+      }
+      return Response.json({ review_ready: false, email_available: false });
+    }
+    if (url.endsWith("/api/v1/me")) return Response.json(me);
+    return Response.json({});
+  });
+  render(<Providers><Account /></Providers>);
+  const box = await screen.findByRole("checkbox", { name: /review in one of my organizations is ready/ });
+  expect((box as HTMLInputElement).checked).toBe(false);
+  expect(screen.getByText(/Email delivery is not set up on this platform yet/)).toBeTruthy();
+  fireEvent.click(box);
+  await vi.waitFor(() => expect(bodies).toEqual([{ review_ready: true }]));
+  await vi.waitFor(() => expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true));
+});

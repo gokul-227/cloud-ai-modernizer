@@ -11,7 +11,7 @@ import { api, session, type Member, type Org, type Page, type Role } from "@/lib
 import { pageTotal, useRecentProjects, useWorkspaces } from "@/lib/lists";
 import { useCurrentMembership } from "@/lib/hooks";
 import { leaveErrorMessage, leaveOrganization } from "@/lib/membership";
-import { ChevronRight, ClipboardList, KeyRound, Layers, Sparkles, Users } from "lucide-react";
+import { Activity, ChevronRight, ClipboardList, Gauge, KeyRound, Layers, Sparkles, Users } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { IconTile, type Tone } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
@@ -67,6 +67,8 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
   const shortcuts = [
     { href: "/app/members/", icon: Users, tone: "slate" as Tone, title: "People and roles", text: access.can("members:manage") ? "Invite members and manage access" : "See who can access this organization" },
     ["org_owner", "org_admin"].includes(membership?.role_key ?? "") && { href: "/app/settings/ai-provider/", icon: Sparkles, tone: "slate" as Tone, title: "AI provider", text: "Add your own AI key and set the order" },
+    ["org_owner", "org_admin"].includes(membership?.role_key ?? "") && { href: "/app/settings/usage/", icon: Activity, tone: "slate" as Tone, title: "Usage", text: "AI calls, tokens and free trial left" },
+    { href: "/app/settings/plan/", icon: Gauge, tone: "slate" as Tone, title: "Plan", text: "What this organization's plan includes" },
     { href: "/app/workspaces/", icon: Layers, tone: "slate" as Tone, title: "Workspaces", text: "Group the organization’s projects" },
     access.can("apikeys:manage") && { href: "/app/api-keys/", icon: KeyRound, tone: "slate" as Tone, title: "API keys", text: "Give automation its own access" },
     access.can("audit:read") && { href: "/app/audit/", icon: ClipboardList, tone: "slate" as Tone, title: "Audit log", text: "See who changed what, and when" },

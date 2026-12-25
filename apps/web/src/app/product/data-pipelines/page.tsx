@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { shippedChecks } from "@/lib/dataChecks";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/data-pipelines/");
 
 const supportedTech = [
+  ["AWS Glue", "Job definitions in Terraform and CloudFormation, and Glue job scripts (DynamicFrame reads and writes)."],
+  ["Amazon Redshift", "Table DDL, COPY and INSERT statements, and cluster definitions in Terraform and CloudFormation."],
   ["Apache Airflow", "DAGs, TaskFlow decorators, task definitions and upstream/downstream dependencies."],
   ["dbt", "Models, ref()/source() lineage links, Jinja-adjacent references and schema test declarations."],
   ["Apache Spark", "PySpark and Scala job definitions and read/write pipeline operations."],
@@ -64,6 +67,24 @@ export default function DataPipelinesPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section className="panel p-6">
+        <h2 className="text-xl font-bold">Data-engineering checks</h2>
+        <p className="mt-2 text-fg-muted">
+          Each finding links to the file and line it came from and appears in the review and in the exported report,
+          grouped by technology, with a lineage diagram.
+        </p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {shippedChecks.map(([tech, checks]) => (
+            <article key={tech}>
+              <h3 className="font-semibold">{tech}</h3>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-fg-muted">
+                {checks.map((c) => <li key={c}>{c}</li>)}
+              </ul>
+            </article>
+          ))}
         </div>
       </section>
 

@@ -14,3 +14,18 @@ it("describes self-service export and deletion and what organizations keep after
   expect(text).not.toMatch(/only by an anonymous ID/);
   expect(screen.getByText("Last updated: 25 December 2026")).toBeTruthy();
 });
+
+it("discloses product analytics without content and the own-provider rule", () => {
+  render(<Privacy />);
+  const text = document.body.textContent!;
+  expect(text).toContain("never your code, documents, names or email address");
+  expect(text).toContain("without cookies or session recordings");
+  expect(text).toContain("the platform's providers are never used");
+});
+
+it("states how long audit records are kept", () => {
+  render(<Privacy />);
+  const text = document.body.textContent!;
+  expect(text).toContain("deleted automatically one year after they happen");
+  expect(text).toContain("Organizations keep their audit history for one year (see above)");
+});

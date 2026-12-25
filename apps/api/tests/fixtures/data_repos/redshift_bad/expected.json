@@ -1,0 +1,3 @@
+["data.redshift.unencrypted", "data.redshift.public", "data.redshift.vpc_routing", "data.redshift.snapshots",
+ "data.redshift.legacy_nodes", "data.redshift.dist", "data.redshift.sortkey", "data.redshift.encode_raw",
+ "data.redshift.insert_values", "data.redshift.load_analyze"]

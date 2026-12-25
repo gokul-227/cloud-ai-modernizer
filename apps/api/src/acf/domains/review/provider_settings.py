@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from acf.config import Settings
 from acf.db import Base
+from acf.domains.billing import entitlements
 from acf.domains.integrations.secrets_box import SecretsBoxError, open_token
 from acf.domains.review.gateway import Provider
 
@@ -51,6 +52,10 @@ async def scoped_settings(
             continue
     scoped._org_providers = tuple(available)
     scoped._platform_used = False
+    if available:
+        # Policy (ASM-F-005): an organization with its own provider never has its code sent to the
+        # platform's shared providers, not even when its own provider fails. Platform keys serve only the trial.
+        scoped.platform_ai_fallback = False
     if scoped.platform_ai_fallback:
         # The trial belongs to the person who created this organization and is shared by every organization
         # they created (acf.trial_used); the lock serialises reservations for that person.
@@ -67,8 +72,12 @@ async def scoped_settings(
         )
         if consumed:
             return scoped
+        # Trial counted per person across the organisations they created (acf.trial_used, owner decision
+        # 2026-12-25), capped by the plan's trial limit when the plan sets one (None = no plan cap).
         used = await session.scalar(text("SELECT acf.trial_used()"))
-        if followup or (used or 0) >= scoped.trial_ai_reviews:
+        plan_cap = await entitlements.limit(session, org, "trial_ai_reviews")
+        cap = scoped.trial_ai_reviews if plan_cap is None else min(scoped.trial_ai_reviews, plan_cap)
+        if followup or (used or 0) >= cap:
             scoped.platform_ai_fallback = False
             scoped._trial_exhausted = not available
         elif review_id:
@@ -80,6 +89,22 @@ async def scoped_settings(
                 params,
             )
     return scoped
+
+
+async def trial_used(session: AsyncSession, org: uuid.UUID) -> int:
+    """Trial reviews counted for the organization (completed or in flight), for display."""
+    used = await session.scalar(
+        text("""
+        SELECT count(*) FROM (
+          SELECT review_id FROM review_trial WHERE organization_id=:org
+            AND (expires_at IS NULL OR expires_at>now())
+          UNION
+          SELECT id FROM reviews WHERE organization_id=:org AND status='completed'
+            AND coverage->'ai'->>'used'='true' AND coverage->'ai'->>'platform' IS NULL
+        ) AS assisted"""),
+        {"org": org},
+    )
+    return int(used or 0)
 
 
 async def finish_trial(session: AsyncSession, org: uuid.UUID, rid: uuid.UUID, used: bool) -> None:

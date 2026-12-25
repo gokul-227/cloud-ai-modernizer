@@ -1,0 +1,10 @@
+{
+  "name": "ingest",
+  "tasks": [
+    {
+      "task_key": "load",
+      "existing_cluster_id": "0101-000000-abcdefgh",
+      "notebook_task": {"notebook_path": "/Jobs/ingest"}
+    }
+  ]
+}

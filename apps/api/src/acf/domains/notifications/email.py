@@ -1,0 +1,149 @@
+"""Transactional email (ASM-F-011): provider-agnostic, off unless a provider is configured.
+
+Mails are written to ``email_outbox`` in the transaction of the action that caused them, then sent by
+``drain_once`` (run in the background by the API process, or later by a worker). Supported providers:
+Brevo's HTTP API and plain SMTP with STARTTLS. Mails carry no code or findings, only short notices with
+a link back to the app and a line saying how to manage email preferences."""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import smtplib
+import ssl
+import uuid
+from email.message import EmailMessage
+from typing import Any
+
+import httpx
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from acf.config import Settings, get_settings
+
+log = logging.getLogger("acf.email")
+
+POLL_SECONDS = 15.0
+_task: asyncio.Task[None] | None = None
+
+
+def enabled(settings: Settings | None = None) -> bool:
+    s = settings or get_settings()
+    if s.email_provider == "brevo":
+        return bool(s.brevo_api_key)
+    if s.email_provider == "smtp":
+        return bool(s.smtp_host)
+    return False
+
+
+def _footer(settings: Settings) -> str:
+    return (
+        f"\n\n--\n{settings.brand_name}\n"
+        f"Manage email preferences: {settings.public_base_url.rstrip('/')}/app/settings/account/\n"
+        f"Questions: {settings.email_from}\n"
+    )
+
+
+async def enqueue(session: AsyncSession, *, org_id: uuid.UUID, kind: str, to: str, subject: str, body: str) -> bool:
+    """Queue one mail in the caller's transaction. Returns False (and queues nothing) when email is off."""
+    settings = get_settings()
+    if not enabled(settings):
+        return False
+    await session.execute(
+        text("""INSERT INTO email_outbox(organization_id, kind, to_email, subject, body_text)
+            VALUES (:org, :kind, :to, :subject, :body)"""),
+        {"org": org_id, "kind": kind, "to": to, "subject": subject[:200], "body": (body + _footer(settings))[:8000]},
+    )
+    return True
+
+
+async def _brevo(settings: Settings, row: Any, transport: httpx.AsyncBaseTransport | None) -> None:
+    assert settings.brevo_api_key is not None
+    async with httpx.AsyncClient(timeout=20, transport=transport) as client:
+        r = await client.post(
+            settings.brevo_api_url,
+            headers={"api-key": settings.brevo_api_key.get_secret_value(), "accept": "application/json"},
+            json={
+                "sender": {"email": settings.email_from, "name": settings.brand_name},
+                "to": [{"email": row.to_email}],
+                "subject": row.subject,
+                "textContent": row.body_text,
+            },
+        )
+    if not r.is_success:
+        raise RuntimeError(f"provider answered HTTP {r.status_code}")
+
+
+def _smtp_send(settings: Settings, row: Any) -> None:
+    msg = EmailMessage()
+    msg["From"] = f"{settings.brand_name} <{settings.email_from}>"
+    msg["To"] = row.to_email
+    msg["Subject"] = row.subject
+    msg.set_content(row.body_text)
+    with smtplib.SMTP(settings.smtp_host or "", settings.smtp_port, timeout=20) as smtp:
+        smtp.starttls(context=ssl.create_default_context())
+        if settings.smtp_username and settings.smtp_password:
+            smtp.login(settings.smtp_username, settings.smtp_password.get_secret_value())
+        smtp.send_message(msg)
+
+
+async def send(settings: Settings, row: Any, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    if settings.email_provider == "brevo":
+        await _brevo(settings, row, transport)
+    else:
+        await asyncio.to_thread(_smtp_send, settings, row)
+
+
+async def drain_once(limit: int = 20, transport: httpx.AsyncBaseTransport | None = None) -> int:
+    """Claim due mails, send them and record the outcome. Returns the number delivered."""
+    settings = get_settings()
+    if not enabled(settings):
+        return 0
+    from acf.db import sessionmaker
+
+    async with sessionmaker()() as s, s.begin():
+        rows = (await s.execute(text("SELECT * FROM acf.email_claim(:n)"), {"n": limit})).all()
+    delivered = 0
+    for row in rows:
+        error = ""
+        try:
+            if row.to_email:
+                await send(settings, row, transport)
+                delivered += 1
+            else:
+                error = "no recipient"
+        except Exception as exc:  # provider or network failure: retried with backoff
+            error = type(exc).__name__ + ": " + str(exc)[:150]
+            log.warning("email %s (%s) not sent, attempt %d: %s", row.id, row.kind, row.attempts, type(exc).__name__)
+        async with sessionmaker()() as s, s.begin():
+            await s.execute(
+                text("SELECT acf.email_done(:id, :ok, :err)"), {"id": row.id, "ok": not error, "err": error}
+            )
+    return delivered
+
+
+async def _loop() -> None:
+    while True:
+        try:
+            await drain_once()
+        except Exception:
+            log.exception("email outbox drain failed")
+        await asyncio.sleep(POLL_SECONDS)
+
+
+def start() -> None:
+    """Start the background sender (API lifespan) when a provider is configured."""
+    global _task
+    if enabled() and _task is None:
+        _task = asyncio.get_running_loop().create_task(_loop())
+        log.info("email sender started (%s)", get_settings().email_provider)
+
+
+async def stop() -> None:
+    global _task
+    if _task is not None:
+        _task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await _task
+        _task = None

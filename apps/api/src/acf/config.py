@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     max_concurrent_reviews: int = Field(default=2, ge=1, le=16)
     # Hours between data-retention clean-up runs in the API process (0 turns the job off).
     retention_interval_hours: float = Field(default=24, ge=0, le=168)
+    # ASM-F-004: true -> the API only enqueues reviews and the acf-worker container (python -m acf.worker)
+    # runs them from the durable review_jobs queue. false (default) keeps today's in-process path.
+    review_worker: bool = False
+    review_job_lease_seconds: int = Field(default=120, ge=30, le=3600)
+    # ASM-F-012: remove uploaded/imported source archives after this many days. 0 = off (owner decision pending).
+    archive_retention_days: int = Field(default=0, ge=0, le=3650)
 
     # GitHub App (registered once by the platform owner; see docs/integrations/github-app.md)
     public_api_url: str = "http://127.0.0.1:8000"
@@ -105,6 +111,27 @@ class Settings(BaseSettings):
     # Per client IP, for POST requests under /api/v1/auth/ (demo passcode, magic code, OAuth exchanges).
     auth_rate_limit_per_minute: int = 20
     log_level: str = "INFO"
+    # Error tracking: DSN of the self-hosted GlitchTip project (Sentry protocol). Unset -> off.
+    sentry_dsn: SecretStr | None = None
+    release: str = ""  # image tag / commit, shown on error events
+    # Product analytics forwarding (server-side only). Unset key -> no-op. EU cloud by default.
+    posthog_key: SecretStr | None = None
+    posthog_host: str = "https://eu.i.posthog.com"
+    # Transactional email (invitations, review ready). "none" -> off; invitations keep the copy-link flow.
+    email_provider: Literal["none", "brevo", "smtp"] = "none"
+    email_from: str = "contact@ai-software-modernizer.com"
+    brevo_api_key: SecretStr | None = None
+    brevo_api_url: str = "https://api.brevo.com/v3/smtp/email"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    # Plans and billing (ASM-F-100..102). Billing stays OFF in production; Stripe TEST keys only.
+    plans_file: str = ""  # empty -> bundled acf/domains/billing/plans.yaml
+    billing_enabled: bool = False
+    stripe_secret_key: SecretStr | None = None
+    stripe_webhook_secret: SecretStr | None = None
+    stripe_api_url: str = "https://api.stripe.com"
 
     @field_validator(
         "encryption_key",
@@ -119,6 +146,12 @@ class Settings(BaseSettings):
         "groq_api_key",
         "cloudflare_ai_token",
         "cloud_oidc_private_key",
+        "sentry_dsn",
+        "posthog_key",
+        "brevo_api_key",
+        "smtp_password",
+        "stripe_secret_key",
+        "stripe_webhook_secret",
         mode="before",
     )
     @classmethod
@@ -126,6 +159,14 @@ class Settings(BaseSettings):
         # Compose passes `${VAR:-}`, i.e. an empty string, when a secret is not configured. SecretStr("") is truthy,
         # so without this an empty signing secret would be used as an (empty) HMAC key instead of disabling the feature.
         return None if isinstance(value, str) and not value.strip() else value
+
+    @model_validator(mode="after")
+    def _stripe_test_only(self) -> Settings:
+        # Owner rule: no real charges. Live keys are refused outright, whatever the environment.
+        key = self.stripe_secret_key.get_secret_value() if self.stripe_secret_key else ""
+        if key and not key.startswith(("sk_test_", "rk_test_")):
+            raise ValueError("ACF_STRIPE_SECRET_KEY must be a Stripe TEST key (sk_test_/rk_test_)")
+        return self
 
     @model_validator(mode="after")
     def _safe_production(self) -> Settings:

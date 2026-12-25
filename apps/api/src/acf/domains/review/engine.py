@@ -22,8 +22,9 @@ from sqlalchemy import text as sql_text
 from acf.api.deps import _bind
 from acf.config import Settings, get_settings
 from acf.db import sessionmaker
+from acf.domains.analytics import service as analytics
 from acf.domains.integrations import cloud as cloud_connector
-from acf.domains.review import ai, cloud_map, cloud_reco
+from acf.domains.review import ai, cloud_map, cloud_reco, usage
 from acf.domains.review.analyzers import (
     architecture,
     cost,
@@ -96,6 +97,21 @@ def score(findings: list[RawFinding], analysed: set[str]) -> tuple[dict[str, obj
         scores[area] = max(0, round(100 * math.exp(-penalty / SCALE)))
     vals = [v for v in scores.values() if isinstance(v, int)]
     return scores, (round(sum(vals) / len(vals), 1) if vals else None)
+
+
+def data_score(findings: list[RawFinding]) -> dict[str, object]:
+    """Data platform sub-score (ASM-F-042), shown inside the Data pipelines tab only: the same formula as an
+    area score, over the data pipeline findings, so top-level scores and older reports stay comparable."""
+    issues = sorted(
+        ({"rule_id": f.rule_id, "severity": f.severity, "weight": WEIGHT.get(f.severity, 0)} for f in findings),
+        key=lambda i: (-int(str(i["weight"])), str(i["rule_id"])),
+    )
+    penalty = sum(int(str(i["weight"])) * DECAY**n for n, i in enumerate(issues))
+    return {
+        "value": max(0, round(100 * math.exp(-penalty / SCALE))),
+        "issues": issues,
+        "method": "Same formula as the area scores, over data pipeline findings only; not part of the overall score.",
+    }
 
 
 def score_coverage(analysed: set[str]) -> dict[str, object]:
@@ -171,7 +187,7 @@ def _slots(settings: Settings) -> asyncio.Semaphore:
 async def run_review(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
     settings = get_settings()
     try:
-        async with _review_lock(org_id), _slots(settings):
+        async with _review_lock(org_id), _slots(settings), usage.metered(org_id, review_id):
             completed = await _run(settings, org_id, review_id)
     except Exception as exc:
         log.error("review %s failed (%s)", review_id, type(exc).__name__)
@@ -306,7 +322,10 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         await _set(org_id, review_id, stage="static analysis")
         profile = await asyncio.to_thread(inventory.profile, snap)
         found += inventory.findings(profile)
-        profile["pipelines"], pipeline_findings = await asyncio.to_thread(pipelines.analyze, snap)
+        pipeline_data, pipeline_findings = await asyncio.to_thread(pipelines.analyze, snap)
+        if pipeline_data.get("inventory"):
+            pipeline_data["score"] = data_score(pipeline_findings)
+        profile["pipelines"] = pipeline_data
         found += pipeline_findings
         graph = await asyncio.to_thread(architecture.extract, snap)
         profile["current_architecture"] = graph
@@ -458,6 +477,9 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         platform = bool(ai_status.get("used") and settings._platform_used)
         ai_status["platform"] = platform
         await finish_trial(s, org_id, review_id, platform)
+        await analytics.emit(
+            s, "review_completed", org_id=org_id, props={"ai": bool(ai_status.get("used")), "platform": platform}
+        )
         for f in found:
             s.add(
                 Finding(
@@ -608,7 +630,8 @@ async def _retry_loop(
         retry: dict[str, object] = {"pending": True, "attempts": attempt, "max_attempts": len(delays)}
         async with _review_lock(org_id):
             try:
-                result = await call()
+                async with usage.metered(org_id, review_id):
+                    result = await call()
             except expected as exc:
                 if not ai.retryable(exc):
                     retry.update(pending=False, last_error=str(exc)[:300])
@@ -971,7 +994,27 @@ async def resume_cloud_retries() -> int:
 
 
 def schedule(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
-    _spawn(run_review(org_id, review_id))
+    if get_settings().review_worker:
+        _spawn(enqueue(org_id, review_id))
+    else:
+        _spawn(run_review(org_id, review_id))
+
+
+async def enqueue(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
+    """Worker mode: put the committed review on the durable queue. If this process stops before it does,
+    the worker adopts the queued review after ten minutes (acf.review_job_adopt)."""
+    if not await _wait_committed(org_id, review_id):
+        log.warning("review %s was never committed; not queued", review_id)
+        return
+    async with sessionmaker()() as s, s.begin():
+        await _bind(s, org=org_id, user=None, principal="system:review")
+        await s.execute(
+            sql_text(
+                "INSERT INTO review_jobs (organization_id, review_id) VALUES (:o, :r)"
+                " ON CONFLICT (review_id) DO NOTHING"
+            ),
+            {"o": org_id, "r": review_id},
+        )
 
 
 async def cancel_background_tasks() -> None:

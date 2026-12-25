@@ -24,6 +24,18 @@ def test_production_refuses_dev_auth():
         Settings(environment="production", auth_mode="workos", workos_client_id=None)
 
 
+def test_live_compose_runs_as_production():
+    """ASM-F-006: the live stack is labelled production, so production validators and log labels apply."""
+    from pathlib import Path
+
+    import yaml
+
+    compose = Path(__file__).resolve().parents[3] / "infra/compose/compose.vm.yml"
+    env = yaml.safe_load(compose.read_text())["x-api-env"]
+    assert env["ACF_ENVIRONMENT"] == "production"
+    assert env["ACF_PLATFORM_AI_FALLBACK"] == "true"  # trial only; see ASM-F-005
+
+
 def test_role_matrix():
     assert len(BUILTIN_ROLES) == 11  # + platform Super Admin flag = the spec's twelve roles
     assert P.APPROVAL_CRITICAL in BUILTIN_ROLES["cto"].permissions

@@ -77,6 +77,7 @@ async def test_staff_matrix(client, make_user, owner_db, app_db):
             "organizations",
             "jobs",
             "usage",
+            "funnel",
             "flags",
             "audit",
             "operators",
@@ -178,7 +179,8 @@ async def test_staff_reviews_and_sharing(client, make_user, owner_db):
     assert (await client.post(base + "/share", headers=customer.h(), json={})).status_code == 201
     r = await client.get(ROOT + "/usage", headers=staff.h(), params={"q": customer.org})
     usage = r.json()["items"][0]
-    assert usage["reviews"] == 1 and usage["model_calls"] is None and usage["model_tokens"] is None
+    # ASM-F-091: counted from the AI usage ledger; no AI provider runs in tests, so a real zero.
+    assert usage["reviews"] == 1 and usage["model_calls"] == 0 and usage["model_tokens"] == 0
     r = await client.get(ROOT + "/jobs", headers=staff.h(), params={"q": "completed"})
     job = next(j for j in r.json()["items"] if j["id"] == rid)
     assert job["duration_seconds"] >= 0 and job["error_code"] is None

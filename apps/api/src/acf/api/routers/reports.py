@@ -18,7 +18,7 @@ from acf.api.common import ListLimit, Offset
 from acf.api.deps import OrgDep, SessionDep, _bind
 from acf.domains.audit.service import Actor, record
 from acf.domains.platform.service import feature_enabled
-from acf.domains.review import report
+from acf.domains.review import lineage, report
 from acf.domains.review.models import Finding, Review
 from acf.domains.review.shares import MAX_DAYS, ReviewShare, new_token, token_hash
 from acf.domains.tenancy.models import Organization
@@ -100,6 +100,28 @@ async def export_review(
     if format == "md":
         return Response(report.to_markdown(data), media_type=MEDIA["md"], headers=disposition)
     return _html_response(report.to_html(data, diagrams), diagrams, **disposition)
+
+
+@router.get("/reviews/{review_id}/lineage")
+async def review_lineage(
+    review_id: uuid.UUID, ctx: OrgDep, format: Literal["json", "mermaid", "md"] = Query("json")
+) -> Response:
+    """Data lineage diagram (ASM-F-037), built in code from the review's pipeline scan."""
+    rv, p = await _readable(ctx, review_id)
+    data = lineage.mermaid(report._d(rv.profile).get("pipelines"))
+    if format == "json":
+        return Response(json.dumps(data), media_type=MEDIA["json"])
+    if not data["mermaid"]:
+        raise ProblemError(404, "no_lineage", "No data lineage was found in this review")
+    stamp = (rv.finished_at or rv.created_at).strftime("%Y%m%d")
+    name = f"{_slug(p.name)}-lineage-{stamp}"
+    if format == "mermaid":
+        disposition = {"Content-Disposition": f'attachment; filename="{name}.mmd"'}
+        return Response(str(data["mermaid"]), media_type="text/plain; charset=utf-8", headers=disposition)
+    body = (
+        f"# Data lineage: {report._md(p.name)}\n\n{report._lineage_note(data)}\n\n```mermaid\n{data['mermaid']}\n```\n"
+    )
+    return Response(body, media_type=MEDIA["md"], headers={"Content-Disposition": f'attachment; filename="{name}.md"'})
 
 
 class ShareIn(BaseModel):

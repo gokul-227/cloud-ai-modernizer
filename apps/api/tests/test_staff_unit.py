@@ -57,7 +57,7 @@ async def test_contract(kind, monkeypatch):
     monkeypatch.setattr(staff.service, "change", AsyncMock(return_value="ok"))
     headers = {"Authorization": "Bearer acf_mcp"} if kind == "key" else {}
     paths = app.openapi()["paths"]
-    assert len(paths) == 15
+    assert len(paths) == 16  # + /funnel (ASM-F-010)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         malformed = await client.post(
             "/api/v1/staff/users/search", content="{", headers={"Content-Type": "application/json"}
