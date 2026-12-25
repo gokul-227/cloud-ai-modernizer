@@ -107,8 +107,9 @@ class Usage(BaseModel):
     id: UUID
     name: str
     reviews: int
-    model_calls: int | None
+    model_calls: int | None  # this calendar month (UTC), from the AI usage ledger
     model_tokens: int | None
+    platform_calls: int | None = None
 
 
 class Feature(BaseModel):

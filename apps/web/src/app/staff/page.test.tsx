@@ -30,10 +30,18 @@ it("does not render a directory after denial", async () => {
 });
 
 it("distinguishes missing usage from zero", async () => {
-  const fetcher = open("usage",{ items:[{name:"Organization",reviews:0,model_tokens:null,model_calls:null}] });
+  const fetcher = open("usage",{ items:[{name:"Organization",reviews:0,model_tokens:null,model_calls:null,platform_calls:null}] });
   await screen.findByText("0");
-  expect(screen.getAllByText("Not recorded")).toHaveLength(2);
+  expect(screen.getAllByText("Not recorded")).toHaveLength(3);
   for (const [,init] of fetcher.mock.calls) expect(init?.headers).not.toHaveProperty("X-Organization-Id");
+});
+
+it("shows this month's AI calls and tokens per organization", async () => {
+  open("usage",{ items:[{name:"Organization",reviews:2,model_tokens:4321,model_calls:7,platform_calls:5}] });
+  await screen.findByText("4,321");
+  expect(screen.getAllByText("AI calls this month").length).toBeGreaterThan(0);
+  for (const value of ["7", "5"]) expect(screen.getByText(value)).toBeTruthy();
+  expect(screen.queryAllByText("Not recorded")).toHaveLength(0);
 });
 
 it("shows only the masked address until a reason is submitted", async () => {

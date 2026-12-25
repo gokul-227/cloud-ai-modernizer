@@ -21,7 +21,8 @@ NAMES = (
 FUNNEL = """SELECT to_char(w.week, 'YYYY-MM-DD') AS week,
       coalesce((SELECT jsonb_object_agg(name, n) FROM (
         SELECT name, count(*) n FROM public.product_events
-        WHERE occurred_at >= w.week AND occurred_at < w.week + interval '1 week' GROUP BY name) c), '{}'::jsonb) AS counts
+        WHERE occurred_at >= w.week AND occurred_at < w.week + interval '1 week' GROUP BY name) c),
+        '{}'::jsonb) AS counts
       FROM generate_series(date_trunc('week', now()) - interval '7 weeks', date_trunc('week', now()), interval '1 week')
         AS w(week)
       ORDER BY w.week DESC"""
@@ -39,7 +40,8 @@ def upgrade() -> None:
         organization_id uuid REFERENCES organizations(id) ON DELETE SET NULL,
         user_id uuid,
         name varchar(40) NOT NULL CHECK (name IN ({names})),
-        props jsonb NOT NULL DEFAULT '{{}}'::jsonb CHECK (jsonb_typeof(props) = 'object' AND length(props::text) <= 512),
+        props jsonb NOT NULL DEFAULT '{{}}'::jsonb
+          CHECK (jsonb_typeof(props) = 'object' AND length(props::text) <= 512),
         occurred_at timestamptz NOT NULL DEFAULT now())""")
     op.execute("CREATE INDEX ix_product_events_occurred ON product_events (occurred_at, name)")
     op.execute("ALTER TABLE product_events ENABLE ROW LEVEL SECURITY")

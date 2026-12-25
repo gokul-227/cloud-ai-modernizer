@@ -134,3 +134,24 @@ async def test_review_records_usage_and_admins_see_it(client, make_user, app_db,
                 "INSERT INTO ai_usage(organization_id,stage,provider,model,platform) VALUES($1,'x','x','x',true)",
                 uuid.UUID(owner.org),
             )
+
+
+async def test_staff_usage_shows_this_months_ledger_per_org(client, make_user, owner_db):
+    """ASM-F-091: the staff usage directory reports real counts from the ledger (no prompt text)."""
+    tenant, staff = await make_user("stusage"), await make_user("stusagestaff")
+    org = await tenant.create_org("Usage Counted Org")
+    staff_id = uuid.UUID((await client.get("/api/v1/me", headers=staff.h())).json()["id"])
+    await owner_db.execute("INSERT INTO acf.staff(user_id,role,created_by) VALUES($1,'support',$1)", staff_id)
+    for tin, tout, platform, when in [(100, 20, True, "now()"), (50, 5, False, "now()"), (999, 1, True, "old")]:
+        await owner_db.execute(
+            f"""INSERT INTO ai_usage(organization_id,stage,provider,model,tokens_in,tokens_out,platform,created_at)
+            VALUES($1,'review','groq','m',$2,$3,$4,{"now()" if when == "now()" else "now()-interval '40 days'"})""",
+            uuid.UUID(org),
+            tin,
+            tout,
+            platform,
+        )
+    r = await client.get("/api/v1/staff/usage", params={"q": org}, headers=staff.h())
+    assert r.status_code == 200, r.text
+    row = r.json()["items"][0]
+    assert (row["model_calls"], row["model_tokens"], row["platform_calls"]) == (2, 175, 1)
