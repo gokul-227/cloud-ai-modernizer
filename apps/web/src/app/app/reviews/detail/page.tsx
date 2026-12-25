@@ -463,7 +463,7 @@ function Report() {
             : <Card><IllustratedEmpty title="No architecture map for this review" scene="reviews"><p>Add code or infrastructure files to the project and run the review again to map components.</p></IllustratedEmpty></Card>)}
 
           {tab === "pipelines" && r.profile.pipelines && (
-            <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} />
+            <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} reviewId={r.id} />
           )}
 
           {tab === "cloud" && <CloudOptions view={cloudView(prof, r.target_cloud)} aiReason={r.coverage.ai?.used ? r.coverage.ai.partial_reason : r.coverage.ai?.reason} />}

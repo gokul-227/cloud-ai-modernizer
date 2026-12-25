@@ -1,9 +1,51 @@
-import { Badge, Card } from "@/components/ui";
-import type { Evidence, Finding } from "@/lib/api";
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Download } from "lucide-react";
+import { Badge, Button, Card } from "@/components/ui";
+import { api, type Evidence, type Finding } from "@/lib/api";
+import { MermaidDiagram } from "./MermaidDiagram";
 import { fileLink, type Pipelines } from "@/lib/pipelines";
 import { SEV_TONE } from "@/lib/reviewDetails";
 
-type Props = { project: string; data: Pipelines; findings?: Finding[] };
+type Props = { project: string; data: Pipelines; findings?: Finding[]; reviewId?: string };
+export type Lineage = { mermaid: string | null; edges: number; total: number; truncated: boolean };
+
+function save(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Lineage diagram built by the API from the pipeline scan (labels sanitised server-side). */
+function LineageDiagram({ reviewId }: { reviewId: string }) {
+  const q = useQuery({
+    queryKey: ["lineage", reviewId],
+    queryFn: () => api<Lineage>(`/api/v1/reviews/${reviewId}/lineage`),
+    retry: false,
+  });
+  const chart = q.data?.mermaid;
+  if (!chart) return null;
+  const md = "# Data lineage\n\n```mermaid\n" + chart + "\n```\n";
+  return (
+    <section aria-label="Lineage diagram" className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-semibold">Lineage diagram</h3>
+        {q.data?.truncated && <span className="text-fg-muted">Showing {q.data.edges} of {q.data.total} links.</span>}
+        <span className="ml-auto flex gap-2">
+          <Button size="sm" variant="secondary" onClick={() => save("lineage.mmd", chart, "text/plain")}><Download size={14} aria-hidden /> Mermaid</Button>
+          <Button size="sm" variant="secondary" onClick={() => save("lineage.md", md, "text/markdown")}><Download size={14} aria-hidden /> Markdown</Button>
+        </span>
+      </div>
+      <MermaidDiagram chart={chart} label="Data lineage diagram" />
+    </section>
+  );
+}
 
 // Rule id -> technology heading for the findings list.
 const FAMILIES: [RegExp, string][] = [
@@ -19,7 +61,7 @@ function grouped<T>(items: T[], key: (item: T) => string): [string, T[]][] {
   return [...out.entries()];
 }
 
-export function DataPipelines({ project, data, findings }: Props) {
+export function DataPipelines({ project, data, findings, reviewId }: Props) {
   function evidence(row: Partial<Evidence>) {
     const href = fileLink(project, row);
     const label = row.path + ":" + row.line;
@@ -48,6 +90,7 @@ export function DataPipelines({ project, data, findings }: Props) {
               </li>)}
             </ul>
           </details>
+          {reviewId && data.lineage.length > 0 && <LineageDiagram reviewId={reviewId} />}
           <details open>
             <summary className="cursor-pointer py-2 font-semibold">Lineage ({data.lineage.length})</summary>
             {!data.lineage.length && <p>No named inputs or outputs found.</p>}

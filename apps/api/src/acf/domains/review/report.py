@@ -16,6 +16,7 @@ import json
 from datetime import UTC, datetime
 from typing import Any
 
+from acf.domains.review import lineage
 from acf.domains.review.cloud_map import CLOUD_LABEL, target_clouds
 from acf.domains.review.models import AREAS, SEVERITIES
 from acf.domains.review.postprocess import NEEDS_VERIFICATION
@@ -159,6 +160,7 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "components": _l(_d(profile.get("current_architecture")).get("nodes")),
             "tooling": _l(targets.get("tooling")),
         },
+        "data_lineage": {"origin": "deterministic", **lineage.mermaid(_d(profile.get("pipelines")))},
         "cloud_options": {
             "origin": "ai",
             "options": _d(ai.get("cloud_options")),
@@ -205,6 +207,13 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "limitations": _limitations(coverage),
         },
     }
+
+
+def _lineage_note(dl: dict[str, Any]) -> str:
+    note = "Inputs and outputs named in the code (names set at run time may be missing)."
+    if dl.get("truncated"):
+        note += f" Showing {dl.get('edges')} of {dl.get('total')} links."
+    return note
 
 
 def _limitations(coverage: dict[str, Any]) -> list[str]:
@@ -299,6 +308,9 @@ def to_markdown(r: dict[str, Any]) -> str:
         o.append("No architecture was extracted (no code sources).")
     if ca["tooling"]:
         o += ["", "Tooling (not migrated): " + ", ".join(_md(t) for t in ca["tooling"])]
+    dl = r.get("data_lineage") or {}
+    if dl.get("mermaid"):
+        o += ["", "## Data lineage", "", _lineage_note(dl), "", "```mermaid", str(dl["mermaid"]), "```"]
     co = r["cloud_options"]
     o += ["", "## Cloud options (AI)", ""]
     if co["options"]:
@@ -494,6 +506,10 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append(_mermaid(ca["mermaid"]) or "<p>No architecture was extracted (no code sources).</p>")
     if ca["tooling"]:
         b.append(f"<p class='muted'>Tooling (not migrated): {_e(', '.join(map(str, ca['tooling'])))}</p>")
+    dl = r.get("data_lineage") or {}
+    if dl.get("mermaid"):
+        b.append("<h2>Data lineage</h2>")
+        b.append(f"<p class='muted'>{_e(_lineage_note(dl))}</p>" + _mermaid(dl["mermaid"]))
     co = r["cloud_options"]
     b.append(f"<h2>Cloud options {_ai()}</h2>")
     if co["options"]:
