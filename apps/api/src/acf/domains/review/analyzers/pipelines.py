@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
 from .data import airflow as airflow_rules
-from .data import glue, lake, platforms, redshift, streaming
+from .data import glue, governance, lake, platforms, redshift, streaming
 from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
@@ -454,6 +454,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
     warehouse = redshift.State()
     stream_state = streaming.State()
     lake_state = lake.State()
+    gov_state = governance.State()
     files = [f for f in snap.code_files() if valid(f.path)]
     roots = {(f.source_id, str(PurePosixPath(f.path).parent)) for f in files if f.path.endswith("dbt_project.yml")}
     for f in files:
@@ -470,6 +471,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
         root = next((str(p) for p in path.parents if (f.source_id, str(p)) in roots), None)
         s.root = f"{f.source_id}:{root}:"
         before = len(s.items)
+        governance.scan(s, f.path, text, gov_state, path.suffix in (".yml", ".yaml") and root is not None)
         tree: ast.Module | None = None
         bookmarks = bookmarks or glue.bookmarks_enabled(text)
         warehouse.context = warehouse.context or bool(redshift.CONTEXT.search(text[:200_000]))
@@ -588,6 +590,8 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
     out: Row = dict(inventory=s.items, lineage=s.edges, truncated=s.truncated)
     if readiness := lake.finish(lake_state):
         out["lake"] = readiness
+    if signals := governance.finish(s, gov_state, set(s.models), s.tested):
+        out["governance"] = signals
     return out, list(s.rules.values())
 
 

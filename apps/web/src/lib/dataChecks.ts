@@ -29,4 +29,8 @@ export const shippedChecks: [string, string[]][] = [
     "Databricks Runtime past end of support", "Databricks workers on on-demand capacity only",
     "Jobs running on all-purpose clusters",
   ]],
+  ["Data quality and governance", [
+    "dbt test coverage", "Great Expectations, Deequ, Soda, dbt-expectations and Elementary in use",
+    "Columns named like personal data without tags or masking (by name only)", "Data contracts and ownership metadata",
+  ]],
 ];

@@ -54,7 +54,7 @@ const FAMILIES: [RegExp, string][] = [
   [/^data\.(?:commit|idempotence)$/, "Kafka"], [/^data\.emr\./, "Amazon EMR"],
   [/^data\.(?:kinesis|firehose)\./, "Kinesis and Firehose"], [/^data\.msk\./, "Amazon MSK"],
   [/^data\.lambda\./, "Lambda stream consumers"], [/^data\.sfn\./, "Step Functions"],
-  [/^data\.snowflake\./, "Snowflake"], [/^data\.databricks\./, "Databricks"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
+  [/^data\.snowflake\./, "Snowflake"], [/^data\.databricks\./, "Databricks"], [/^data\.governance\./, "Data governance"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
 ];
 export const technology = (ruleId: string) => FAMILIES.find(([re]) => re.test(ruleId))?.[1] ?? "Other";
 
@@ -93,6 +93,23 @@ export function DataPipelines({ project, data, findings, reviewId }: Props) {
               </li>)}
             </ul>
           </details>
+          {data.governance && (
+            <section aria-label="Data quality and governance" className="space-y-1">
+              <h3 className="font-semibold">Data quality and governance</h3>
+              <p className="text-fg-muted">{data.governance.basis}</p>
+              <ul className="list-disc pl-5">
+                {data.governance.dbt_models > 0 && (
+                  <li>dbt models with tests: {data.governance.dbt_tested} of {data.governance.dbt_models} ({data.governance.test_coverage}%)</li>
+                )}
+                <li>Data quality frameworks: {data.governance.frameworks.join(", ") || "none found"}</li>
+                {data.governance.pii_columns > 0 && (
+                  <li>Columns named like personal data: {data.governance.pii_columns}, without tags: {data.governance.pii_unprotected}
+                    {" "}(masking policies: {data.governance.masking_policies ? "yes" : "none found"})</li>
+                )}
+                <li>Data contracts: {data.governance.contracts ? "yes" : "none found"}; ownership metadata: {data.governance.ownership ? "yes" : "none found"}</li>
+              </ul>
+            </section>
+          )}
           {data.lake && (
             <section aria-label="Lakehouse readiness" className="space-y-1">
               <h3 className="font-semibold">Lakehouse readiness: {data.lake.met} of {data.lake.total} ({data.lake.score}%)</h3>

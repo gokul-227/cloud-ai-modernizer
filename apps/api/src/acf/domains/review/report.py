@@ -225,6 +225,7 @@ DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^data\.sfn\."), "Step Functions"),
     (re.compile(r"^data\.snowflake\."), "Snowflake"),
     (re.compile(r"^data\.databricks\."), "Databricks"),
+    (re.compile(r"^data\.governance\."), "Data governance"),
     (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
 ]
 
@@ -245,14 +246,31 @@ def _data_engineering(pipelines: dict[str, Any], items: list[dict[str, Any]]) ->
                 {k: f[k] for k in ("severity", "title", "rule_id", "recommendation")}
             )
     lake = _d(pipelines.get("lake")) or None
+    governance = _d(pipelines.get("governance")) or None
     return {
         "origin": "deterministic",
-        "available": bool(techs or by_tech or lake),
+        "available": bool(techs or by_tech or lake or governance),
         "lake": lake,
+        "governance": governance,
         "technologies": [{"tech": t, "count": n} for t, n in sorted(techs.items(), key=lambda kv: (-kv[1], kv[0]))],
         "findings_by_technology": by_tech,
         "truncated": bool(pipelines.get("truncated")),
     }
+
+
+def _governance_lines(g: dict[str, Any]) -> list[str]:
+    yes = {True: "yes", False: "none found"}
+    out = []
+    if g.get("dbt_models"):
+        out.append(f"dbt models with tests: {g['dbt_tested']} of {g['dbt_models']} ({g['test_coverage']}%)")
+    out.append("Data quality frameworks: " + (", ".join(map(str, _l(g.get("frameworks")))) or "none found"))
+    if g.get("pii_columns"):
+        out.append(
+            f"Columns named like personal data: {g['pii_columns']}, without tags: {g['pii_unprotected']}"
+            f" (masking policies: {yes[bool(g.get('masking_policies'))]})"
+        )
+    out.append(f"Data contracts: {yes[bool(g.get('contracts'))]}; ownership metadata: {yes[bool(g.get('ownership'))]}")
+    return out
 
 
 def _lineage_note(dl: dict[str, Any]) -> str:
@@ -377,6 +395,9 @@ def to_markdown(r: dict[str, Any]) -> str:
                     else f": {_md(i.get('advice'))}"
                 )
                 o.append(f"- {'Met' if i.get('met') else 'Missing'}: {_md(i.get('label'))}{where}")
+        if gv := de.get("governance"):
+            o += ["", "### Data quality and governance", "", str(gv["basis"]), ""]
+            o += [f"- {line}" for line in _governance_lines(gv)]
         for tech, found in (de.get("findings_by_technology") or {}).items():
             o += ["", f"### {_md(tech)} ({len(found)})", ""]
             o += [f"- **{_md(f['severity'])}** {_md(f['title'])}: {_md(f['recommendation'])}" for f in found]
@@ -592,6 +613,10 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
                 where_ev = _d(i.get("evidence"))
                 where = f" ({where_ev.get('path')}:{where_ev.get('line')})" if where_ev else f": {i.get('advice')}"
                 b.append(f"<li>{'Met' if i.get('met') else 'Missing'}: {_e(str(i.get('label')) + where)}</li>")
+            b.append("</ul>")
+        if gv := de.get("governance"):
+            b.append(f"<h3>Data quality and governance</h3><p class='muted'>{_e(gv['basis'])}</p><ul>")
+            b += [f"<li>{_e(line)}</li>" for line in _governance_lines(gv)]
             b.append("</ul>")
         for tech, rows in (de.get("findings_by_technology") or {}).items():
             b.append(f"<h3>{_e(tech)} ({len(rows)})</h3><ul>")

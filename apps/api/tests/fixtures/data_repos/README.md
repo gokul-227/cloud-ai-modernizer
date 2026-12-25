@@ -10,3 +10,6 @@ no credential-looking literal is committed.
 running Glue, in Terraform, CloudFormation YAML and an Amazon States Language file.
 
 `platforms_*` (ASM-F-038) cover Snowflake warehouses and Databricks clusters, jobs (Terraform) and job JSON.
+
+`dbt_governance` (ASM-F-039): 3 dbt models, 1 with tests (33 % coverage), one untagged personal-data column
+(`email`) and one tagged (`phone`), an enforced contract, an owner and the dbt-expectations package.

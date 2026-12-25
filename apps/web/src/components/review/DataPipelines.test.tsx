@@ -78,3 +78,18 @@ it("explains lakehouse readiness item by item", () => {
   expect(screen.getByText("Missing")).toBeTruthy();
   expect(screen.getByText("Add lifecycle rules.")).toBeTruthy();
 });
+
+it("shows governance signals with dbt test coverage", () => {
+  const location = { path: "models/a.sql", source: "s", line: 1 };
+  render(<DataPipelines project="p" data={{
+    inventory: [{ ...location, tech: "dbt", name: "a", detail: "" }], lineage: [], truncated: false,
+    governance: {
+      dbt_models: 3, dbt_tested: 1, test_coverage: 33, frameworks: ["dbt-expectations"], pii_columns: 2,
+      pii_unprotected: 1, masking_policies: false, contracts: true, ownership: false, basis: "Column names only.",
+    },
+  }} />);
+  expect(screen.getByText("dbt models with tests: 1 of 3 (33%)")).toBeTruthy();
+  expect(screen.getByText("Data quality frameworks: dbt-expectations")).toBeTruthy();
+  expect(screen.getByText(/Columns named like personal data: 2, without tags: 1/)).toBeTruthy();
+  expect(technology("data.governance.pii")).toBe("Data governance");
+});
