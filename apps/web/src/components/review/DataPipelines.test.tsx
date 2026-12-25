@@ -93,3 +93,13 @@ it("shows governance signals with dbt test coverage", () => {
   expect(screen.getByText(/Columns named like personal data: 2, without tags: 1/)).toBeTruthy();
   expect(technology("data.governance.pii")).toBe("Data governance");
 });
+
+it("shows the data platform score when the review has one", () => {
+  const location = { path: "a.py", source: "s", line: 1 };
+  const base = { inventory: [{ ...location, tech: "Spark", name: "a", detail: "" }], lineage: [], truncated: false };
+  render(<DataPipelines project="p" data={{ ...base, score: { value: 74, method: "Same formula.", issues: [{ rule_id: "data.x", severity: "medium", weight: 4 }] } }} />);
+  expect(screen.getByText("Data platform score: 74/100")).toBeTruthy();
+  cleanup();
+  render(<DataPipelines project="p" data={base} />);
+  expect(screen.queryByText(/Data platform score/)).toBeNull();
+});

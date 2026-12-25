@@ -5,6 +5,8 @@ export type Pipelines = {
   inventory: (Location & { tech: string; name: string; detail: string })[];
   lineage: (Location & { job: string; action: "reads" | "writes"; kind: string; name: string })[];
   truncated: boolean;
+  /** Data platform sub-score (ASM-F-042); absent on older reviews. */
+  score?: { value: number; method: string; issues: { rule_id: string; severity: string; weight: number }[] };
   /** Data quality and governance signals (ASM-F-039); absent on older reviews. */
   governance?: {
     dbt_models: number; dbt_tested: number; test_coverage: number | null; frameworks: string[];

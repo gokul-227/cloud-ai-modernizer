@@ -99,6 +99,21 @@ def score(findings: list[RawFinding], analysed: set[str]) -> tuple[dict[str, obj
     return scores, (round(sum(vals) / len(vals), 1) if vals else None)
 
 
+def data_score(findings: list[RawFinding]) -> dict[str, object]:
+    """Data platform sub-score (ASM-F-042), shown inside the Data pipelines tab only: the same formula as an
+    area score, over the data pipeline findings, so top-level scores and older reports stay comparable."""
+    issues = sorted(
+        ({"rule_id": f.rule_id, "severity": f.severity, "weight": WEIGHT.get(f.severity, 0)} for f in findings),
+        key=lambda i: (-int(str(i["weight"])), str(i["rule_id"])),
+    )
+    penalty = sum(int(str(i["weight"])) * DECAY**n for n, i in enumerate(issues))
+    return {
+        "value": max(0, round(100 * math.exp(-penalty / SCALE))),
+        "issues": issues,
+        "method": "Same formula as the area scores, over data pipeline findings only; not part of the overall score.",
+    }
+
+
 def score_coverage(analysed: set[str]) -> dict[str, object]:
     """How much of the review the overall score covers: it is the mean of the analysed areas only."""
     n = len([a for a in AREAS if a in analysed])
@@ -307,7 +322,10 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         await _set(org_id, review_id, stage="static analysis")
         profile = await asyncio.to_thread(inventory.profile, snap)
         found += inventory.findings(profile)
-        profile["pipelines"], pipeline_findings = await asyncio.to_thread(pipelines.analyze, snap)
+        pipeline_data, pipeline_findings = await asyncio.to_thread(pipelines.analyze, snap)
+        if pipeline_data.get("inventory"):
+            pipeline_data["score"] = data_score(pipeline_findings)
+        profile["pipelines"] = pipeline_data
         found += pipeline_findings
         graph = await asyncio.to_thread(architecture.extract, snap)
         profile["current_architecture"] = graph

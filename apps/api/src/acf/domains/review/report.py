@@ -247,7 +247,9 @@ def _data_engineering(pipelines: dict[str, Any], items: list[dict[str, Any]]) ->
             )
     lake = _d(pipelines.get("lake")) or None
     governance = _d(pipelines.get("governance")) or None
+    score = _d(pipelines.get("score")) or None
     return {
+        "score": score,
         "origin": "deterministic",
         "available": bool(techs or by_tech or lake or governance),
         "lake": lake,
@@ -375,6 +377,8 @@ def to_markdown(r: dict[str, Any]) -> str:
     de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
     if de.get("available") or dl.get("mermaid"):
         o += ["", "## Data engineering", ""]
+        if sc := de.get("score"):
+            o += [f"**Data platform score: {sc['value']}/100.** {sc['method']}", ""]
         if de.get("technologies"):
             o.append("Found: " + ", ".join(f"{_md(t['tech'])} ({t['count']})" for t in de["technologies"]) + ".")
         if de.get("truncated"):
@@ -601,6 +605,8 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
     if de.get("available") or dl.get("mermaid"):
         b.append("<h2>Data engineering</h2>")
+        if sc := de.get("score"):
+            b.append(f"<p><strong>Data platform score: {_e(sc['value'])}/100.</strong> {_e(sc['method'])}</p>")
         if de.get("technologies"):
             found = ", ".join(f"{t['tech']} ({t['count']})" for t in de["technologies"])
             b.append(f"<p>Found: {_e(found)}.</p>")

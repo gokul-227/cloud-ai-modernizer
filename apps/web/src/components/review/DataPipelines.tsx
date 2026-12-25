@@ -78,6 +78,12 @@ export function DataPipelines({ project, data, findings, reviewId }: Props) {
         <div className="space-y-3 text-sm [overflow-wrap:anywhere]">
           <p>These details come from the code. Names set when a job runs may be missing.</p>
           {data.truncated && <p role="status">The scan reached its limit. Some results are missing.</p>}
+          {data.score && (
+            <p>
+              <strong>Data platform score: {data.score.value}/100</strong>{" "}
+              <span className="text-fg-muted">({data.score.issues.length} pipeline findings) {data.score.method}</span>
+            </p>
+          )}
           <ul className="flex flex-wrap gap-2" aria-label="Technologies found">
             {grouped(data.inventory, (item) => item.tech).map(([tech, rows]) => (
               <li key={tech}><Badge tone="slate">{tech} · {rows.length}</Badge></li>
