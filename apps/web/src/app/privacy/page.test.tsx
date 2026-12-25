@@ -12,5 +12,5 @@ it("describes self-service export and deletion and what organizations keep after
   expect(text).toContain("may still contain your email address (from invitations) and the IP addresses you used");
   expect(text).toContain("These records are kept for security");
   expect(text).not.toMatch(/only by an anonymous ID/);
-  expect(screen.getByText("Last updated: 24 December 2026")).toBeTruthy();
+  expect(screen.getByText("Last updated: 25 December 2026")).toBeTruthy();
 });
