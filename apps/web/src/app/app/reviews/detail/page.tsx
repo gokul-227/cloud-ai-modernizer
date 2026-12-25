@@ -22,6 +22,7 @@ import { statusTone } from "@/components/review/ProductReview";
 import { ReportExport } from "@/components/review/ReportExport";
 import { TicketControl } from "@/components/review/TicketControl";
 import { FindingWork, FindingWorkBadges } from "@/components/review/FindingWork";
+import { ApiEndpoints, type EndpointInventory } from "@/components/review/ApiEndpoints";
 import { useMe } from "@/lib/hooks";
 import { Loader2 } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
@@ -475,6 +476,7 @@ function Report() {
 
           {tab === "architecture" && (archView ? <div id="review-architecture"><Architecture view={archView} narrativePending={narrativePending(review.data)} /></div>
             : <Card><IllustratedEmpty title="No architecture map for this review" scene="reviews"><p>Add code or infrastructure files to the project and run the review again to map components.</p></IllustratedEmpty></Card>)}
+          {tab === "architecture" && <div className="mt-3"><ApiEndpoints data={prof.api_endpoints as EndpointInventory | undefined} /></div>}
 
           {tab === "pipelines" && r.profile.pipelines && (
             <DataPipelines project={r.project_id} data={r.profile.pipelines} findings={findings.data} reviewId={r.id} />
