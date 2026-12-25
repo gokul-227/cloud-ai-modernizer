@@ -15,7 +15,7 @@ x-guard: &guard
   logging: {driver: json-file, options: {max-size: "10m", max-file: "3"}}
   networks: [acf]
 x-api-env: &api-env
-  ACF_ENVIRONMENT: staging
+  ACF_ENVIRONMENT: production
   ACF_AUTH_MODE: ${ACF_AUTH_MODE:-demo}
   ACF_WORKOS_CLIENT_ID: ${ACF_WORKOS_CLIENT_ID:-}
   ACF_WORKOS_API_KEY: ${ACF_WORKOS_API_KEY:-}
