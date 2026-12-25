@@ -32,6 +32,7 @@ from acf.domains.review.analyzers import (
     endpoints,
     infra,
     inventory,
+    modules,
     pipelines,
     quality,
     requirements,
@@ -340,6 +341,8 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         found += await asyncio.to_thread(quality.scan, snap)
         found += await asyncio.to_thread(schema.scan, snap)
         profile["api_endpoints"] = await asyncio.to_thread(endpoints.analyze, snap)
+        profile["module_graph"], module_findings = await asyncio.to_thread(modules.analyze, snap)
+        found += module_findings
         cost_findings, profile["cost"] = await asyncio.to_thread(cost.analyze, snap, graph, found)
         found += cost_findings
         cost.annotate_targets(profile.get("target_architectures"))  # type: ignore[arg-type]

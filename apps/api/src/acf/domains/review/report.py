@@ -93,6 +93,32 @@ def finding_counts(items: list[dict[str, Any]]) -> tuple[dict[str, int], dict[st
 REPORT_ENDPOINTS = 200
 
 
+def _module_summary(mg: dict[str, Any]) -> str:
+    n = len(_l(mg.get("cycles")))
+    cyc = f"{n} circular dependency group{'s' if n != 1 else ''}" if n else "no circular dependencies"
+    cut = " The diagram shows the first edges only." if mg.get("truncated") else ""
+    return f"{mg.get('modules')} modules, {mg.get('edges')} import links between them, {cyc}.{cut}"
+
+
+def _module_md(mg: dict[str, Any]) -> list[str]:
+    if not mg.get("modules"):
+        return []
+    o = ["", "### Module dependencies", "", _module_summary(mg)]
+    for g in _l(mg.get("cycles"))[:10]:
+        for loop in _l(_d(g).get("loops"))[:1]:
+            hops = [_d(i) for i in _l(loop)]
+            o.append(
+                "- Cycle: "
+                + " -> ".join(f"`{_md(i.get('from'))}`" for i in hops)
+                + " ("
+                + "; ".join(f"{_md(i.get('path'))}:{_md(i.get('line'))}" for i in hops)
+                + ")"
+            )
+    if mg.get("mermaid"):
+        o += ["", "```mermaid", str(mg["mermaid"]), "```"]
+    return o
+
+
 def _scored(f: dict[str, Any]) -> bool:
     return not any(isinstance(e, dict) and e.get("type") == NEEDS_VERIFICATION for e in f.get("evidence") or [])
 
@@ -192,6 +218,7 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
         },
         "pillars": pillars.summary(main, _scored),
         "api_endpoints": _d(profile.get("api_endpoints")),
+        "module_graph": _d(profile.get("module_graph")),
         "findings": {
             "total": len(items),
             "by_area": {a: grouped[a] for a in AREAS if a in grouped}
@@ -391,6 +418,7 @@ def to_markdown(r: dict[str, Any]) -> str:
         o.append("No architecture was extracted (no code sources).")
     if ca["tooling"]:
         o += ["", "Tooling (not migrated): " + ", ".join(_md(t) for t in ca["tooling"])]
+    o += _module_md(r.get("module_graph") or {})
     de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
     if de.get("available") or dl.get("mermaid"):
         o += ["", "## Data engineering", ""]
@@ -664,6 +692,19 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append(_mermaid(ca["mermaid"]) or "<p>No architecture was extracted (no code sources).</p>")
     if ca["tooling"]:
         b.append(f"<p class='muted'>Tooling (not migrated): {_e(', '.join(map(str, ca['tooling'])))}</p>")
+    mg = r.get("module_graph") or {}
+    if mg.get("modules"):
+        b.append(f"<h3>Module dependencies</h3><p class='muted'>{_e(_module_summary(mg))}</p>")
+        for g in _l(mg.get("cycles"))[:10]:
+            for loop in _l(_d(g).get("loops"))[:1]:
+                b.append(
+                    "<p>Cycle: "
+                    + " → ".join(f"<code>{_e(_d(i).get('from'))}</code>" for i in _l(loop))
+                    + " — "
+                    + "; ".join(f"<code>{_e(_d(i).get('path'))}:{_e(_d(i).get('line'))}</code>" for i in _l(loop))
+                    + "</p>"
+                )
+        b.append(_mermaid(mg.get("mermaid")))
     de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
     if de.get("available") or dl.get("mermaid"):
         b.append("<h2>Data engineering</h2>")
