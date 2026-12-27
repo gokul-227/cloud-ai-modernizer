@@ -28,6 +28,7 @@ from acf.domains.review import ai, cloud_map, cloud_reco, usage
 from acf.domains.review.analyzers import (
     architecture,
     cost,
+    deadcode,
     dependencies,
     endpoints,
     infra,
@@ -340,6 +341,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         found += await asyncio.to_thread(infra.scan, snap)
         found += await asyncio.to_thread(quality.scan, snap)
         found += await asyncio.to_thread(schema.scan, snap)
+        found += await asyncio.to_thread(deadcode.scan, snap)
         profile["api_endpoints"] = await asyncio.to_thread(endpoints.analyze, snap)
         profile["module_graph"], module_findings = await asyncio.to_thread(modules.analyze, snap)
         found += module_findings
