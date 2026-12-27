@@ -101,3 +101,17 @@ Never touch non-`acf-` containers, networks or volumes.
 `0` keeps them until the user deletes the source. With a value such as `90`, a daily task removes archives older
 than that, drops their repository index, marks the source failed with the reason shown in the UI and records a
 `source.archive_expired` audit event. Reviews and reports already produced are kept.
+
+## Encryption key rotation
+
+Stored connector and AI provider credentials are sealed with `ACF_ENCRYPTION_KEY`. To rotate:
+
+1. Generate a new Fernet key in Infisical. Set it as `ACF_ENCRYPTION_KEY`, give it an id in
+   `ACF_ENCRYPTION_KEY_ID` (for example `k2`), and move the previous key to `ACF_ENCRYPTION_OLD_KEYS` as `k1:<old key>`.
+2. Redeploy. New values are written as `enc:v2:k2:...`; existing values stay readable through the old key.
+3. Run `docker compose exec acf-api python -m acf.reseal --dry-run`, then without `--dry-run`. It prints counts only
+   and records a `secrets.resealed` audit event per organization.
+4. When a run reports 0 to re-seal and 0 failed, remove `ACF_ENCRYPTION_OLD_KEYS` and redeploy.
+
+Leaving `ACF_ENCRYPTION_KEY_ID` empty keeps the original `enc:v1` format, which older releases can read: keep it
+empty until a rollback to a release before this change is no longer needed.
