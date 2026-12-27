@@ -109,7 +109,7 @@ Stored connector and AI provider credentials are sealed with `ACF_ENCRYPTION_KEY
 1. Generate a new Fernet key in Infisical. Set it as `ACF_ENCRYPTION_KEY`, give it an id in
    `ACF_ENCRYPTION_KEY_ID` (for example `k2`), and move the previous key to `ACF_ENCRYPTION_OLD_KEYS` as `k1:<old key>`.
 2. Redeploy. New values are written as `enc:v2:k2:...`; existing values stay readable through the old key.
-3. Run `docker compose exec acf-api python -m acf.reseal --dry-run`, then without `--dry-run`. It prints counts only
+3. Run `$C exec api python -m acf.reseal --dry-run` (with `$C` as above), then without `--dry-run`. It prints counts only
    and records a `secrets.resealed` audit event per organization.
 4. When a run reports 0 to re-seal and 0 failed, remove `ACF_ENCRYPTION_OLD_KEYS` and redeploy.
 
