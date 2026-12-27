@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Card } from "@/components/ui";
 import type { Review } from "@/lib/api";
+import { CloudInventory } from "./CloudInventory";
 import { aiSteps, countdown, excludedRows, type StepState } from "@/lib/reviewDetails";
 
 const STATE: Record<StepState, { tone: "green" | "amber" | "red" | "slate"; label: string }> = {
@@ -86,6 +87,7 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
           )}
         </section>
       </div>
+      <CloudInventory cloud={coverage.cloud} />
     </Card>
   );
 }

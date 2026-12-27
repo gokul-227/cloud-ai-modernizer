@@ -278,6 +278,8 @@ export type Review = {
     };
     excluded?: { excluded_files: number; by_reason: Record<string, number>; skipped_at_load?: number };
     dependencies?: { checked: boolean; pinned_dependencies?: number; vulnerable_packages?: number; error?: string; reason?: string };
+    /** Read-only cloud scan (AWS): what was inventoried and which checks ran or were denied. */
+    cloud?: CloudCoverage;
     not_analysed?: Area[];
     files_analysed?: number;
     /** Share of review areas the overall score covers (it averages only analysed areas). */
@@ -414,6 +416,17 @@ export function ticketRequest(provider: Tracker, integrationId: string, target: 
   return provider === "jira"
     ? { integration_id: integrationId, project_key: target, ...(issueType ? { issue_type: issueType } : {}) }
     : { integration_id: integrationId, team_id: target };
+}
+
+export interface CloudCoverage {
+  checked: boolean;
+  reason?: string;
+  provider?: string;
+  regions?: string[];
+  checks_ok?: string[];
+  errors?: Record<string, string>;
+  inventory?: Record<string, number>;
+  findings?: number;
 }
 
 /** Background retry of rate-limited cloud options (coverage.ai.cloud_retry). */
