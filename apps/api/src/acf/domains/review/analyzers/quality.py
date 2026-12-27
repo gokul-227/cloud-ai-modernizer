@@ -1,4 +1,5 @@
-"""Maintainability: very large files, long/complex Python functions, duplicate code, debt markers."""
+"""Maintainability: very large files, long/complex functions (Python AST; JS/TS/Java/Go/C#/Kotlin via
+metrics.py), a maintainability index per file, duplicate code, debt markers."""
 
 from __future__ import annotations
 
@@ -8,9 +9,11 @@ import posixpath
 import re
 from collections import defaultdict
 
+from acf.domains.review.analyzers import metrics
 from acf.domains.review.analyzers.base import RawFinding, Snapshot, leading_header_end, nonprod_reason
 
 CODE = {".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".kt", ".go", ".rb", ".php", ".cs", ".rs", ".vue"}
+LOW_MAINTAINABILITY = 10  # common 0-100 scale: below 10 is "hard to maintain"
 BRANCHES = (ast.If, ast.For, ast.While, ast.Try, ast.With, ast.BoolOp, ast.IfExp, ast.comprehension, ast.Match)
 
 
@@ -19,7 +22,7 @@ def _complexity(node: ast.AST) -> int:
 
 
 def scan(snap: Snapshot) -> list[RawFinding]:
-    big, long_fn, complex_fn, todos = [], [], [], []
+    big, long_fn, complex_fn, todos, hard = [], [], [], [], []
     windows: dict[str, list[tuple[str, int]]] = defaultdict(list)
     for f in snap.code_files():
         ext = posixpath.splitext(f.path)[1].lower()
@@ -41,6 +44,17 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                 windows[hashlib.sha1("\n".join(block).encode(), usedforsecurity=False).hexdigest()].append(
                     (f.path, i + 1)
                 )
+        if (ext == ".py" or ext in metrics.BRACE_LANGS) and not nonprod_reason(f.path):
+            mi = metrics.maintainability(f.text, python=ext == ".py")
+            if mi is not None and mi < LOW_MAINTAINABILITY:
+                hard.append({"type": "code", "path": f.path, "line": 1, "snippet": f"maintainability index {mi}"})
+        if ext in metrics.BRACE_LANGS and not nonprod_reason(f.path):
+            for fn in metrics.functions(f.text):
+                ev = {"type": "code", "path": f.path, "line": fn.line, "snippet": f"{fn.name} ({fn.lines} lines)"}
+                if fn.lines > 80:
+                    long_fn.append(ev)
+                if fn.complexity > 15:
+                    complex_fn.append({**ev, "snippet": f"{fn.name} (complexity {fn.complexity})"})
         if ext == ".py":
             try:
                 tree = ast.parse(f.text)
@@ -116,6 +130,22 @@ def scan(snap: Snapshot) -> list[RawFinding]:
                 "Extract shared logic into a function or module.",
                 "qa.duplication",
                 duplicate_evidence[:25],
+                "M",
+            )
+        )
+    if hard:
+        hard.sort(key=lambda e: float(str(e["snippet"]).rsplit(" ", 1)[1]))
+        out.append(
+            RawFinding(
+                "code_quality",
+                "low",
+                "Files that are hard to maintain",
+                f"{len(hard)} file{'s have' if len(hard) != 1 else ' has'} a maintainability index below "
+                f"{LOW_MAINTAINABILITY} out of 100 (size, branching and vocabulary combined). Changes there take "
+                "longer and break more often.",
+                "Split the file by responsibility and simplify its most complex functions first.",
+                "qa.maintainability",
+                hard[:25],
                 "M",
             )
         )
