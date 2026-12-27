@@ -20,6 +20,7 @@ dependencies = [
     "redis>=8.2.0",
     "sentry-sdk>=2.40,<3",
     "sqlalchemy[asyncio]>=2.1.10",
+    "sqlglot>=30.0,<30.22",
     "uvicorn[standard]>=0.55.0",
 ]
 

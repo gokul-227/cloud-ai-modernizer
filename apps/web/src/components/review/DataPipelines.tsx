@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { Badge, Button, Card } from "@/components/ui";
 import { api, type Evidence, type Finding } from "@/lib/api";
+import { ColumnLineage } from "./ColumnLineage";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { fileLink, type Pipelines } from "@/lib/pipelines";
 import { SEV_TONE } from "@/lib/reviewDetails";
@@ -144,6 +145,7 @@ export function DataPipelines({ project, data, findings, reviewId }: Props) {
             </section>
           )}
           {reviewId && data.lineage.length > 0 && <LineageDiagram reviewId={reviewId} />}
+          {data.columns && <ColumnLineage columns={data.columns} reviewId={reviewId} evidence={evidence} />}
           <details open>
             <summary className="cursor-pointer py-2 font-semibold">Lineage ({data.lineage.length})</summary>
             {!data.lineage.length && <p>No named inputs or outputs found.</p>}
