@@ -64,3 +64,7 @@ docker run --rm -v acf-data:/data -v /var/tmp/acf-restore:/in alpine:3.20 tar -C
 ```
 
 Verified 2026-12-24: first archive decrypted and listed 29 tables of data.
+
+Drill checked 2026-12-27 against a throwaway Postgres 16: a restore with exact row counts (including a table
+whose row-level security hides every row, and values with newlines and tabs) passed, and a wrong count failed
+with exit 1. It has not run on the VM yet: install the units above first.
