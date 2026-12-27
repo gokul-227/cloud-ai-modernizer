@@ -55,11 +55,10 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   await axe(page, "login");
   await page.getByLabel("Work email").fill(`e2e-${stamp}@example.com`);
   await page.getByLabel("Name (optional)").fill("E2E Tester");
-  await page.getByRole("button", { name: /sign in/i }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
 
-  // New account: create an organization and its first workspace.
-  await page.waitForURL(/\/(select|onboarding)\//);
-  if (page.url().includes("/select/")) await page.getByRole("button", { name: /create.*organization/i }).click();
+  // New account: /select/ sends a user without an organization to onboarding.
+  await page.waitForURL(/\/onboarding\//);
   await page.getByLabel("Organization name").fill(`E2E Org ${stamp}`);
   await page.getByLabel("First workspace").fill("Platform team");
   await page.getByRole("button", { name: "Create organization" }).click();
