@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<talendfile:ProcessType xmlns:talendfile="platform:/resource/org.talend.model/model/TalendFile.xsd" defaultConnectionType="flow">
+  <node componentName="tMysqlInput" componentVersion="0.102">
+    <elementParameter field="TEXT" name="TABLE" value="&quot;products&quot;"/>
+  </node>
+  <node componentName="tMap" componentVersion="2.1"/>
+  <node componentName="tPostgresqlOutput" componentVersion="0.102">
+    <elementParameter field="TEXT" name="TABLE" value="&quot;dim_product&quot;"/>
+  </node>
+</talendfile:ProcessType>

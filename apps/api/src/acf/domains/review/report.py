@@ -262,6 +262,7 @@ DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^data\.snowflake\."), "Snowflake"),
     (re.compile(r"^data\.databricks\."), "Databricks"),
     (re.compile(r"^data\.governance\."), "Data governance"),
+    (re.compile(r"^data\.legacy_etl$"), "Legacy ETL"),
     (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
 ]
 

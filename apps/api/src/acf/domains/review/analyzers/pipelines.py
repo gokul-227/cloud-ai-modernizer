@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
 from .data import airflow as airflow_rules
-from .data import costs, glue, governance, lake, platforms, redshift, streaming
+from .data import costs, glue, governance, lake, legacy_etl, platforms, redshift, streaming
 from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
@@ -575,6 +575,8 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
                         "high",
                         "security",
                     )
+    if not s.truncated:
+        legacy_etl.scan(s, snap)
     glue.finish(s, glue_reads, bookmarks)
     redshift.finish(s, warehouse)
     streaming.finish(s, stream_state)

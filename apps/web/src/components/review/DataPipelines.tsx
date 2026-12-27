@@ -54,7 +54,7 @@ const FAMILIES: [RegExp, string][] = [
   [/^data\.(?:commit|idempotence)$/, "Kafka"], [/^data\.emr\./, "Amazon EMR"],
   [/^data\.(?:kinesis|firehose)\./, "Kinesis and Firehose"], [/^data\.msk\./, "Amazon MSK"],
   [/^data\.lambda\./, "Lambda stream consumers"], [/^data\.sfn\./, "Step Functions"],
-  [/^data\.snowflake\./, "Snowflake"], [/^data\.databricks\./, "Databricks"], [/^data\.governance\./, "Data governance"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
+  [/^data\.snowflake\./, "Snowflake"], [/^data\.databricks\./, "Databricks"], [/^data\.governance\./, "Data governance"], [/^data\.legacy_etl$/, "Legacy ETL"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
 ];
 export const technology = (ruleId: string) => FAMILIES.find(([re]) => re.test(ruleId))?.[1] ?? "Other";
 

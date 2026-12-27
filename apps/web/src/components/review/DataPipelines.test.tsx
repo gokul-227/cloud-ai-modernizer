@@ -58,6 +58,7 @@ it("maps rule ids to technologies", () => {
   expect(technology("data.firehose.buffering")).toBe("Kinesis and Firehose");
   expect(technology("data.sfn.glue_sync")).toBe("Step Functions");
   expect(technology("data.databricks.runtime")).toBe("Databricks");
+  expect(technology("data.legacy_etl")).toBe("Legacy ETL");
   expect(technology("data.url")).toBe("Other");
 });
 

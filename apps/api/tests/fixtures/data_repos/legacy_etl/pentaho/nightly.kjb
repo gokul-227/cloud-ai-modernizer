@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<job>
+  <name>nightly</name>
+  <entries>
+    <entry><name>START</name><type>SPECIAL</type></entry>
+    <entry><name>Customers</name><type>TRANS</type></entry>
+  </entries>
+</job>
