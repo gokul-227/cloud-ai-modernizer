@@ -1,9 +1,10 @@
 """Copy backup archives to an S3-compatible bucket (Oracle Object Storage) and keep the newest N.
 
   python offsite.py ensure-bucket            # creates ARCHIVE_BUCKET (private) if missing
-  python offsite.py upload <archive>         # uploads <archive> and <archive>.sha256
+  python offsite.py upload <archive>         # uploads <archive>, <archive>.sha256 and <archive>.mac
   python offsite.py prune                    # keeps the newest ARCHIVE_KEEP (default 14) archives
-  python offsite.py fetch <name> <dest-dir>  # downloads an archive and its .sha256
+  python offsite.py fetch <name> <dest-dir>  # downloads an archive, its .sha256 and its .mac (if any)
+  python offsite.py latest                   # prints the newest archive name
   python offsite.py list
 
 Env: ARCHIVE_S3_ENDPOINT, ARCHIVE_S3_REGION, ARCHIVE_S3_ACCESS_KEY, ARCHIVE_S3_SECRET_KEY,
@@ -58,8 +59,9 @@ def main() -> int:
             print(f"bucket {bucket}: created")
     elif cmd == "upload":
         archive = Path(sys.argv[2])
-        for f in (archive, Path(f"{archive}.sha256")):
-            s3.upload_file(str(f), bucket, prefix + f.name)
+        for f in (archive, Path(f"{archive}.sha256"), Path(f"{archive}.mac")):
+            if f.exists() or f == archive:
+                s3.upload_file(str(f), bucket, prefix + f.name)
         print(f"offsite: uploaded {prefix}{archive.name}")
     elif cmd == "prune":
         keep = int(os.environ.get("ARCHIVE_KEEP", "14"))
@@ -67,13 +69,24 @@ def main() -> int:
         for key in old:
             s3.delete_object(Bucket=bucket, Key=key)
             s3.delete_object(Bucket=bucket, Key=key + ".sha256")
+            s3.delete_object(Bucket=bucket, Key=key + ".mac")  # no error when absent (older archives)
         print(f"offsite: pruned {len(old)}, kept newest {keep}")
     elif cmd == "fetch":
         name, dest = sys.argv[2], Path(sys.argv[3])
         dest.mkdir(parents=True, exist_ok=True)
-        for n in (name, name + ".sha256"):
-            s3.download_file(bucket, prefix + n, str(dest / n))
+        for n in (name, name + ".sha256", name + ".mac"):
+            try:
+                s3.download_file(bucket, prefix + n, str(dest / n))
+            except ClientError:
+                if n == name:
+                    raise
         print(f"offsite: fetched {name}")
+    elif cmd == "latest":
+        keys = _archives(s3, bucket, prefix)
+        if not keys:
+            print("offsite: no archives", file=sys.stderr)
+            return 1
+        print(keys[-1][len(prefix) :])
     elif cmd == "list":
         for key in _archives(s3, bucket, prefix):
             print(key)

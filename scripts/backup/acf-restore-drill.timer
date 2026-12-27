@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the AI Software Modernizer restore drill monthly
+
+[Timer]
+# The 1st of each month, after the nightly backup (03:10) has finished.
+OnCalendar=*-*-01 04:40:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
