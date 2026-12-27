@@ -117,7 +117,7 @@ export function Badge({ children, tone = "slate", className }: { children: React
     <span
       className={clsx(
         "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap",
-        tone === "slate" && "bg-pressed text-fg-muted dark:text-slate-100",
+        tone === "slate" && "bg-pressed text-[#4b4f56] dark:text-slate-100", // 6.6:1 on bg-pressed (fg-muted is 4.48:1)
         tone === "green" && "bg-[#e6f4ea] text-[#1e6b33] dark:bg-[#1f3a26] dark:text-[#8fd6a2]",
         (tone === "amber" || tone === "orange") && "bg-[#fef4d6] text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]",
         tone === "red" && "bg-[#fde7eb] text-[#b0122e] dark:bg-[#4a1a23] dark:text-[#ff9aab]",
