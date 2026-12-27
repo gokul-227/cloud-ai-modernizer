@@ -99,7 +99,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   expect(link).toMatch(/^https?:\/\//);
   const visitor = await browser.newContext();
   const shared = await visitor.newPage();
-  await shared.goto(link.replace(/^https?:\/\/[^/]+/, process.env.E2E_WEB_URL ?? "http://127.0.0.1:3100"));
+  await shared.goto(link); // the API serves the read-only HTML report
   await expect(shared.getByText(project).first()).toBeVisible();
   await visitor.close();
 
