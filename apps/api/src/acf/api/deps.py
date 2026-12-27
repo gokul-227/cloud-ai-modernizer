@@ -21,6 +21,7 @@ from acf.auth import Identity, authenticate_bearer
 from acf.config import Settings, get_settings
 from acf.db import sessionmaker
 from acf.domains.audit.service import Actor
+from acf.domains.identity import mfa
 from acf.domains.identity.models import ApiKey
 from acf.domains.tenancy.models import Membership, Organization, Role, RoleAssignment
 from acf.errors import Forbidden, NotFound, ProblemError, Unauthorized
@@ -86,6 +87,7 @@ class OrgContext:
     permissions: frozenset[str]
     ip: str | None
     _custom_roles: dict[str, frozenset[str]] = field(default_factory=dict)
+    require_mfa: bool = False
 
     @property
     def actor(self) -> Actor:
@@ -149,6 +151,7 @@ async def member_context(
         permissions=role_permissions(membership.role_key, custom),
         ip=ip,
         _custom_roles=custom,
+        require_mfa=mfa.required(org.settings),
     )
 
 
@@ -197,6 +200,14 @@ async def get_org_context(
         )
         if ctx is None:
             raise NotFound("Organization")  # do not reveal that the organization exists
+        if ctx.require_mfa and not mfa.session_has_mfa(get_settings(), identity.claims):
+            raise ProblemError(
+                403,
+                "mfa_required",
+                "Multi-factor sign-in required",
+                "This organization requires multi-factor sign-in. "
+                "Sign out, then sign in again with your second factor.",
+            )
         ctx.identity = identity
         org_id_var.set(str(org_id))
         return ctx

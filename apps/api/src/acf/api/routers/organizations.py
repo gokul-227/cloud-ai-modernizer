@@ -17,6 +17,7 @@ from acf.api.common import idempotent
 from acf.api.deps import IdentityDep, OrgDep, SessionDep, SettingsDep, _bind
 from acf.auth import issue_dev_token
 from acf.domains.audit.service import Actor, record
+from acf.domains.identity import mfa
 from acf.domains.identity.models import User
 from acf.domains.platform import service as platform
 from acf.domains.tenancy.models import Membership, Organization
@@ -212,6 +213,58 @@ async def update_current(body: OrgUpdate, ctx: OrgDep) -> OrgOut:
     await ctx.session.flush()
     await ctx.session.refresh(org)
     return OrgOut.model_validate(org)
+
+
+class SecurityOut(BaseModel):
+    require_mfa: bool
+    available: bool  # false: ACF_MFA_CLAIM is not configured, the requirement needs setup
+    session_has_mfa: bool
+
+
+class SecurityIn(BaseModel):
+    require_mfa: bool
+
+
+async def _security(ctx: OrgDep, settings: SettingsDep, org: Organization) -> SecurityOut:
+    return SecurityOut(
+        require_mfa=mfa.required(org.settings),
+        available=mfa.available(settings),
+        session_has_mfa=ctx.identity.kind == "user" and mfa.session_has_mfa(settings, ctx.identity.claims),
+    )
+
+
+@router.get("/organizations/current/security", response_model=SecurityOut)
+async def get_security(ctx: OrgDep, settings: SettingsDep) -> SecurityOut:
+    ctx.require(P.ORG_READ)
+    org = (await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))).scalar_one()
+    return await _security(ctx, settings, org)
+
+
+@router.put("/organizations/current/security", response_model=SecurityOut)
+async def set_security(body: SecurityIn, ctx: OrgDep, settings: SettingsDep) -> SecurityOut:
+    """Require multi-factor sign-in for every member (ASM-F-014)."""
+    ctx.require(P.SECURITY_MANAGE)
+    if ctx.identity.kind != "user":
+        raise Forbidden("user_session")
+    org = (await ctx.session.execute(select(Organization).where(Organization.id == ctx.org_id))).scalar_one()
+    if body.require_mfa and not mfa.available(settings):
+        raise ProblemError(409, "mfa_not_configured", "Multi-factor sign-in is not set up on this service yet")
+    if body.require_mfa and not mfa.session_has_mfa(settings, ctx.identity.claims):
+        # Prevents locking out the person who turns it on.
+        raise ProblemError(409, "mfa_session_required", "Sign in with your second factor before requiring it")
+    if mfa.required(org.settings) != body.require_mfa:
+        org.settings = {**(org.settings or {}), "require_mfa": body.require_mfa}
+        await record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor=ctx.actor,
+            action="organization.mfa_required" if body.require_mfa else "organization.mfa_optional",
+            resource_type="organization",
+            resource_id=ctx.org_id,
+            ip_address=ctx.ip,
+        )
+        await ctx.session.flush()
+    return await _security(ctx, settings, org)
 
 
 @router.delete("/organizations/current", status_code=204)
