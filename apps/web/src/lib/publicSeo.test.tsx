@@ -60,7 +60,8 @@ describe("public SEO sitemap and robots", () => {
   it("lists every public page with trailing slashes and lastModified", () => {
     const entries = sitemap();
     const sitemapPaths = entries.map((entry) => new URL(entry.url).pathname);
-    const registeredPaths = publicPageEntries.map((entry) => entry.path);
+    const registeredPaths = publicPageEntries.map((entry) => entry.path).filter(path => path !== "/login/");
+    expect(sitemapPaths).not.toContain("/login/");
     expect(sitemapPaths).toEqual(registeredPaths);
     expect(new Set(sitemapPaths).size).toBe(registeredPaths.length);
     for (const entry of entries) {
