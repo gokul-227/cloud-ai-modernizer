@@ -771,9 +771,11 @@ async def _apply_ai_review(
     extra: dict[str, Any],
     model: str,
     platform: bool,
+    retry: dict[str, object] | None = None,
 ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, str | None]:
     """Persist a successful background summary/findings call: AI findings, summary, profile.ai, scores
-    and coverage. Returns (cloud retry request, graph for the narrative, target cloud)."""
+    and coverage. Returns (cloud retry request, graph for the narrative, target cloud). ``retry`` is the
+    final review_retry state, written in the same transaction so readers never see a half-updated one."""
     extra = dict(extra)
     cloud_retry = extra.pop("cloud_retry", None)
     partial = extra.pop("partial", None)
@@ -863,7 +865,12 @@ async def _apply_ai_review(
         if dropped:
             ai_cov["dropped_ai"] = dropped
         ai_cov.pop("reason", None)
-        ai_cov["review_retry"] = {**dict(ai_cov.get("review_retry") or {}), "pending": False, "succeeded": True}
+        ai_cov["review_retry"] = {
+            **dict(ai_cov.get("review_retry") or {}),
+            **(retry or {}),
+            "pending": False,
+            "succeeded": True,
+        }
         ai_cov["review_retry"].pop("next_attempt_at", None)
         if partial:
             ai_cov.update(partial=True, partial_reason=partial)
@@ -911,7 +918,7 @@ async def retry_ai_review(org_id: uuid.UUID, review_id: uuid.UUID, done: int = 0
             await _update_retry(org, rid, "review_retry", retry)
             return
         cloud_req, graph, cloud = await _apply_ai_review(
-            org, rid, result["findings"], result["extra"], result["model"], result["platform"]
+            org, rid, result["findings"], result["extra"], result["model"], result["platform"], retry
         )
         await _update_retry(org, rid, "review_retry", retry)
         if cloud_req is not None:
