@@ -86,7 +86,9 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
 
   // Findings from the uploaded code, with file and line.
   await page.getByRole("tab", { name: "Findings" }).or(page.getByRole("link", { name: "Findings" })).first().click();
-  await expect(page.getByText("app.py").first()).toBeVisible();
+  // Rows are compact; the evidence (file and line) shows when a finding is opened.
+  await page.getByRole("button", { name: /Code injection/ }).first().click();
+  await expect(page.getByText(/app\.py(:\d+)?/).first()).toBeVisible();
 
   // Export: the Markdown report downloads.
   await page.getByRole("tab", { name: "Export and share" }).or(page.getByRole("link", { name: "Export and share" })).first().click();
