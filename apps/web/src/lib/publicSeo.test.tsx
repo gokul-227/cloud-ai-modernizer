@@ -247,8 +247,8 @@ describe("home and pricing structured data", () => {
     expect(resolvedTitle(metadata.title).length).toBeLessThanOrEqual(60);
     const { container } = render(<Home />);
     const types = readJsonLd(container).map((item) => item["@type"]);
-    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "WebApplication"]));
-    const app = readJsonLd(container).find((item) => item["@type"] === "WebApplication");
+    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "SoftwareApplication"]));
+    const app = readJsonLd(container).find((item) => item["@type"] === "SoftwareApplication");
     expect((app?.offers as { price: string }).price).toBe("0");
   });
 
@@ -256,6 +256,6 @@ describe("home and pricing structured data", () => {
     const { default: Pricing } = (await import("@/app/pricing/page")) as RouteModule;
     const { container } = render(<Pricing />);
     const types = readJsonLd(container).map((item) => item["@type"]);
-    expect(types).toEqual(expect.arrayContaining(["WebApplication", "BreadcrumbList"]));
+    expect(types).toEqual(expect.arrayContaining(["SoftwareApplication", "BreadcrumbList"]));
   });
 });

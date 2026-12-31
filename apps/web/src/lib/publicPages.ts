@@ -437,7 +437,7 @@ export function siteJsonLd() {
 export function productJsonLd() {
   return {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
+    "@type": "SoftwareApplication",
     name: BRAND_NAME,
     url: origin + "/",
     applicationCategory: "DeveloperApplication",
