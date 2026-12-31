@@ -60,7 +60,8 @@ describe("public SEO sitemap and robots", () => {
   it("lists every public page with trailing slashes and lastModified", () => {
     const entries = sitemap();
     const sitemapPaths = entries.map((entry) => new URL(entry.url).pathname);
-    const registeredPaths = publicPageEntries.map((entry) => entry.path);
+    const registeredPaths = publicPageEntries.map((entry) => entry.path).filter(path => path !== "/login/");
+    expect(sitemapPaths).not.toContain("/login/");
     expect(sitemapPaths).toEqual(registeredPaths);
     expect(new Set(sitemapPaths).size).toBe(registeredPaths.length);
     for (const entry of entries) {
@@ -247,8 +248,8 @@ describe("home and pricing structured data", () => {
     expect(resolvedTitle(metadata.title).length).toBeLessThanOrEqual(60);
     const { container } = render(<Home />);
     const types = readJsonLd(container).map((item) => item["@type"]);
-    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "WebApplication"]));
-    const app = readJsonLd(container).find((item) => item["@type"] === "WebApplication");
+    expect(types).toEqual(expect.arrayContaining(["Organization", "WebSite", "SoftwareApplication"]));
+    const app = readJsonLd(container).find((item) => item["@type"] === "SoftwareApplication");
     expect((app?.offers as { price: string }).price).toBe("0");
   });
 
@@ -256,6 +257,6 @@ describe("home and pricing structured data", () => {
     const { default: Pricing } = (await import("@/app/pricing/page")) as RouteModule;
     const { container } = render(<Pricing />);
     const types = readJsonLd(container).map((item) => item["@type"]);
-    expect(types).toEqual(expect.arrayContaining(["WebApplication", "BreadcrumbList"]));
+    expect(types).toEqual(expect.arrayContaining(["SoftwareApplication", "BreadcrumbList"]));
   });
 });

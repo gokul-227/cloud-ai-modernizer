@@ -4,7 +4,7 @@ import { origin, publicPageEntries } from "@/lib/publicPages";
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return publicPageEntries.map((entry) => ({
+  return publicPageEntries.filter((entry) => entry.path !== "/login/").map((entry) => ({
     url: origin + entry.path,
     lastModified: entry.lastModified,
     changeFrequency: entry.changeFrequency,

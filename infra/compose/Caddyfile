@@ -26,6 +26,8 @@
 	# The staff portal on its own address: same app, opened at /staff/, kept out of search engines.
 	@admin host admin.ai-software-modernizer.com
 	header @admin X-Robots-Tag "noindex, nofollow"
+	@private path /app /app/* /staff /staff/* /admin /admin/* /accept /accept/* /login /login/* /select /select/* /onboarding /onboarding/* /api /api/* /docs /docs/* /redoc /redoc/* /openapi.json /mcp /mcp/* /health /health/* /webhooks/* /oidc/* /register /register/ /signup /signup/
+	header @private X-Robots-Tag "noindex, nofollow"
 	@adminHome {
 		host admin.ai-software-modernizer.com
 		path /
@@ -63,10 +65,10 @@ Disallow: /
 	handle @adminStatus {
 		reverse_proxy uptime-kuma:3001
 	}
-	redir /signup /login/ 308
-	redir /signup/ /login/ 308
-	redir /register /login/ 308
-	redir /register/ /login/ 308
+	redir /signup /login/ 301
+	redir /signup/ /login/ 301
+	redir /register /login/ 301
+	redir /register/ /login/ 301
 	@api path /api/* /mcp /mcp/* /health /health/* /webhooks/* /oidc/* /docs /openapi.json
 	handle @api {
 		reverse_proxy acf-api:8000 {
@@ -87,9 +89,14 @@ Disallow: /
 	}
 	# Unknown pages get the exported not-found page with a real 404 status.
 	handle_errors 404 {
+		header X-Robots-Tag "noindex, nofollow"
 		root * /srv
 		rewrite * /404.html
 		file_server
 		import page_headers
+	}
+	handle_errors {
+		header X-Robots-Tag "noindex, nofollow"
+		respond "{err.status_text}" {err.status_code}
 	}
 }
