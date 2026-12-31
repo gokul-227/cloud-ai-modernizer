@@ -53,5 +53,8 @@ it("shows free EUR pricing and lists only public canonical pages", async () => {
   expect(screen.getByText("Free during launch — bring your own AI key")).toBeTruthy();
   expect(screen.getAllByText(/EUR 0/).length).toBeTruthy();
   expect(metadata.alternates?.canonical).toBe("https://ai-software-modernizer.com/pricing/");
-  expect(sitemap().map(({ url }) => new URL(url).pathname)).toEqual(publicPageEntries.map(({ path }) => path));
+  // The sign-in page is public but kept out of the sitemap (noindex at the edge).
+  const paths = sitemap().map(({ url }) => new URL(url).pathname);
+  expect(paths).not.toContain("/login/");
+  expect(paths).toEqual(publicPageEntries.map(({ path }) => path).filter((path) => path !== "/login/"));
 });
