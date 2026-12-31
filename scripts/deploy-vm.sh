@@ -4,7 +4,10 @@
 set -euo pipefail
 VM="${ACF_VM:?set ACF_VM=user@host (kept out of the public repo)}"
 KEY="${ACF_VM_KEY:?set ACF_VM_KEY to the SSH key for the VM}"
-PROJECT_ID="${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"
+# ACF_KEEP_VM_SECRETS=1 skips the Infisical refresh and deploys with the VM's existing secrets.env
+# (for a release that adds no new keys while the Infisical CLI is logged out).
+KEEP_SECRETS="${ACF_KEEP_VM_SECRETS:-0}"
+if [ "$KEEP_SECRETS" = "1" ]; then PROJECT_ID=""; else PROJECT_ID="${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"; fi
 ENV_NAME="${INFISICAL_ENV:-prod}"
 REMOTE=/home/opc/acf
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,12 +29,16 @@ echo "==> secrets (Infisical -> 0600 env file, merged, never dropping a key)"
 # Infisical wins for every key it has; keys that exist only on the VM are kept (a missing key once
 # emptied the tunnel token, 2026-12-24). The previous file is kept as secrets.env.prev. An empty
 # export (logged-out CLI, wrong project) aborts instead of wiping the file.
-EXPORT=$(infisical export --projectId "$PROJECT_ID" --env "$ENV_NAME" --format dotenv 2>/dev/null \
-  | grep -E '^(ACF_[A-Z0-9_]+|GROQ_API_KEY|CLOUDFLARE_ACCOUNT_ID)=' || true)
-[ "$(printf '%s\n' "$EXPORT" | grep -c '^ACF_')" -ge 5 ] || { echo "Infisical export looks empty; not touching secrets" >&2; exit 1; }
-printf '%s\n' "$EXPORT" | "${SSH[@]}" "umask 077 && cd $REMOTE && cat > secrets.env.infisical && cp -p secrets.env secrets.env.prev \
-  && awk -F= 'NR==FNR { seen[\$1]=1; print; next } /^[A-Z0-9_]+=/ && !seen[\$1]' secrets.env.infisical secrets.env > secrets.env.new \
-  && mv secrets.env.new secrets.env && rm -f secrets.env.infisical"
+if [ "$KEEP_SECRETS" = "1" ]; then
+  echo "    ACF_KEEP_VM_SECRETS=1: keeping the VM's secrets.env"
+else
+  EXPORT=$(infisical export --projectId "$PROJECT_ID" --env "$ENV_NAME" --format dotenv 2>/dev/null \
+    | grep -E '^(ACF_[A-Z0-9_]+|GROQ_API_KEY|CLOUDFLARE_ACCOUNT_ID)=' || true)
+  [ "$(printf '%s\n' "$EXPORT" | grep -c '^ACF_')" -ge 5 ] || { echo "Infisical export looks empty; not touching secrets" >&2; exit 1; }
+  printf '%s\n' "$EXPORT" | "${SSH[@]}" "umask 077 && cd $REMOTE && cat > secrets.env.infisical && cp -p secrets.env secrets.env.prev \
+    && awk -F= 'NR==FNR { seen[\$1]=1; print; next } /^[A-Z0-9_]+=/ && !seen[\$1]' secrets.env.infisical secrets.env > secrets.env.new \
+    && mv secrets.env.new secrets.env && rm -f secrets.env.infisical"
+fi
 "${SSH[@]}" "$COMPOSE config -q" || { echo "compose cannot resolve its variables; restore with: cp $REMOTE/secrets.env.prev $REMOTE/secrets.env" >&2; exit 1; }
 
 echo "==> keep the running images as :previous (rollback target)"
