@@ -17,6 +17,13 @@ COMPOSE="docker compose -p acf -f $REMOTE/repo/infra/compose/compose.vm.yml --en
 # Ship only committed code, and remember what is live (rollback-vm.sh and the staff console read it).
 [ -z "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ] || { echo "uncommitted changes; commit first" >&2; exit 1; }
 SHA=$(git -C "$ROOT" rev-parse HEAD)
+# Ship only a commit whose GitHub CI run (api, web, e2e, terraform) passed. ACF_SKIP_CI_CHECK=1 overrides
+# (an emergency fix while GitHub is down); say why in the release notes.
+if [ "${ACF_SKIP_CI_CHECK:-0}" != "1" ]; then
+  CI=$(gh run list -R gokul-227/cloud-ai-modernizer -w CI --commit "$SHA" --json conclusion,status \
+    -q '[.[] | select(.status == "completed")][0].conclusion' 2>/dev/null || true)
+  [ "$CI" = "success" ] || { echo "CI has not passed for $SHA (got: ${CI:-no completed run}); push and wait, or ACF_SKIP_CI_CHECK=1" >&2; exit 1; }
+fi
 
 echo "==> sync repo"
 "${SSH[@]}" "mkdir -p $REMOTE/repo && chmod 700 $REMOTE && touch $REMOTE/public.env"

@@ -49,6 +49,8 @@ Verify that the API receives the client address from a trusted proxy. Email send
 ./scripts/deploy-vm.sh   # rsync repo, export secrets, build on VM (nice 19), migrate, up, detect URL, restart api if URL changed
 ```
 Needs local SSH (key in `$ACF_VM_KEY`) access and a logged-in `infisical` CLI. Nothing secret is printed.
+The script refuses a commit whose GitHub CI run (api, web, e2e, terraform) has not passed;
+`ACF_SKIP_CI_CHECK=1` overrides it for an emergency fix.
 `ACF_KEEP_VM_SECRETS=1` skips the Infisical refresh and keeps the VM's `secrets.env` as it is (no
 `INFISICAL_PROJECT_ID` needed): use it only for a release that adds no new keys.
 
