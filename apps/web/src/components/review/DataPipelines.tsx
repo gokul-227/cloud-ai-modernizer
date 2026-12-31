@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { Badge, Button, Card } from "@/components/ui";
 import { api, type Evidence, type Finding } from "@/lib/api";
+import { ColumnLineage } from "./ColumnLineage";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { fileLink, type Pipelines } from "@/lib/pipelines";
 import { SEV_TONE } from "@/lib/reviewDetails";
@@ -54,7 +55,7 @@ const FAMILIES: [RegExp, string][] = [
   [/^data\.(?:commit|idempotence)$/, "Kafka"], [/^data\.emr\./, "Amazon EMR"],
   [/^data\.(?:kinesis|firehose)\./, "Kinesis and Firehose"], [/^data\.msk\./, "Amazon MSK"],
   [/^data\.lambda\./, "Lambda stream consumers"], [/^data\.sfn\./, "Step Functions"],
-  [/^data\.snowflake\./, "Snowflake"], [/^data\.databricks\./, "Databricks"], [/^data\.governance\./, "Data governance"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
+  [/^data\.snowflake\./, "Snowflake"], [/^data\.databricks\./, "Databricks"], [/^data\.governance\./, "Data governance"], [/^data\.legacy_etl$/, "Legacy ETL"], [/^data\.(?:star|cross|filter|where|tests)$/, "SQL and dbt"],
 ];
 export const technology = (ruleId: string) => FAMILIES.find(([re]) => re.test(ruleId))?.[1] ?? "Other";
 
@@ -144,6 +145,7 @@ export function DataPipelines({ project, data, findings, reviewId }: Props) {
             </section>
           )}
           {reviewId && data.lineage.length > 0 && <LineageDiagram reviewId={reviewId} />}
+          {data.columns && <ColumnLineage columns={data.columns} reviewId={reviewId} evidence={evidence} />}
           <details open>
             <summary className="cursor-pointer py-2 font-semibold">Lineage ({data.lineage.length})</summary>
             {!data.lineage.length && <p>No named inputs or outputs found.</p>}

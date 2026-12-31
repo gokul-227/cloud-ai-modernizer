@@ -8,7 +8,7 @@ import logging
 import time
 import uuid
 from collections.abc import Coroutine
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, File, Form, Query, UploadFile
@@ -23,12 +23,14 @@ from acf.config import get_settings
 from acf.db import sessionmaker
 from acf.domains.audit.service import record
 from acf.domains.billing import entitlements
+from acf.domains.identity.models import User
 from acf.domains.review import engine, fetch
 from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
-from acf.domains.review.models import AREAS, SEVERITIES, Finding, ProductSource, Review
+from acf.domains.review.models import AREAS, SEVERITIES, Finding, FindingComment, ProductSource, Review
 from acf.domains.review.postprocess import DEP_ROLLUP, NEEDS_VERIFICATION
 from acf.domains.review.provider_settings import scoped_settings
+from acf.domains.tenancy.models import Membership
 from acf.domains.workspace.models import Project
 from acf.errors import NotFound, ProblemError
 from acf.rbac import P
@@ -640,6 +642,8 @@ class FindingOut(BaseModel):
     evidence: list[dict[str, object]]
     status: str
     status_reason: str | None
+    assignee_id: uuid.UUID | None = None
+    due_date: date | None = None
 
 
 SEV_RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
@@ -652,6 +656,7 @@ async def list_findings(
     area: str | None = None,
     severity: str | None = None,
     status: str | None = None,
+    assigned: Literal["me", "unassigned"] | None = None,
     offset: Offset = 0,
     limit: ListLimit = 200,
 ) -> list[FindingOut]:
@@ -669,6 +674,12 @@ async def list_findings(
         if status not in {"open", "accepted", "dismissed", "fixed"}:
             raise ProblemError(422, "invalid_status", "Unknown status")
         stmt = stmt.where(Finding.status == status)
+    if assigned == "me":
+        if ctx.identity.user_id is None:
+            raise ProblemError(422, "user_session", "assigned=me needs a signed-in member")
+        stmt = stmt.where(Finding.assignee_id == ctx.identity.user_id)
+    elif assigned == "unassigned":
+        stmt = stmt.where(Finding.assignee_id.is_(None))
     stmt = (
         stmt.order_by(case(SEV_RANK, value=Finding.severity, else_=9), Finding.area, Finding.title, Finding.id)
         .offset(offset)
@@ -678,35 +689,149 @@ async def list_findings(
 
 
 class FindingPatch(BaseModel):
+    """Change any of status, assignee and due date. A field left out is kept; `null` clears it."""
+
     model_config = ConfigDict(str_strip_whitespace=True)
-    status: Literal["open", "accepted", "dismissed", "fixed"]
+    status: Literal["open", "accepted", "dismissed", "fixed"] | None = None
     reason: str | None = Field(default=None, max_length=1000)
+    assignee_id: uuid.UUID | None = None
+    due_date: date | None = None
 
 
-@router.patch("/findings/{finding_id}", response_model=FindingOut)
-async def update_finding(finding_id: uuid.UUID, body: FindingPatch, ctx: OrgDep) -> FindingOut:
+async def _finding_for(ctx: OrgDep, finding_id: uuid.UUID, permission: P) -> Finding:
     f = (await ctx.session.execute(select(Finding).where(Finding.id == finding_id))).scalar_one_or_none()
     if f is None:
         raise NotFound("Finding")
     rv = (await ctx.session.execute(select(Review).where(Review.id == f.review_id))).scalar_one()
     p = await _project(ctx, rv.project_id)
-    await ctx.require_scoped(P.PR_REVIEW, workspace_id=p.workspace_id, project_id=p.id)
-    if body.status == "dismissed" and not body.reason:
-        raise ProblemError(422, "reason_required", "Give a reason when dismissing a finding")
-    f.status, f.status_reason = body.status, body.reason
+    await ctx.require_scoped(permission, workspace_id=p.workspace_id, project_id=p.id)
+    return f
+
+
+@router.patch("/findings/{finding_id}", response_model=FindingOut)
+async def update_finding(finding_id: uuid.UUID, body: FindingPatch, ctx: OrgDep) -> FindingOut:
+    f = await _finding_for(ctx, finding_id, P.PR_REVIEW)
+    given = body.model_fields_set
+    if not given & {"status", "assignee_id", "due_date"}:
+        raise ProblemError(422, "nothing_to_change", "Give a status, an assignee or a due date")
+    if "status" in given and body.status is None:
+        raise ProblemError(422, "invalid_status", "Status cannot be empty")
+    if body.status is not None:
+        if body.status == "dismissed" and not body.reason:
+            raise ProblemError(422, "reason_required", "Give a reason when dismissing a finding")
+        f.status, f.status_reason = body.status, body.reason
+        await record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor=ctx.actor,
+            action=f"finding.{body.status}",
+            resource_type="finding",
+            resource_id=f.id,
+            details={"name": f.title, **({"reason": body.reason} if body.reason else {})},
+            ip_address=ctx.ip,
+        )
+    if "assignee_id" in given and body.assignee_id != f.assignee_id:
+        if body.assignee_id is not None:
+            member = await ctx.session.scalar(
+                select(Membership.user_id).where(
+                    Membership.organization_id == ctx.org_id, Membership.user_id == body.assignee_id
+                )
+            )
+            if member is None:
+                raise ProblemError(422, "assignee_not_member", "The assignee must be a member of this organization")
+        f.assignee_id = body.assignee_id
+        await record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor=ctx.actor,
+            action="finding.assigned" if body.assignee_id else "finding.unassigned",
+            resource_type="finding",
+            resource_id=f.id,
+            details={"name": f.title, **({"assignee_id": str(body.assignee_id)} if body.assignee_id else {})},
+            ip_address=ctx.ip,
+        )
+    if "due_date" in given and body.due_date != f.due_date:
+        f.due_date = body.due_date
+        await record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor=ctx.actor,
+            action="finding.due_date_set",
+            resource_type="finding",
+            resource_id=f.id,
+            details={"name": f.title, "due_date": body.due_date.isoformat() if body.due_date else None},
+            ip_address=ctx.ip,
+        )
+    await ctx.session.flush()
+    await ctx.session.refresh(f)
+    return FindingOut.model_validate(f)
+
+
+class CommentIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class CommentOut(BaseModel):
+    id: uuid.UUID
+    finding_id: uuid.UUID
+    author_id: uuid.UUID | None
+    author_name: str | None
+    body: str
+    created_at: datetime
+
+
+@router.get("/findings/{finding_id}/comments", response_model=list[CommentOut])
+async def list_finding_comments(
+    finding_id: uuid.UUID, ctx: OrgDep, offset: Offset = 0, limit: ListLimit = 200
+) -> list[CommentOut]:
+    f = await _finding_for(ctx, finding_id, P.PROJECT_READ)
+    rows = (
+        await ctx.session.execute(
+            select(FindingComment, User.display_name)
+            .outerjoin(User, User.id == FindingComment.author_id)
+            .where(FindingComment.finding_id == f.id)
+            .order_by(FindingComment.created_at, FindingComment.id)
+            .offset(offset)
+            .limit(limit)
+        )
+    ).all()
+    return [
+        CommentOut(
+            id=c.id,
+            finding_id=c.finding_id,
+            author_id=c.author_id,
+            author_name=name,
+            body=c.body,
+            created_at=c.created_at,
+        )
+        for c, name in rows
+    ]
+
+
+@router.post("/findings/{finding_id}/comments", status_code=201, response_model=CommentOut)
+async def add_finding_comment(finding_id: uuid.UUID, body: CommentIn, ctx: OrgDep) -> CommentOut:
+    f = await _finding_for(ctx, finding_id, P.PR_REVIEW)
+    if ctx.identity.kind != "user" or ctx.identity.user_id is None:
+        raise ProblemError(403, "user_session", "Only a signed-in member can comment")
+    c = FindingComment(organization_id=ctx.org_id, finding_id=f.id, author_id=ctx.identity.user_id, body=body.body)
+    ctx.session.add(c)
+    await ctx.session.flush()
     await record(
         ctx.session,
         org_id=ctx.org_id,
         actor=ctx.actor,
-        action=f"finding.{body.status}",
+        action="finding.commented",
         resource_type="finding",
         resource_id=f.id,
-        details={"name": f.title, **({"reason": body.reason} if body.reason else {})},
+        details={"name": f.title},
         ip_address=ctx.ip,
     )
-    await ctx.session.flush()
-    await ctx.session.refresh(f)
-    return FindingOut.model_validate(f)
+    await ctx.session.refresh(c)
+    name = await ctx.session.scalar(select(User.display_name).where(User.id == c.author_id))
+    return CommentOut(
+        id=c.id, finding_id=c.finding_id, author_id=c.author_id, author_name=name, body=c.body, created_at=c.created_at
+    )
 
 
 @router.get("/review-capabilities")

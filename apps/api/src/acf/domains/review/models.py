@@ -8,9 +8,20 @@ a public Git repository snapshot. A *review* analyses all sources of a project a
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, ForeignKeyConstraint, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -110,6 +121,32 @@ class Finding(TimestampMixin, Base):
     evidence: Mapped[list[dict[str, object]]] = mapped_column(JSONB, default=list)
     status: Mapped[str] = mapped_column(String(16), default="open")  # open|accepted|dismissed|fixed
     status_reason: Mapped[str | None] = mapped_column(Text)
+    assignee_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), default=None
+    )
+    due_date: Mapped[date | None] = mapped_column(Date, default=None)
+
+
+class FindingComment(Base):
+    """A note on a finding from a member of the organization (ASM-F-019). Plain text, rendered escaped."""
+
+    __tablename__ = "finding_comments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "finding_id"],
+            ["review_findings.organization_id", "review_findings.id"],
+            ondelete="CASCADE",
+            name="fk_finding_comments_finding",
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE")
+    )
+    finding_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    author_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class SourceIndex(Base):
@@ -140,3 +177,28 @@ class MigrationPlan(TimestampMixin, Base):
     cloud: Mapped[str] = mapped_column(String(8))
     status: Mapped[str] = mapped_column(String(12), default="draft")
     payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+
+
+class PlanItemProgress(Base):
+    """One status change of a plan component (ASM-F-073). Append-only: the newest row is the current status."""
+
+    __tablename__ = "plan_item_progress"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "project_id", "plan_version"],
+            ["migration_plans.organization_id", "migration_plans.project_id", "migration_plans.version"],
+            ondelete="CASCADE",
+            name="fk_plan_progress_plan",
+        ),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE")
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    plan_version: Mapped[int] = mapped_column(Integer)
+    component_id: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(12))
+    note: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

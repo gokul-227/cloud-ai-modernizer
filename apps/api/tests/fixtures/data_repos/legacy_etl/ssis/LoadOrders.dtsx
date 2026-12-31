@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:ExecutableType="Microsoft.Package" DTS:ObjectName="LoadOrders">
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager DTS:ObjectName="Warehouse">
+      <DTS:ObjectData>
+        <DTS:ConnectionManager DTS:ConnectionString="Data Source=db.example.internal;Initial Catalog=Sales;User ID=etl;Password=__FAKE_SECRET__;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Executables>
+    <DTS:Executable DTS:ExecutableType="Microsoft.ExecuteSQLTask" DTS:ObjectName="Truncate staging" />
+    <DTS:Executable DTS:ExecutableType="Microsoft.Pipeline" DTS:ObjectName="Copy orders">
+      <DTS:ObjectData>
+        <pipeline>
+          <components>
+            <component componentClassID="Microsoft.OLEDBSource" name="Source orders">
+              <properties>
+                <property name="OpenRowset">[dbo].[Orders]</property>
+              </properties>
+            </component>
+            <component componentClassID="Microsoft.OLEDBDestination" name="Staging orders">
+              <properties>
+                <property name="OpenRowset">[stage].[Orders]</property>
+              </properties>
+            </component>
+          </components>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable DTS:ExecutableType="Microsoft.ScriptTask" DTS:ObjectName="Notify" />
+  </DTS:Executables>
+</DTS:Executable>

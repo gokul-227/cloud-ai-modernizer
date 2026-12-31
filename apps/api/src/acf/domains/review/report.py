@@ -17,7 +17,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from acf.domains.review import lineage
+from acf.domains.review import lineage, pillars
 from acf.domains.review.cloud_map import CLOUD_LABEL, target_clouds
 from acf.domains.review.models import AREAS, SEVERITIES
 from acf.domains.review.postprocess import NEEDS_VERIFICATION
@@ -88,6 +88,39 @@ def finding_counts(items: list[dict[str, Any]]) -> tuple[dict[str, int], dict[st
         else:
             counts[f["severity"]] = counts.get(f["severity"], 0) + 1
     return counts, separate
+
+
+REPORT_ENDPOINTS = 200
+
+
+def _module_summary(mg: dict[str, Any]) -> str:
+    n = len(_l(mg.get("cycles")))
+    cyc = f"{n} circular dependency group{'s' if n != 1 else ''}" if n else "no circular dependencies"
+    cut = " The diagram shows the first edges only." if mg.get("truncated") else ""
+    return f"{mg.get('modules')} modules, {mg.get('edges')} import links between them, {cyc}.{cut}"
+
+
+def _module_md(mg: dict[str, Any]) -> list[str]:
+    if not mg.get("modules"):
+        return []
+    o = ["", "### Module dependencies", "", _module_summary(mg)]
+    for g in _l(mg.get("cycles"))[:10]:
+        for loop in _l(_d(g).get("loops"))[:1]:
+            hops = [_d(i) for i in _l(loop)]
+            o.append(
+                "- Cycle: "
+                + " -> ".join(f"`{_md(i.get('from'))}`" for i in hops)
+                + " ("
+                + "; ".join(f"{_md(i.get('path'))}:{_md(i.get('line'))}" for i in hops)
+                + ")"
+            )
+    if mg.get("mermaid"):
+        o += ["", "```mermaid", str(mg["mermaid"]), "```"]
+    return o
+
+
+def _scored(f: dict[str, Any]) -> bool:
+    return not any(isinstance(e, dict) and e.get("type") == NEEDS_VERIFICATION for e in f.get("evidence") or [])
 
 
 _SEPARATE_LABEL = (
@@ -183,6 +216,9 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
             "rationale": narrative.get("rationale"),
             "model": narrative.get("model"),
         },
+        "pillars": pillars.summary(main, _scored),
+        "api_endpoints": _d(profile.get("api_endpoints")),
+        "module_graph": _d(profile.get("module_graph")),
         "findings": {
             "total": len(items),
             "by_area": {a: grouped[a] for a in AREAS if a in grouped}
@@ -226,6 +262,7 @@ DATA_FAMILIES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"^data\.snowflake\."), "Snowflake"),
     (re.compile(r"^data\.databricks\."), "Databricks"),
     (re.compile(r"^data\.governance\."), "Data governance"),
+    (re.compile(r"^data\.legacy_etl$"), "Legacy ETL"),
     (re.compile(r"^data\.(?:star|cross|filter|where|tests)$"), "SQL and dbt"),
 ]
 
@@ -382,6 +419,7 @@ def to_markdown(r: dict[str, Any]) -> str:
         o.append("No architecture was extracted (no code sources).")
     if ca["tooling"]:
         o += ["", "Tooling (not migrated): " + ", ".join(_md(t) for t in ca["tooling"])]
+    o += _module_md(r.get("module_graph") or {})
     de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
     if de.get("available") or dl.get("mermaid"):
         o += ["", "## Data engineering", ""]
@@ -473,6 +511,35 @@ def to_markdown(r: dict[str, Any]) -> str:
             o += ["", "**Risks:**"] + [f"- {_md(x)}" for x in mp["risks"]]
     else:
         o.append("Not available.")
+    ep = r.get("api_endpoints") or {}
+    if ep.get("total"):
+        shown = _l(ep.get("endpoints"))[:REPORT_ENDPOINTS]
+        o += ["", f"## API endpoints ({ep['total']})", "", "| Service | Method | Path | Source |", "|---|---|---|---|"]
+        o += [
+            f"| {_md(e.get('service'))} | {_md(e.get('method'))} | `{_md(e.get('path'))}` | "
+            f"{_md(e.get('file'))}:{_md(e.get('line'))} |"
+            for e in shown
+        ]
+        if ep["total"] > len(shown):
+            o.append(f"\n_{ep['total'] - len(shown)} more endpoints are listed in the review._")
+    pl = r.get("pillars")
+    if pl:
+        o += [
+            "",
+            "## Architecture pillars",
+            "",
+            f"_{_md(pl['disclaimer'])}_",
+            "",
+            "| Pillar | Open findings | Critical | High | Medium | Low | Info |",
+            "|---|---|---|---|---|---|---|",
+        ]
+        o += [
+            f"| {p['label']} | {p['total']} | " + " | ".join(str(p["counts"].get(s, 0)) for s in SEVERITIES) + " |"
+            for p in pl["pillars"]
+        ]
+        for p in pl["pillars"]:
+            if p["top"]:
+                o.append(f"- **{p['label']}**: " + "; ".join(_md(t) for t in p["top"]))
     fs = r["findings"]
     o += ["", f"## Findings ({fs['total']})", ""]
     for area, by_sev in fs["by_area"].items():
@@ -561,7 +628,13 @@ padding:1px 6px;border-radius:4px;background:#eef2ff;color:#3730a3;margin-right:
 .fix{background:#ecfdf5;border-left:3px solid #10b981;padding:6px 10px;margin:6px 0}
 pre{background:#f8fafc;border:1px solid var(--line);padding:8px;overflow-x:auto;white-space:pre-wrap;font-size:12px}
 code{font-size:12px}.score{font-size:40px;font-weight:700}.grid{display:flex;gap:24px;align-items:center}
-@media print{body{padding:0;max-width:none}h2{break-after:avoid}.noprint{display:none}a{color:inherit}}
+.noprint{border:1px solid var(--line);background:#f8fafc;border-radius:6px;padding:6px 10px;font-size:12px}
+@page{size:A4;margin:16mm 14mm 18mm}
+@media print{body{padding:0;max-width:none;font-size:11pt}h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+h2{break-before:auto}.noprint{display:none}a{color:inherit;text-decoration:none}table{page-break-inside:auto}
+thead{display:table-header-group}tr,li,.fix,pre.mermaid,svg{break-inside:avoid;page-break-inside:avoid}
+p{orphans:3;widows:3}pre{overflow:visible;white-space:pre-wrap;word-break:break-word}
+.tag,.finding,th,.fix{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 """
 
 
@@ -589,6 +662,10 @@ def _mermaid(src: object) -> str:
 def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     h = r["header"]
     b: list[str] = []
+    b.append(
+        '<p class="noprint">To save this report as a PDF, use your browser\'s Print command and choose '
+        '"Save as PDF". Pages break between findings and tables keep their headings.</p>'
+    )
     b.append(f"<h1>Product review report — {_e(h['project'])}</h1>")
     b.append(
         f'<p class="muted">{_e(h["finished_at"] or h["created_at"])} · stage: {_e(h["product_stage"])} · '
@@ -600,7 +677,7 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         f'<div class="muted">overall score</div></div><div>{sum(h["finding_counts"].values())} findings'
         f"{f' ({_e(counts + _separately(h))})' if counts else ''}</div></div>"
     )
-    b.append("<table><tr><th>Area</th><th>Score</th></tr>")
+    b.append("<table><thead><tr><th>Area</th><th>Score</th></tr></thead>")
     b += [f"<tr><td>{_e(AREA_LABEL[a])}</td><td>{_e(_score(v))}</td></tr>" for a, v in h["scores"].items()]
     b.append("</table>")
     es = r["executive_summary"]
@@ -616,6 +693,19 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append(_mermaid(ca["mermaid"]) or "<p>No architecture was extracted (no code sources).</p>")
     if ca["tooling"]:
         b.append(f"<p class='muted'>Tooling (not migrated): {_e(', '.join(map(str, ca['tooling'])))}</p>")
+    mg = r.get("module_graph") or {}
+    if mg.get("modules"):
+        b.append(f"<h3>Module dependencies</h3><p class='muted'>{_e(_module_summary(mg))}</p>")
+        for g in _l(mg.get("cycles"))[:10]:
+            for loop in _l(_d(g).get("loops"))[:1]:
+                b.append(
+                    "<p>Cycle: "
+                    + " → ".join(f"<code>{_e(_d(i).get('from'))}</code>" for i in _l(loop))
+                    + " — "
+                    + "; ".join(f"<code>{_e(_d(i).get('path'))}:{_e(_d(i).get('line'))}</code>" for i in _l(loop))
+                    + "</p>"
+                )
+        b.append(_mermaid(mg.get("mermaid")))
     de, dl = r.get("data_engineering") or {}, r.get("data_lineage") or {}
     if de.get("available") or dl.get("mermaid"):
         b.append("<h2>Data engineering</h2>")
@@ -667,7 +757,7 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
             b.append(f"<h3>{_e(opt.get('cloud') or CLOUD_LABEL.get(key, key))}</h3><p>{_e(opt.get('overview'))}</p>")
             comps = _l(opt.get("components"))
             if comps:
-                b.append("<table><tr><th>Component</th><th>Service</th><th>Why</th></tr>")
+                b.append("<table><thead><tr><th>Component</th><th>Service</th><th>Why</th></tr></thead>")
                 b += [
                     f"<tr><td>{_e(c.get('name'))}</td><td>{_e(c.get('service'))}</td><td>{_e(c.get('why'))}</td></tr>"
                     for c in comps
@@ -689,7 +779,9 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         b.append(f"<h3>{_e(c['cloud'])}</h3>")
         if c.get("platform"):
             b.append(f"<p class='muted'>Platform: {_e(c['platform'])}</p>")
-        b.append("<table><tr><th>Component</th><th>Current</th><th>Target service</th><th>Strategy</th></tr>")
+        b.append(
+            "<table><thead><tr><th>Component</th><th>Current</th><th>Target service</th><th>Strategy</th></tr></thead>"
+        )
         b += [
             f"<tr><td>{_e(x.get('name'))}</td><td>{_e(x.get('current'))}</td><td>{_e(x.get('service'))}</td>"
             f"<td>{_e(x.get('strategy'))}</td></tr>"
@@ -713,6 +805,35 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
             b.append(f"<p><strong>Risks:</strong></p><ul>{''.join(f'<li>{_e(x)}</li>' for x in mp['risks'])}</ul>")
     else:
         b.append("<p>Not available.</p>")
+    ep = r.get("api_endpoints") or {}
+    if ep.get("total"):
+        shown = _l(ep.get("endpoints"))[:REPORT_ENDPOINTS]
+        b.append(f"<h2>API endpoints ({int(ep['total'])})</h2>")
+        b.append("<table><thead><tr><th>Service</th><th>Method</th><th>Path</th><th>Source</th></tr></thead>")
+        b += [
+            f"<tr><td>{_e(e.get('service'))}</td><td>{_e(e.get('method'))}</td><td><code>{_e(e.get('path'))}</code>"
+            f"</td><td><code>{_e(e.get('file'))}:{_e(e.get('line'))}</code></td></tr>"
+            for e in shown
+        ]
+        b.append("</table>")
+        if ep["total"] > len(shown):
+            b.append(f"<p class='muted'>{int(ep['total']) - len(shown)} more endpoints are listed in the review.</p>")
+    pl = r.get("pillars")
+    if pl:
+        b.append(f"<h2>Architecture pillars</h2><p class='muted'>{_e(pl['disclaimer'])}</p>")
+        b.append(
+            "<table><thead><tr><th>Pillar</th><th>Open findings</th>"
+            + "".join(f"<th>{_e(s.capitalize())}</th>" for s in SEVERITIES)
+            + "<th>Highest-severity examples</th></tr></thead>"
+        )
+        b += [
+            f"<tr><td><strong>{_e(p['label'])}</strong><br><span class='muted'>{_e(p['about'])}</span></td>"
+            f"<td>{p['total']}</td>"
+            + "".join(f"<td>{int(p['counts'].get(s, 0))}</td>" for s in SEVERITIES)
+            + f"<td>{_e('; '.join(p['top'])) or '–'}</td></tr>"
+            for p in pl["pillars"]
+        ]
+        b.append("</table>")
     fs = r["findings"]
     b.append(f"<h2>Findings ({fs['total']})</h2>")
     for area, by_sev in fs["by_area"].items():
@@ -735,7 +856,7 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b.append("<h2>Dependency roll-up</h2>")
     if dp["rollup"]:
         b.append(f"<p><strong>{_e(dp['rollup']['title'])}</strong></p><p>{_e(dp['rollup']['description'])}</p>")
-        b.append("<table><tr><th>Package finding</th><th>Severity</th></tr>")
+        b.append("<table><thead><tr><th>Package finding</th><th>Severity</th></tr></thead>")
         b += [f"<tr><td>{_e(f['title'])}</td><td>{_e(f['severity'])}</td></tr>" for f in dp["packages"]]
         b.append("</table>")
     else:

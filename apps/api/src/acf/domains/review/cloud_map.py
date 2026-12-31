@@ -337,6 +337,33 @@ COMPONENT_SERVICES: dict[str, dict[str, str]] = {
     "AWS Glue": {"aws": "AWS Glue", "azure": "Azure Data Factory", "gcp": "Dataflow"},
     "Azure Data Factory": {"aws": "AWS Glue", "azure": "Azure Data Factory", "gcp": "Dataflow"},
     "Dataflow": {"aws": "AWS Glue", "azure": "Azure Data Factory", "gcp": "Dataflow"},
+    # ASM-F-043 legacy ETL: rebuilt on a managed service (Azure Data Factory can also host SSIS packages as they are)
+    "SSIS": {
+        "aws": "AWS Glue + AWS Step Functions (rebuild)",
+        "azure": "Azure Data Factory (Azure-SSIS integration runtime, or rebuild)",
+        "gcp": "Dataflow + Cloud Composer (rebuild)",
+    },
+    "Pentaho transformation": {
+        "aws": "AWS Glue (rebuild)",
+        "azure": "Azure Data Factory (rebuild)",
+        "gcp": "Dataflow (rebuild)",
+    },
+    "Pentaho job": {
+        "aws": "AWS Step Functions (rebuild)",
+        "azure": "Azure Data Factory pipeline (rebuild)",
+        "gcp": "Cloud Composer (rebuild)",
+    },
+    "Talend": {"aws": "AWS Glue (rebuild)", "azure": "Azure Data Factory (rebuild)", "gcp": "Dataflow (rebuild)"},
+    "Informatica mapping": {
+        "aws": "AWS Glue (rebuild)",
+        "azure": "Azure Data Factory (rebuild)",
+        "gcp": "Dataflow (rebuild)",
+    },
+    "Informatica workflow": {
+        "aws": "AWS Step Functions (rebuild)",
+        "azure": "Azure Data Factory pipeline (rebuild)",
+        "gcp": "Cloud Composer (rebuild)",
+    },
     "SQL": {"aws": "Amazon Redshift SQL", "azure": "Azure Synapse SQL", "gcp": "BigQuery SQL"},
     "dbt": {"aws": "dbt on Amazon Redshift", "azure": "dbt on Azure Synapse", "gcp": "dbt on BigQuery"},
     "Kafka": {

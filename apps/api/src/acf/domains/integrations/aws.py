@@ -58,6 +58,14 @@ DB_PORTS = {
 }
 OLD_GENERATIONS = ("t1.", "t2.", "m1.", "m2.", "m3.", "m4.", "c1.", "c3.", "c4.", "r3.", "r4.", "i2.")
 KEY_MAX_AGE_DAYS = 90
+# Lambda runtimes past AWS's deprecation date (AWS Lambda runtime deprecation schedule, checked 2026-12).
+DEPRECATED_RUNTIMES = {
+    "python2.7", "python3.6", "python3.7", "python3.8", "python3.9",
+    "nodejs", "nodejs4.3", "nodejs6.10", "nodejs8.10", "nodejs10.x", "nodejs12.x", "nodejs14.x", "nodejs16.x",
+    "nodejs18.x", "java8", "go1.x", "ruby2.5", "ruby2.7", "ruby3.2", "dotnetcore1.0", "dotnetcore2.0",
+    "dotnetcore2.1", "dotnetcore3.1", "dotnet5.0", "dotnet6", "dotnet7", "provided",
+}  # fmt: skip
+DYNAMODB_TABLES_PER_REGION = 50
 REGION_WORKERS = 8
 _BOTO = Config(retries={"max_attempts": 3, "mode": "standard"}, connect_timeout=10, read_timeout=30)
 
@@ -183,6 +191,7 @@ class _Scan:
         self.errors: dict[str, str] = {}
         self.checked: list[str] = []
         self._lock = threading.Lock()  # regions are scanned concurrently
+        self.missing: dict[str, list[str]] = {}  # region-level protections that are off, aggregated after the scan
 
     def client(self, name: str, region: str) -> Any:
         with self._lock:  # boto3 sessions are not thread-safe when creating clients
@@ -239,6 +248,219 @@ class _Scan:
         self.run(f"redshift:{region}", self.redshift, region)
         self.run(f"emr:{region}", self.emr, region)
         self.run(f"kinesis:{region}", self.kinesis, region)
+        # ASM-F-051: compute, network, data and detective controls (read-only describe/list calls)
+        self.run(f"lambda:{region}", self.lambdas, region)
+        self.run(f"containers:{region}", self.containers, region)
+        self.run(f"vpc:{region}", self.vpc, region)
+        self.run(f"elb:{region}", self.elb, region)
+        self.run(f"dynamodb:{region}", self.dynamodb, region)
+        self.run(f"guardduty:{region}", self.guardduty, region)
+        self.run(f"config:{region}", self.config_recorder, region)
+
+    def gap(self, key: str, region: str) -> None:
+        with self._lock:
+            self.missing.setdefault(key, []).append(region)
+
+    def lambdas(self, region: str) -> None:
+        lam = self.client("lambda", region)
+        n = 0
+        for page in lam.get_paginator("list_functions").paginate():
+            for fn in page.get("Functions", []):
+                n += 1
+                name, runtime = fn.get("FunctionName", "?"), fn.get("Runtime") or ""
+                if runtime in DEPRECATED_RUNTIMES:
+                    self.add(
+                        "security",
+                        "medium",
+                        f"Lambda function {name} uses the deprecated runtime {runtime}",
+                        "AWS no longer applies security patches to deprecated runtimes, and later blocks creating "
+                        "and then updating functions that use them.",
+                        "Move the function to a supported runtime version and test it.",
+                        "lambda.deprecated_runtime",
+                        region,
+                        name,
+                        runtime=runtime,
+                    )
+                if int(fn.get("MemorySize") or 0) >= 3008:
+                    self.add(
+                        "cost",
+                        "low",
+                        f"Lambda function {name} has {fn.get('MemorySize')} MB of memory",
+                        "Memory sets the price per millisecond; large settings are often left from a test.",
+                        "Measure with Lambda Power Tuning or CloudWatch metrics and lower it if the function allows.",
+                        "lambda.large_memory",
+                        region,
+                        name,
+                    )
+        self.count("lambda_functions", n)
+
+    def containers(self, region: str) -> None:
+        ecs = self.client("ecs", region)
+        clusters = [a for p in ecs.get_paginator("list_clusters").paginate() for a in p.get("clusterArns", [])]
+        self.count("ecs_clusters", len(clusters))
+        services = 0
+        for arn in clusters[:50]:
+            services += sum(
+                len(p.get("serviceArns", [])) for p in ecs.get_paginator("list_services").paginate(cluster=arn)
+            )
+        self.count("ecs_services", services)
+        eks = self.client("eks", region)
+        names = [c for p in eks.get_paginator("list_clusters").paginate() for c in p.get("clusters", [])]
+        self.count("eks_clusters", len(names))
+        for name in names[:50]:
+            vpc = (eks.describe_cluster(name=name).get("cluster") or {}).get("resourcesVpcConfig") or {}
+            if vpc.get("endpointPublicAccess") and "0.0.0.0/0" in (vpc.get("publicAccessCidrs") or ["0.0.0.0/0"]):
+                self.add(
+                    "security",
+                    "medium",
+                    f"EKS cluster {name} API endpoint is open to the internet",
+                    "The Kubernetes API server accepts connections from any address; only authentication stands "
+                    "in the way.",
+                    "Restrict publicAccessCidrs to your offices and CI, or use the private endpoint only.",
+                    "eks.public_endpoint",
+                    region,
+                    name,
+                )
+
+    def vpc(self, region: str) -> None:
+        ec2 = self.client("ec2", region)
+        vpcs = [v for p in ec2.get_paginator("describe_vpcs").paginate() for v in p.get("Vpcs", [])]
+        self.count("vpcs", len(vpcs))
+        self.count("subnets", sum(len(p.get("Subnets", [])) for p in ec2.get_paginator("describe_subnets").paginate()))
+        nats = [g for p in ec2.get_paginator("describe_nat_gateways").paginate() for g in p.get("NatGateways", [])]
+        self.count("nat_gateways", sum(1 for g in nats if g.get("State") == "available"))
+        logged = {
+            f.get("ResourceId")
+            for p in ec2.get_paginator("describe_flow_logs").paginate()
+            for f in p.get("FlowLogs", [])
+        }
+        for v in vpcs:
+            if v.get("IsDefault") or v.get("VpcId") in logged:
+                continue
+            self.add(
+                "security",
+                "low",
+                f"VPC {v.get('VpcId')} has no flow logs",
+                "Without flow logs there is no record of network traffic to investigate an incident.",
+                "Enable VPC flow logs to CloudWatch Logs or S3, with a retention period.",
+                "vpc.no_flow_logs",
+                region,
+                str(v.get("VpcId")),
+            )
+
+    def elb(self, region: str) -> None:
+        elb = self.client("elbv2", region)
+        lbs = [lb for p in elb.get_paginator("describe_load_balancers").paginate() for lb in p.get("LoadBalancers", [])]
+        self.count("load_balancers", len(lbs))
+        for lb in lbs[:100]:
+            if lb.get("Scheme") != "internet-facing" or lb.get("Type") != "application":
+                continue
+            for listener in elb.describe_listeners(LoadBalancerArn=lb["LoadBalancerArn"]).get("Listeners", []):
+                actions = listener.get("DefaultActions") or []
+                redirects = any(a.get("Type") == "redirect" for a in actions)
+                if listener.get("Protocol") == "HTTP" and not redirects:
+                    self.add(
+                        "security",
+                        "medium",
+                        f"Load balancer {lb.get('LoadBalancerName')} serves plain HTTP",
+                        "An internet-facing listener answers on HTTP without redirecting to HTTPS, so traffic "
+                        "and cookies can be read in transit.",
+                        "Redirect port 80 to HTTPS and serve the application on an HTTPS listener only.",
+                        "elb.http_listener",
+                        region,
+                        str(lb.get("LoadBalancerName")),
+                    )
+
+    def dynamodb(self, region: str) -> None:
+        ddb = self.client("dynamodb", region)
+        tables = [t for p in ddb.get_paginator("list_tables").paginate() for t in p.get("TableNames", [])]
+        self.count("dynamodb_tables", len(tables))
+        for name in tables[:DYNAMODB_TABLES_PER_REGION]:
+            desc = ddb.describe_continuous_backups(TableName=name).get("ContinuousBackupsDescription") or {}
+            pitr = (desc.get("PointInTimeRecoveryDescription") or {}).get("PointInTimeRecoveryStatus")
+            if pitr != "ENABLED":
+                self.add(
+                    "reliability",
+                    "medium",
+                    f"DynamoDB table {name} has no point-in-time recovery",
+                    "An accidental delete or bad write cannot be rolled back to a moment in the last 35 days.",
+                    "Turn on point-in-time recovery for tables that hold data you cannot rebuild.",
+                    "dynamodb.no_pitr",
+                    region,
+                    name,
+                )
+
+    def guardduty(self, region: str) -> None:
+        if not self.client("guardduty", region).list_detectors().get("DetectorIds"):
+            self.gap("guardduty", region)
+
+    def config_recorder(self, region: str) -> None:
+        status = self.client("config", region).describe_configuration_recorder_status()
+        if not any(r.get("recording") for r in status.get("ConfigurationRecordersStatus", [])):
+            self.gap("config", region)
+
+    def cloudtrail(self, home: str) -> None:
+        ct = self.client("cloudtrail", home)
+        trails = ct.describe_trails(includeShadowTrails=True).get("trailList", [])
+        logging_all = any(
+            t.get("IsMultiRegionTrail") and ct.get_trail_status(Name=t["TrailARN"]).get("IsLogging") for t in trails
+        )
+        self.count("cloudtrail_trails", len(trails))
+        if not logging_all:
+            self.add(
+                "security",
+                "high",
+                "CloudTrail is not recording API activity in all regions",
+                "No multi-region trail is logging, so account activity (including in unused regions) is not kept "
+                "beyond the 90-day event history.",
+                "Create a multi-region trail that writes to a protected S3 bucket.",
+                "cloudtrail.not_all_regions",
+                home,
+                f"account/{self.account}",
+            )
+
+    def cloudfront(self) -> None:
+        cf = self.client("cloudfront", "us-east-1")
+        n = 0
+        for page in cf.get_paginator("list_distributions").paginate():
+            for d in (page.get("DistributionList") or {}).get("Items", []) or []:
+                n += 1
+                policy = (d.get("DefaultCacheBehavior") or {}).get("ViewerProtocolPolicy")
+                if policy == "allow-all":
+                    self.add(
+                        "security",
+                        "medium",
+                        f"CloudFront distribution {d.get('Id')} allows plain HTTP",
+                        "Viewers can reach the distribution over HTTP, so content and cookies travel unencrypted.",
+                        "Set the viewer protocol policy to redirect-to-https or https-only.",
+                        "cloudfront.allow_http",
+                        "global",
+                        str(d.get("Id")),
+                    )
+        self.count("cloudfront_distributions", n)
+
+    def aggregate_gaps(self) -> None:
+        texts = {
+            "guardduty": ("GuardDuty is off", "No threat detection runs there, so compromised keys or instances go "
+                          "unnoticed.", "Enable GuardDuty in every region (it can be managed from one account).",
+                          "medium"),
+            "config": ("AWS Config is not recording", "There is no history of resource configuration changes.",
+                       "Enable an AWS Config recorder in each region you use.", "low"),
+        }  # fmt: skip
+        for key, regions in sorted(self.missing.items()):
+            title, why, fix, sev = texts[key]
+            regions = sorted(regions)
+            self.add(
+                "security",
+                sev,
+                f"{title} in {len(regions)} region{'s' if len(regions) != 1 else ''}",
+                f"{why} Regions: {', '.join(regions)}.",
+                fix,
+                f"{key}.disabled",
+                regions[0],
+                f"account/{self.account}",
+                regions=regions,
+            )
 
     # -- Data platform (ASM-F-045): Glue, Redshift, EMR, Kinesis metadata only
     def glue(self, region: str) -> None:
@@ -677,6 +899,9 @@ def scan(
         regions, discovery = enabled_regions(sc, regions)
     with ThreadPoolExecutor(max_workers=min(REGION_WORKERS, len(regions)), thread_name_prefix="aws-scan") as pool:
         list(pool.map(sc.region, regions))
+    sc.aggregate_gaps()
+    sc.run("cloudtrail", sc.cloudtrail, regions[0])
+    sc.run("cloudfront", sc.cloudfront)
     sc.run("s3", sc.s3)
     sc.run("iam", sc.iam)
     sc.run("cost_explorer", sc.cost)

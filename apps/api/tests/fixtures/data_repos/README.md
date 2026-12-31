@@ -13,3 +13,9 @@ running Glue, in Terraform, CloudFormation YAML and an Amazon States Language fi
 
 `dbt_governance` (ASM-F-039): 3 dbt models, 1 with tests (33 % coverage), one untagged personal-data column
 (`email`) and one tagged (`phone`), an enforced contract, an owner and the dbt-expectations package.
+
+`legacy_etl` (ASM-F-043): an SSIS package (2012+ format, with a connection string that must never be read),
+a Pentaho transformation and job, a Talend job item and an Informatica PowerCenter export with its usual
+`<!DOCTYPE POWERMART SYSTEM "powrmart.dtd">` line (allowed: no entities, nothing is fetched).
+
+`dbt_columns` (ASM-F-036): three dbt models (two staging, one mart joining two CTEs) and one `CREATE TABLE ... AS SELECT`, with exact expected column lineage in `test_column_lineage.py`.

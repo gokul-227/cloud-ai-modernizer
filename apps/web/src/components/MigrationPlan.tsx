@@ -6,19 +6,70 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { useProjectReviews } from "@/lib/lists";
 import { providerName } from "@/lib/providers";
-import { Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td, sentence } from "./ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, Table, Td, sentence } from "./ui";
 
 type Item = {
   id: string; name: string; kind: string; wave: number; cycle: string[];
   target: string; strategy: string; suggested: string; reason: string; effort: string;
   rule: string; risk: string; check: string; evidence: string; notes: string;
+  risk_score?: number; risk_level?: RiskLevel; risk_reasons?: string[];
 };
+type RiskLevel = "low" | "medium" | "high";
+type WaveRisk = {wave: number; risk_score: number; risk_level: RiskLevel; high_components: number; components: number};
 type Plan = {
   version: number; revision: number; cloud: string; status: string; reason?: string;
   cost: string; components: Item[]; truncated: boolean; proposed: boolean;
   edges: {source: string; target: string; basis: string; evidence: string}[];
+  wave_risk?: WaveRisk[];
+  effort_ranges?: EffortRanges;
 };
-type Result = {versions: number[]; can_edit: boolean; can_approve: boolean; plan: Plan | null};
+type Range = {low: number; high: number};
+type EffortRanges = {unit: string; label: string; components: Record<string, Range>; waves: ({wave: number} & Range)[]; total: Range; unsized: number};
+export const days = (r: Range, unit = "person-days") => `${r.low === r.high ? r.low : `${r.low}–${r.high}`} ${unit}`;
+const RISK_TONE: Record<RiskLevel, "green" | "amber" | "red"> = {low: "green", medium: "amber", high: "red"};
+
+/** Migration risk chip; the reasons behind the score are always one click away (ASM-F-070). */
+export function RiskChip({item}: {item: Pick<Item, "risk_score" | "risk_level" | "risk_reasons">}) {
+  if (item.risk_level === undefined || item.risk_score === undefined) return null;
+  return <details className="text-sm">
+    <summary className="cursor-pointer"><Badge tone={RISK_TONE[item.risk_level]}>{sentence(item.risk_level)} migration risk · {item.risk_score}/100</Badge></summary>
+    <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-slate-600 dark:text-slate-300">{(item.risk_reasons ?? []).map(r=><li key={r}>{r}</li>)}</ul>
+  </details>;
+}
+type Result = {versions: number[]; can_edit: boolean; can_approve: boolean; can_track?: boolean; plan: Plan | null};
+type ItemStatus = "not_started" | "in_progress" | "done" | "blocked";
+type ProgressEvent = {component: string; status: ItemStatus; note: string | null; actor: string | null; at: string};
+export type Progress = {
+  version: number; tracking: boolean; percent: number; items: Record<string, ProgressEvent>;
+  waves: {wave: number; total: number; done: number; in_progress: number; blocked: number; percent: number}[];
+  history: ProgressEvent[];
+};
+const ITEM_STATUSES: ItemStatus[] = ["not_started", "in_progress", "done", "blocked"];
+const STATUS_TONE: Record<ItemStatus, "slate" | "blue" | "green" | "red"> = {not_started: "slate", in_progress: "blue", done: "green", blocked: "red"};
+
+/** Status of one approved-plan component, editable by people with migration:manage (ASM-F-073). */
+function ItemProgress({root, version, item, progress, canTrack}: {root: string; version: number; item: Item; progress: Progress; canTrack: boolean}) {
+  const qc = useQueryClient();
+  const current = progress.items[item.id];
+  const status = current?.status ?? "not_started";
+  const [note, setNote] = useState("");
+  const set = useMutation({
+    mutationFn: (body: {status: ItemStatus; note?: string}) => api<Progress>(`${root}/${version}/items/${encodeURIComponent(item.id)}`, {method: "PATCH", body}),
+    onSuccess: (p) => { setNote(""); qc.setQueryData([root, version, "progress"], p); },
+  });
+  return <div className="space-y-1 rounded-md bg-app p-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {canTrack ? <Select aria-label={`Progress of ${item.name}`} className="w-auto!" value={status} disabled={set.isPending}
+        onChange={e=>set.mutate({status: e.target.value as ItemStatus, ...(note.trim() ? {note: note.trim()} : {})})}>
+        {ITEM_STATUSES.map(s=><option key={s} value={s}>{sentence(s.replace("_", " "))}</option>)}
+      </Select> : <Badge tone={STATUS_TONE[status]}>{sentence(status.replace("_", " "))}</Badge>}
+      {current && <span className="text-xs text-slate-500">{current.actor ?? "Former member"} · {new Date(current.at).toLocaleDateString()}</span>}
+    </div>
+    {current?.note && <p className="text-xs text-slate-600 dark:text-slate-300">{current.note}</p>}
+    {canTrack && <Input aria-label={`Note for ${item.name}`} placeholder="Optional note, saved with the next status change" maxLength={1000} value={note} onChange={e=>setNote(e.target.value)}/>}
+    <ErrorNotice error={set.error}/>
+  </div>;
+}
 const tabs = [["Waves", Columns3], ["Components", List], ["Terraform", FileCode]] as const;
 const strategies = ["rehost", "replatform", "refactor", "repurchase", "retire", "retain"];
 
@@ -59,20 +110,23 @@ function Terraform({ root, plan }: {root: string; plan: Plan}) {
 
 const count = (n: number) => n === 1 ? "1 component" : n + " components";
 
-function Board({plan, editable, save, busy}: {
+function Board({plan, editable, save, busy, progress, canTrack = false, root = ""}: {
   plan: Plan; editable: boolean; save:(body:object)=>void; busy:boolean;
+  progress?: Progress; canTrack?: boolean; root?: string;
 }) {
   const waves = Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b);
   const items = new Map(plan.components.map(c=>[c.id,c]));
   return <div className="space-y-4">
     {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
-      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span></h3>
+      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}{(()=>{const e=plan.effort_ranges?.waves.find(x=>x.wave===w); return e && <span className="text-sm font-normal text-slate-500">Estimate {days(e, plan.effort_ranges!.unit)}</span>;})()}{(()=>{const p=progress?.tracking ? progress.waves.find(x=>x.wave===w) : undefined; return p && <Badge tone={p.percent===100 ? "green" : p.blocked ? "red" : "brand"}>{p.percent}% done{p.blocked ? ` · ${p.blocked} blocked` : ""}</Badge>;})()}</h3>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
         <div className="space-y-2">
           <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
           <p className="font-semibold text-link">{c.target}</p>
-          <p>{sentence(c.strategy)} · Effort {c.effort} · {c.rule}</p>
+          <p>{sentence(c.strategy)} · Effort {c.effort}{plan.effort_ranges?.components[c.id] ? ` (estimate ${days(plan.effort_ranges.components[c.id], plan.effort_ranges.unit)})` : ""} · {c.rule}</p>
           <p>Suggested {c.suggested}. {c.reason}</p>
+          {progress?.tracking && <ItemProgress root={root} version={plan.version} item={c} progress={progress} canTrack={canTrack}/>}
+          <RiskChip item={c}/>
           <p><strong>Risk</strong> · {c.risk}</p>
           <p><strong>Before moving</strong> · {c.check}</p>
           {!!c.cycle.length && <p className="font-semibold">Move together with {c.cycle.filter(id=>id!==c.id).map(id=>items.get(id)?.name).join(", ")}</p>}
@@ -128,6 +182,11 @@ export function MigrationPlan({projectId}:{projectId:string}) {
     }
   });
   const draft=plan?.status==="draft";
+  const progress=useQuery({
+    queryKey:[root, plan?.version, "progress"],
+    queryFn:()=>api<Progress>(root+"/"+plan!.version+"/progress"),
+    enabled:plan?.status==="approved",
+  });
   return <section className="min-w-0 space-y-3" aria-label="Migration plan">
     <Card title="Migration plan">
       {result.error ? <ErrorNotice error={result.error}/> : !data ? <Loading/> : <div className="space-y-3">
@@ -155,6 +214,15 @@ export function MigrationPlan({projectId}:{projectId:string}) {
         <ErrorNotice error={write.error}/>
         {plan && <>
           <p><strong>{providerName(plan.cloud)} · {sentence(plan.status)}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
+          {progress.data?.tracking && <div className="space-y-1">
+            <p><strong>Progress: {progress.data.percent}% of components done.</strong> {data.can_track ? "Set each component's status on the Waves tab." : "People who manage migrations on this project update the status."}</p>
+            {progress.data.history.length > 0 && <details><summary className="cursor-pointer text-sm">Recent changes ({progress.data.history.length})</summary>
+              <ul className="mt-1 space-y-0.5 text-xs text-slate-600 dark:text-slate-300">{progress.data.history.slice(0, 50).map((e,i)=><li key={i}>
+                {new Date(e.at).toLocaleString()} · {plan.components.find(c=>c.id===e.component)?.name ?? e.component} → {sentence(e.status.replace("_", " "))} · {e.actor ?? "Former member"}{e.note ? ` · ${e.note}` : ""}
+              </li>)}</ul></details>}
+          </div>}
+          <ErrorNotice error={progress.error}/>
+          {plan.effort_ranges && plan.effort_ranges.total.high > 0 && <p>Effort estimate for the whole plan: <strong>{days(plan.effort_ranges.total, plan.effort_ranges.unit)}</strong>. {plan.effort_ranges.label}; it follows each component&apos;s size, migration risk and strategy.{plan.effort_ranges.unsized ? ` ${plan.effort_ranges.unsized} component${plan.effort_ranges.unsized === 1 ? " has" : "s have"} no size and ${plan.effort_ranges.unsized === 1 ? "is" : "are"} not counted.` : ""}</p>}
           {cloud && cloud!==plan.cloud && <p>Generate a new version to switch clouds. Downloads still use {providerName(plan.cloud)}.</p>}
           {plan.truncated && <p>The review graph reached its limit. Check for missing components.</p>}
           {plan.proposed && <p>Proposed from requirements. Verify these components against the source.</p>}
@@ -182,6 +250,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
       </div>}
     </Card>
     {plan && tab==="Waves" && !result.error && <Board key={plan.version+"-"+plan.revision} plan={plan}
-      editable={!!data?.can_edit&&draft} busy={write.isPending} save={body=>write.mutate({action:"edit",body})}/>}
+      editable={!!data?.can_edit&&draft} busy={write.isPending} save={body=>write.mutate({action:"edit",body})}
+      progress={progress.data} canTrack={!!data?.can_track} root={root}/>}
   </section>;
 }

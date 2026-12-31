@@ -19,6 +19,7 @@ from acf.api.deps import OrgDep, SessionDep, _bind
 from acf.domains.audit.service import Actor, record
 from acf.domains.platform.service import feature_enabled
 from acf.domains.review import lineage, report
+from acf.domains.review.analyzers.data import columns as column_lineage
 from acf.domains.review.models import Finding, Review
 from acf.domains.review.shares import MAX_DAYS, ReviewShare, new_token, token_hash
 from acf.domains.tenancy.models import Organization
@@ -104,13 +105,23 @@ async def export_review(
 
 @router.get("/reviews/{review_id}/lineage")
 async def review_lineage(
-    review_id: uuid.UUID, ctx: OrgDep, format: Literal["json", "mermaid", "md"] = Query("json")
+    review_id: uuid.UUID,
+    ctx: OrgDep,
+    format: Literal["json", "mermaid", "md"] = Query("json"),
+    impact: str | None = Query(None, min_length=3, max_length=300, pattern=r"^[\w.$-]+\.[\w$-]+$"),
 ) -> Response:
-    """Data lineage diagram (ASM-F-037), built in code from the review's pipeline scan."""
+    """Data lineage diagram (ASM-F-037), built in code from the review's pipeline scan, with column lineage
+    (ASM-F-036). `impact=table.column` returns the columns that feed it and the ones that depend on it."""
     rv, p = await _readable(ctx, review_id)
-    data = lineage.mermaid(report._d(rv.profile).get("pipelines"))
+    pipelines = report._d(report._d(rv.profile).get("pipelines"))
+    cols = report._d(pipelines.get("columns"))
+    if impact is not None:
+        table, _, column = impact.rpartition(".")
+        result = column_lineage.impact(report._l(cols.get("edges")), table, column)
+        return Response(json.dumps(result), media_type=MEDIA["json"])
+    data = lineage.mermaid(pipelines)
     if format == "json":
-        return Response(json.dumps(data), media_type=MEDIA["json"])
+        return Response(json.dumps({**data, "columns": cols or None}), media_type=MEDIA["json"])
     if not data["mermaid"]:
         raise ProblemError(404, "no_lineage", "No data lineage was found in this review")
     stamp = (rv.finished_at or rv.created_at).strftime("%Y%m%d")

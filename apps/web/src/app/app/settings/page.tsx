@@ -15,6 +15,7 @@ import { Activity, ChevronRight, ClipboardList, Gauge, KeyRound, Layers, Sparkle
 import { Avatar } from "@/components/Avatar";
 import { IconTile, type Tone } from "@/components/StatTiles";
 import { useAccess } from "@/lib/access";
+import { OrgSecurity } from "@/components/OrgSecurity";
 
 /** Once the organization is left or deleted, its page must be gone before the cache is cleared, or every query refetches. */
 export default function SettingsPage() {
@@ -132,6 +133,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
           )}
           {roles.error && <ErrorNotice error={roles.error} onRetry={() => roles.refetch()} />}
         </Card>
+        <OrgSecurity canManage={access.can("security:manage")} />
         <div className="grid gap-3 md:grid-cols-2 xl:!flex-none">
         <Card title="Leave organization">
           <p className="text-sm text-fg-muted">

@@ -95,6 +95,15 @@ class Settings(BaseSettings):
     linear_client_secret: SecretStr | None = None
     # Fernet key (urlsafe base64, 32 bytes) used to encrypt OAuth tokens at rest.
     encryption_key: SecretStr | None = None
+    # Key rotation (ASM-F-093). Empty id: values keep the enc:v1 format (readable by older releases). Set an id
+    # (letters, digits, - and _) to write enc:v2:<id>:...; old keys stay readable as "id:key,id:key".
+    encryption_key_id: str = Field(default="", pattern=r"^[A-Za-z0-9_-]{0,32}$")
+    encryption_old_keys: SecretStr | None = None
+    # Organisation MFA requirement (ASM-F-014). Empty claim: the requirement cannot be switched on ("needs setup").
+    # Set it to the access-token claim that lists how the person signed in (for example "amr") once the identity
+    # provider is confirmed to send it; any listed value counts as multi-factor.
+    mfa_claim: str = Field(default="", pattern=r"^[A-Za-z0-9_:./-]{0,64}$")
+    mfa_claim_values: str = "mfa,otp,totp,webauthn,hwk,swk"
 
     # Cloud connectors (read-only). AWS: the platform's own IAM principal that customers' roles trust;
     # its credentials come from the standard AWS environment/instance profile, never from customers.
@@ -128,6 +137,7 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     # Plans and billing (ASM-F-100..102). Billing stays OFF in production; Stripe TEST keys only.
     plans_file: str = ""  # empty -> bundled acf/domains/billing/plans.yaml
+    effort_file: str = ""  # empty -> bundled acf/domains/review/effort.yaml (ASM-F-071)
     billing_enabled: bool = False
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None
@@ -135,6 +145,7 @@ class Settings(BaseSettings):
 
     @field_validator(
         "encryption_key",
+        "encryption_old_keys",
         "github_private_key",
         "github_webhook_secret",
         "demo_passcode",

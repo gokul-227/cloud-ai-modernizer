@@ -1,0 +1,13 @@
+[Unit]
+Description=AI Software Modernizer monthly backup restore drill
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+Environment=TMPDIR=/var/tmp
+ExecStart=/usr/local/lib/acf-backup/acf-restore-drill.sh
+# Idle priority: the drill must never slow down the other products on the shared VM.
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=50%

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<transformation>
+  <info>
+    <name>load_customers</name>
+  </info>
+  <step>
+    <name>Read customers</name>
+    <type>TableInput</type>
+    <sql>SELECT * FROM crm.customers</sql>
+  </step>
+  <step>
+    <name>Clean names</name>
+    <type>ScriptValueMod</type>
+  </step>
+  <step>
+    <name>Write customers</name>
+    <type>TableOutput</type>
+    <schema>dw</schema>
+    <table>dim_customer</table>
+  </step>
+</transformation>

@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 
 from .base import _URL_PASSWORD, FileEntry, RawFinding, Snapshot, plausible_secret
 from .data import airflow as airflow_rules
-from .data import costs, glue, governance, lake, platforms, redshift, streaming
+from .data import columns, costs, glue, governance, lake, legacy_etl, platforms, redshift, streaming
 from .data import spark as spark_rules
 from .metadata import Row, clean, valid
 
@@ -456,6 +456,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
     lake_state = lake.State()
     gov_state = governance.State()
     cost_state = costs.State()
+    sql_files: list[tuple[FileEntry, str]] = []
     files = [f for f in snap.code_files() if valid(f.path)]
     roots = {(f.source_id, str(PurePosixPath(f.path).parent)) for f in files if f.path.endswith("dbt_project.yml")}
     for f in files:
@@ -491,6 +492,7 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
             schema(s, text)
         elif path.suffix.lower() == ".sql":
             sql(s, text, root is not None and "models" in path.parts)
+            sql_files.append((f, path.stem if root is not None and "models" in path.parts else ""))
             redshift.sql(s, text, warehouse)
         if path.suffix == ".py" and re.search(r"awsglue|GlueContext", text) and (tree := tree or _parse(text)):
             glue.script(s, tree, glue_reads)
@@ -575,6 +577,8 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
                         "high",
                         "security",
                     )
+    if not s.truncated:
+        legacy_etl.scan(s, snap)
     glue.finish(s, glue_reads, bookmarks)
     redshift.finish(s, warehouse)
     streaming.finish(s, stream_state)
@@ -590,6 +594,8 @@ def analyze(snap: Snapshot) -> tuple[Row, list[RawFinding]]:
                 ev=ev,
             )
     out: Row = dict(inventory=s.items, lineage=s.edges, truncated=s.truncated)
+    if sql_files:
+        out["columns"] = columns.scan(sql_files)
     if readiness := lake.finish(lake_state):
         out["lake"] = readiness
     if signals := governance.finish(s, gov_state, set(s.models), s.tested):
