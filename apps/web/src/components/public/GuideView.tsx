@@ -66,7 +66,7 @@ export function GuideView({ guide }: { guide: Guide }) {
             {guide.sections.map((section, index) => (
               <li key={section.id}>
                 <a href={`#${section.id}`} className="text-link hover:underline">
-                  {index + 1}. {section.heading}
+                  {index + 1}. {section.heading.replace(/^\d+\.\s*/, "")}
                 </a>
               </li>
             ))}

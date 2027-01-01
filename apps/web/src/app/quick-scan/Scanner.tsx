@@ -117,7 +117,7 @@ export function Scanner() {
         } catch { setCopy("Select the summary above to copy it manually."); }
       }}><Copy size={16}/> Copy summary</button>
       <p role="status">{copy}</p>
-      <Link href="/login/" className="action w-full bg-brand-700 text-center text-white">Run a full AI review free with your own key</Link>
+      <Link href="/login/" className="action brand-gradient w-full text-center hover:brightness-110">Run a full AI review free with your own key</Link>
       <p className="text-sm">Free during launch. Your provider may charge for use. You choose what to submit after sign-up.</p>
     </section>}
   </>;

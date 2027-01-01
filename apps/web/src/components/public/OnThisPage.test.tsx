@@ -24,3 +24,14 @@ it("renders nothing for pages with fewer than two sections", () => {
   render(<><OnThisPage /><div className="public-content"><section id="one"><h2>One</h2></section></div></>);
   expect(screen.queryByRole("navigation")).toBeNull();
 });
+
+it("numbers guide sections once in the phone contents list", async () => {
+  const { GuideView } = await import("./GuideView");
+  const { GUIDES } = await import("@/lib/guides");
+  const guide = GUIDES.find(g => /^\d+\./.test(g.sections[0]?.heading ?? ""));
+  expect(guide).toBeTruthy();
+  const { render, screen } = await import("@testing-library/react");
+  render(<GuideView guide={guide!} />);
+  const nav = screen.getAllByRole("navigation", { name: "On this page" }).at(-1)!;
+  expect(nav.textContent).not.toMatch(/\d+\.\s*\d+\./);
+});

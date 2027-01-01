@@ -211,7 +211,7 @@ export function PublicShell({
         </div>
       </footer> :
       <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs sm:px-6">
-        {!account && <div className="mx-auto mb-7 max-w-[1232px] rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" onClick={onSignIn} className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
+        {!account && <div className="head-surface mx-auto mb-7 max-w-[1232px] rounded-lg p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" onClick={onSignIn} className="action brand-gradient mt-3 hover:brightness-110 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
         <div className="mx-auto grid max-w-[1232px] grid-cols-2 [&_li_a]:flex [&_li_a]:items-center [&_li_a]:min-h-11 sm:[&_li_a]:min-h-6 [overflow-wrap:anywhere] gap-x-4 gap-y-6 lg:grid-cols-4">
           <div>
             <div className="mb-3"><Mark /></div>
