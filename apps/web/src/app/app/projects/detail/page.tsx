@@ -72,7 +72,7 @@ function Detail() {
       <section className="panel mb-3 overflow-hidden" aria-label="Project overview">
         <div aria-hidden className="h-20 bg-brand-600 sm:h-32" />
         <div className="px-4 pt-4">
-          <PageHeader
+          <PageHeader scene="code"
         crumbs={[["Projects", "/app/projects/"]]}
         title={p.name}
         actions={!can("project:update") ? null : p.archived_at ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate()}>Restore project</Button> : (

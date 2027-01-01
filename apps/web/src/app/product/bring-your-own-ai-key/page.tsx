@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
@@ -25,7 +26,8 @@ export default function ByokPage() {
         { name: "BYO AI key", path: "/product/bring-your-own-ai-key/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="keys" />
         <p className="text-xs font-semibold uppercase tracking-wide text-link">Bring your own AI key</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Control your AI provider, cost and data boundary

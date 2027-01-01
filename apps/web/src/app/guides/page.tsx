@@ -1,5 +1,7 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { ArrowRight, BookOpen } from "lucide-react";
+import { BookOpen } from "lucide-react";
+import { GuideCard } from "@/components/public/GuideCard";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { GUIDES } from "@/lib/guides";
 import { publicMetadata } from "@/lib/publicPages";
@@ -14,7 +16,8 @@ export default function GuidesHubPage() {
         { name: "Guides", path: "/guides/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="guide" />
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-link">
           <BookOpen size={16} aria-hidden />
           Engineering guides
@@ -39,36 +42,8 @@ export default function GuidesHubPage() {
 
       <section aria-labelledby="all-guides" className="space-y-3">
         <h2 id="all-guides" className="text-xl font-bold">All technical guides ({GUIDES.length})</h2>
-        <div className="grid gap-4 md:grid-cols-2">
-          {GUIDES.map((guide) => (
-            <article key={guide.slug} className="panel flex flex-col gap-3 overflow-hidden p-3 hover:bg-hover">
-              <div className="p-2">
-              <div className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-link">
-                <span>{guide.category}</span>
-                <span aria-hidden className="text-slate-400">·</span>
-                <span className="text-fg-muted">{guide.readingMinutes} min read</span>
-                <span aria-hidden className="text-slate-400">·</span>
-                <time dateTime={guide.datePublished} className="text-fg-muted">
-                  {guide.datePublished}
-                </time>
-              </div>
-              <h3 className="mt-2 text-[17px] font-semibold">
-                <Link href={guide.path} className="hover:text-link hover:underline">
-                  {guide.headline}
-                </Link>
-              </h3>
-              <p className="mt-2 text-fg-muted">{guide.summary}</p>
-              <div className="mt-auto pt-4">
-                <Link
-                  href={guide.path}
-                  className="inline-flex items-center gap-1 font-semibold text-link hover:underline"
-                >
-                  Read guide <ArrowRight size={16} aria-hidden />
-                </Link>
-              </div>
-              </div>
-            </article>
-          ))}
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {GUIDES.map((guide) => <GuideCard key={guide.slug} guide={guide} />)}
         </div>
       </section>
 

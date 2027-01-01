@@ -54,14 +54,14 @@ export default function PlanPage() {
   const description = "What this organization's plan includes. Limits are checked by the server.";
   if (!ent.data) return (
     <>
-      <PageHeader crumbs={CRUMBS} title="Plan" description={description} />
+      <PageHeader scene="pricing" crumbs={CRUMBS} title="Plan" description={description} />
       {ent.isLoading ? <Loading /> : <ErrorNotice error={ent.error} onRetry={() => ent.refetch()} />}
     </>
   );
   const { plan, limits, billing_enabled } = ent.data;
   return (
     <>
-      <PageHeader crumbs={CRUMBS} title="Plan" description={description} />
+      <PageHeader scene="pricing" crumbs={CRUMBS} title="Plan" description={description} />
       <Card title={`${plan.name} plan`} actions={!billing_enabled && <Badge tone="green">Free during launch</Badge>}>
         {!billing_enabled && (
           <p className="mb-3 text-sm text-fg-muted">Everything below is free during launch. Paid plans are not available yet.</p>

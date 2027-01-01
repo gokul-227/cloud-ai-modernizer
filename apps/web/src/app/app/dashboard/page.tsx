@@ -140,7 +140,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
+      <PageHeader scene="overview" title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
         />
       <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,680px)_minmax(240px,360px)] min-[1100px]:justify-center">
         <div className="flex flex-col gap-3">

@@ -130,7 +130,7 @@ export default function Members() {
 
   return (
     <>
-      <PageHeader title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
+      <PageHeader scene="members" title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
       <div className="mb-3 flex flex-wrap gap-2" aria-label="Access overview">
         <Badge>{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : members.error ? "Members unavailable" : "Members loading"}</Badge>
         <Badge tone="amber">{invites.data ? `${figure(pending.length, pendingTotal)} pending` : invites.error ? "Invitations unavailable" : "Invitations loading"}</Badge>

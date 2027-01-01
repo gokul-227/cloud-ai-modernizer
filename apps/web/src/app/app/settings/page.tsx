@@ -80,7 +80,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
 
   return (
     <>
-      <PageHeader title="Organization settings" description="Name, ownership and the people in charge of this organization." />
+      <PageHeader scene="settings" title="Organization settings" description="Name, ownership and the people in charge of this organization." />
       <div className="page-grid">
         <div>
         <section className="mb-3 grid gap-3 sm:grid-cols-2 min-[1100px]:hidden" aria-label="Organization shortcuts">

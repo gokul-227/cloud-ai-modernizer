@@ -7,7 +7,7 @@ import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch,  Network, 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
+import { Button, Card, ErrorNotice, Field, FilePicker, Input, Loading, PageHeader, Select } from "@/components/ui";
 import { api, session, uploadArchive, type Integration, type Project, type Review, type Source, type Workspace } from "@/lib/api";
 import { allPages, useWorkspaces } from "@/lib/lists";
 import {
@@ -169,7 +169,7 @@ export default function GetStarted() {
   }
 
   const header = (
-    <PageHeader title="Start a product review" description="Pick or name a project, share its code or requirements, and get a report. Your code is read, never run."
+    <PageHeader scene="scan" title="Start a product review" description="Pick or name a project, share its code or requirements, and get a report. Your code is read, never run."
       actions={<Link href="/app/projects/" className="action bg-pressed">Go to projects</Link>} />
   );
   if (!workspaces.error && !workspaces.isLoading && !projects.isLoading && !access.loading && !usable.length && !canAddWorkspace)
@@ -323,10 +323,9 @@ export default function GetStarted() {
                 ))}
               {source.kind === "archive" && (
                 <Field label="Code archive" hint="A .zip up to 50 MB. node_modules, build output and .git are ignored.">
-                  <input
-                    type="file"
+                  <FilePicker
                     accept=".zip,application/zip"
-                    className="min-h-11 w-full text-sm file:min-h-11"
+                    prompt="Choose a .zip file"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       setFile(f ?? null);

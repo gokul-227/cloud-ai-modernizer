@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { LANDING_INTEGRATIONS, STATUS_HEADING, groupByStatus } from "@/lib/landing";
@@ -27,7 +28,8 @@ export default function IntegrationsPage() {
         { name: "Integrations", path: "/product/integrations/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="integrations" />
         <p className="text-xs font-semibold uppercase tracking-wide text-link">Integrations & MCP</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Honest status for every input and connector

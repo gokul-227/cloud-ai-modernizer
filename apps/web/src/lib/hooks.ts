@@ -40,9 +40,16 @@ export function newIdempotencyKey() {
 export function useAuthMode(): string | undefined {
   const { data, isError } = useQuery({
     queryKey: ["auth-config"],
-    queryFn: () => api<{ mode: string }>("/api/v1/auth/config", { org: false }),
+    queryFn: async () => {
+      const config = await api<{ mode: string }>("/api/v1/auth/config", { org: false });
+      try { localStorage.setItem(AUTH_MODE_KEY, config.mode); } catch { /* storage may be blocked */ }
+      return config;
+    },
+    // A returning visitor sees the sign-in choices at once; the live answer replaces the remembered one.
+    placeholderData: () => { try { const mode = localStorage.getItem(AUTH_MODE_KEY); return mode ? { mode } : undefined; } catch { return undefined; } },
     staleTime: Infinity,
     retry: 1,
   });
   return isError ? process.env.NEXT_PUBLIC_AUTH_MODE ?? "unavailable" : data?.mode;
 }
+const AUTH_MODE_KEY = "acf.auth-mode";

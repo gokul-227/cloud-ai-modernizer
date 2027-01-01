@@ -1,3 +1,6 @@
+import { HeadArt } from "@/components/public/HeadArt";
+import { CategoryChip } from "@/components/public/CategoryChip";
+import { categoryLook } from "@/lib/palette";
 import Link from "next/link";
 import { ArrowRight, CheckSquare } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
@@ -27,9 +30,10 @@ export function GuideView({ guide }: { guide: Guide }) {
       ]}
     >
       <article className="space-y-5">
-        <header className="panel p-6 sm:p-8">
+        <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+          <HeadArt scene={categoryLook(guide.category)[1]} />
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-link">
-            <span>{guide.category}</span>
+            <CategoryChip category={guide.category} />
             <span aria-hidden className="text-slate-400">·</span>
             <time dateTime={guide.datePublished}>Published {guide.datePublished}</time>
             <span aria-hidden className="text-slate-400">·</span>

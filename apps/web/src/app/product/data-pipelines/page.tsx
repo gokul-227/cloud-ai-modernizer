@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { shippedChecks } from "@/lib/dataChecks";
@@ -26,7 +27,8 @@ export default function DataPipelinesPage() {
         { name: "Data pipelines", path: "/product/data-pipelines/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="data" />
         <p className="text-xs font-semibold uppercase tracking-wide text-link">Data engineering</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Static data-pipeline discovery and lineage before you migrate

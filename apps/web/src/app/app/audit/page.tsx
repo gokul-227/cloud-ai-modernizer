@@ -91,14 +91,14 @@ export default function Audit() {
 
   if (!allowed) return (
     <>
-      <PageHeader title="Audit log" description="See who did what in this organization." />
+      <PageHeader scene="audit" title="Audit log" description="See who did what in this organization." />
       {access.loading ? <Loading /> : <NoAccess title="The audit log is limited to some roles" permission="audit:read">It records changes to members, projects, keys and connections.</NoAccess>}
     </>
   );
 
   return (
     <>
-      <PageHeader
+      <PageHeader scene="audit"
         title="Audit log"
         description="See who did what in this organization. Verify the log to check for changes to past entries."
         actions={

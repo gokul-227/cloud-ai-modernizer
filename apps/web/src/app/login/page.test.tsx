@@ -112,3 +112,21 @@ it.each([["access_denied", "cancelled"], ["server_error", "failed"]])("explains 
   expect(location.search).toBe("");
   expect(api).not.toHaveBeenCalledWith("/api/v1/auth/workos/callback", expect.anything());
 });
+
+it("shows button-shaped placeholders instead of a loading sentence while choices load", () => {
+  vi.mocked(useAuthMode).mockReturnValue(undefined);
+  render(<Login />);
+  expect(screen.getByRole("status", { name: "Loading sign-in options" })).toBeTruthy();
+  expect(screen.queryByText(/Loading sign-in options…/)).toBeNull();
+});
+
+it("shows remembered sign-in choices at once and keeps the email field ready", async () => {
+  localStorage.setItem("acf.auth-providers", "google,github");
+  vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockReturnValue(new Promise(() => {}));
+  render(<Login />);
+  expect(screen.getByLabelText("Email")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue with GitHub" })).toBeTruthy();
+  localStorage.clear();
+});

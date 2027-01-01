@@ -1,11 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { AlertTriangle, ChevronRight, Loader2, Search } from "lucide-react";
+import { Art, type ArtScene } from "@/components/Art";
+import { AlertTriangle, ChevronRight, Loader2, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { ApiError } from "@/lib/api";
 import { permissionLabel } from "@/lib/permissions";
 
@@ -56,6 +57,22 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
       {hint && !error && <span className="block text-xs text-fg-muted">{hint}</span>}
       {error && <span role="alert" className="block text-xs font-semibold text-red-700 dark:text-red-300">{error}</span>}
     </label>
+  );
+}
+
+/** File chooser drawn as a drop zone. The real input covers the zone, so clicking, dropping and keyboard all work natively. */
+export function FilePicker({ prompt = "Choose a file", note, onChange, className, ref, ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { prompt?: string; note?: string; ref?: Ref<HTMLInputElement> }) {
+  const [names, setNames] = useState<string[]>([]);
+  return (
+    <span data-file-picker className={clsx("relative flex min-h-16 items-center gap-3 rounded-lg border-2 border-dashed border-divider bg-app px-4 py-3 text-sm transition-colors focus-within:border-brand-600 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brand)] hover:border-brand-500", props.disabled && "opacity-60", className)}>
+      <span aria-hidden className="brand-gradient grid size-10 shrink-0 place-items-center rounded-full"><Upload size={18} /></span>
+      <span className="min-w-0">
+        <span className="block font-semibold text-link">{names.length ? (names.length === 1 ? names[0] : `${names.length} files chosen`) : prompt}</span>
+        <span className="block text-xs text-fg-muted">{names.length ? "Choose again to replace" : note ?? "Or drop it here"}</span>
+      </span>
+      <input {...props} ref={ref} type="file" className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+        onChange={(event) => { setNames(Array.from(event.target.files ?? [], file => file.name)); onChange?.(event); }} />
+    </span>
   );
 }
 
@@ -153,8 +170,8 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
-/** `crumbs` are the pages above this one, outermost first. */
-export function PageHeader({ title, description, actions, crumbs }: { title: string; description?: string; actions?: ReactNode; crumbs?: [string, string][] }) {
+/** Tinted head with the page picture on the right (hidden on phones). `crumbs` are the pages above this one, outermost first. */
+export function PageHeader({ title, description, actions, crumbs, scene }: { title: string; description?: string; actions?: ReactNode; crumbs?: [string, string][]; scene?: ArtScene }) {
   return (
     <>
     {crumbs && (
@@ -170,12 +187,15 @@ export function PageHeader({ title, description, actions, crumbs }: { title: str
         </ol>
       </nav>
     )}
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-bold">{title}</h1>
-        {description && <p className="mt-1 max-w-3xl text-sm text-fg-muted">{description}</p>}
+    <div data-page-head className="head-surface relative mb-4 flex items-center gap-4 overflow-hidden rounded-lg px-4 py-4 shadow-card sm:px-5 sm:py-5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">{title}</h1>
+          {description && <p className="mt-1 max-w-3xl text-sm text-fg-muted">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {scene && <Art scene={scene} size={176} className="-my-3 -mr-2 hidden shrink-0 md:block" />}
     </div>
     </>
   );

@@ -110,7 +110,7 @@ export default function IntegrationsHub() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader scene="integrations"
         title="Integrations hub"
         description="Connect where your product lives. Every connection is read-only by default; anything that changes your systems needs an approval."
       />

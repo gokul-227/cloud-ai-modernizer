@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { Copy, ScanSearch } from "lucide-react";
 import { scan, summary, type Signal } from "@/lib/quickScan";
+import { FilePicker } from "@/components/ui";
 
 const colours = {
   High: "bg-rose-100 text-rose-900",
@@ -81,12 +82,11 @@ export function Scanner() {
         autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
         className="block w-full rounded-lg bg-slate-950 p-4 font-mono text-sm text-white placeholder:text-slate-300"
         placeholder="Paste plain text here. Remove credentials first." />
-      <label className="block text-sm">Or choose local text files · Up to 10 files, 500 KiB total
-        <input ref={picker} type="file" multiple disabled={busy} onChange={reset}
-          className="mt-2 block w-full file:mr-2 file:cursor-pointer file:rounded-lg file:bg-app file:p-2 file:font-semibold file:text-link" />
+      <label className="block space-y-2 text-sm"><span className="block">Or choose local text files · Up to 10 files, 500 KiB total</span>
+        <FilePicker ref={picker} multiple disabled={busy} onChange={reset} prompt="Choose text files" note="Or drop them here. They stay in this tab." />
       </label>
       <div className="flex flex-wrap gap-2">
-        <button className="action bg-brand-700 text-white" disabled={busy} onClick={run}><ScanSearch size={18} />{busy ? "Scanning…" : "Scan locally"}</button>
+        <button className="action brand-gradient hover:brightness-110" disabled={busy} onClick={run}><ScanSearch size={18} />{busy ? "Scanning…" : "Scan locally"}</button>
         {!hasInput && <button className="action soft min-h-11" disabled={busy} onClick={() => {
           if (!pasted.current || pasted.current.value || picker.current?.files?.length) return;
           pasted.current.value = 'items = ["apple", "pear"]\nfor item in items:\n    print item';

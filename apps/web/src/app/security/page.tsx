@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { Database, FileCode2, Gauge, Globe2, History, KeyRound, ShieldCheck, UserRoundCog } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
@@ -49,7 +50,8 @@ export default function SecurityPage() {
         { name: "Security", path: "/security/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="security" />
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-link">
           <ShieldCheck size={16} aria-hidden />
           Security architecture

@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
@@ -13,7 +14,8 @@ export default function MigrationPlansPage() {
         { name: "Migration plans", path: "/product/migration-plans/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="plan" />
         <p className="text-xs font-semibold uppercase tracking-wide text-link">Migration planning</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Sequence migration waves and export Terraform starter baselines

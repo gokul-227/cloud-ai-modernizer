@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { ArrowRight, Code2, GitBranch, Layers3, Network, ShieldCheck, Sparkles, Workflow } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
@@ -15,7 +16,8 @@ export default function ProductPage() {
         { name: "Product", path: "/product/" },
       ]}
     >
-      <header className="panel p-6 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="explore" />
         <p className="text-xs font-semibold uppercase tracking-wide text-link">Product overview</p>
         <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
           Evidence-first tools for legacy and cloud modernisation
