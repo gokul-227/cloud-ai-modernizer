@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Dialog } from "@/components/Dialog";
 import { useEffect, useReducer, useState, useSyncExternalStore } from "react";
 import { RoleForm } from "@/components/RoleForm";
-import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, Table, Td, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, SuccessNotice, fmtDate } from "@/components/ui";
 import { api, session, type Invitation, type Member, type Page } from "@/lib/api";
 import { useInviteAccess } from "@/components/InviteTeam";
 import { invitationPath, pendingInvitation } from "@/lib/invitations";
@@ -14,6 +14,9 @@ import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
 import { useSteps } from "@/lib/lists";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
+import "./team.css";
+
+const TONES = ["orange", "teal", "plum", "gold"] as const;
 
 function subscribeOrganization(notify: () => void) {
   window.addEventListener("storage", notify);
@@ -79,10 +82,11 @@ export default function Members() {
   const refresh = () => ["members", "invitations", "me"].forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
 
   const changeRole = useMutation({
-    mutationFn: ({ user_id, role_key }: { user_id: string; role_key: string }) =>
+    mutationFn: ({ user_id, role_key }: { user_id: string; role_key: string; before: string; who: string }) =>
       api(`/api/v1/members/${user_id}`, { method: "PATCH", body: { role_key }, expectedOrg: organizationId }),
     onSuccess: refresh,
   });
+  const undoRole = () => changeRole.variables && changeRole.mutate({ ...changeRole.variables, role_key: changeRole.variables.before, before: changeRole.variables.role_key });
   const remove = useMutation({ mutationFn: (id: string) => api(`/api/v1/members/${id}`, { method: "DELETE", expectedOrg: organizationId }), onSuccess: refresh });
   const sendInvite = useMutation({
     mutationFn: () => {
@@ -130,19 +134,23 @@ export default function Members() {
 
   return (
     <>
-      <PageHeader scene="members" title="Members & roles" description={canInvite ? "Who can access this organization, and what they can do. You can only grant roles with permissions you hold yourself." : "Who can access this organization, and what each role can do."} />
-      <div className="mb-3 flex flex-wrap gap-2" aria-label="Access overview">
-        <Badge>{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : members.error ? "Members unavailable" : "Members loading"}</Badge>
-        <Badge tone="amber">{invites.data ? `${figure(pending.length, pendingTotal)} pending` : invites.error ? "Invitations unavailable" : "Invitations loading"}</Badge>
-        <Badge>{roles.data ? `${roles.data.length} roles` : roles.error ? "Roles unavailable" : "Roles loading"}</Badge>
-      </div>
+      <section className="tool-head" aria-labelledby="tm-title">
+        <div>
+          <h1 id="tm-title">Members &amp; roles</h1>
+          <p className="tool-counts" aria-label="Access overview">
+            <span data-tone="orange">{members.data ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}` : members.error ? "Members unavailable" : "Members loading"}</span>
+            <span data-tone="plum">{invites.data ? `${figure(pending.length, pendingTotal)} pending` : invites.error ? "Invitations unavailable" : "Invitations loading"}</span>
+            <span data-tone="teal">{roles.data ? `${roles.data.length} roles` : roles.error ? "Roles unavailable" : "Roles loading"}</span>
+          </p>
+        </div>
+      </section>
       <div className="space-y-3">
         <div id="invite" className="scroll-mt-20">
         {canInvite && <div>
         <Card title="Invite a teammate">
-          <p className="mb-3 text-sm">Create a private link for one email address. We email it when email delivery is on, and you can always share it yourself.</p>
+          <p className="mb-3 text-fg-muted">A private link for one email address. It is emailed when email delivery is on.</p>
           <form
-            className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
+            className="tm-invite"
             onSubmit={(e) => {
               e.preventDefault();
               if (sendInvite.isPending) return;
@@ -155,16 +163,16 @@ export default function Members() {
               <Input type="email" disabled={sendInvite.isPending} required aria-invalid={inviteSubmitted && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.email.trim())} value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} />
               {inviteSubmitted && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invite.email.trim()) && <span className="text-sm text-red-700" role="alert">Enter a valid email address.</span>}
             </Field>
-            <Field label="Role">
-              <Select disabled={sendInvite.isPending} value={invite.role_key} onChange={(e) => setInvite({ ...invite, role_key: e.target.value })}>
-                {!grantable?.some(role => role.key === invite.role_key) && <option value={invite.role_key} disabled>Choose a role</option>}
-                {grantable?.map((r) => (
-                  <option key={r.key} value={r.key}>
-                    {r.name}
-                  </option>
-                ))}
-              </Select>
-            </Field>
+            <fieldset className="tm-roles" disabled={sendInvite.isPending}>
+              <legend>Role</legend>
+              {grantable?.map((r, i) => (
+                <label key={r.key} data-tone={TONES[i % TONES.length]}>
+                  <input type="radio" name="invite-role" className="sr-only" checked={invite.role_key === r.key} onChange={() => setInvite({ ...invite, role_key: r.key })} />
+                  <b>{r.name}</b>
+                  <span>{r.permissions.length} {r.permissions.length === 1 ? "permission" : "permissions"}</span>
+                </label>
+              ))}
+            </fieldset>
             <Button type="submit" disabled={!grantable?.some(role => role.key === invite.role_key) || sendInvite.isPending} loading={sendInvite.isPending}>
               Create invitation
             </Button>
@@ -202,44 +210,43 @@ export default function Members() {
             <Loading />
           ) : members.error ? <ErrorNotice error={members.error} onRetry={() => members.refetch()} /> : !members.data?.length ? <IllustratedEmpty title="No members listed" tone="purple"><p>Invite teammates to collaborate on projects and reviews.</p></IllustratedEmpty> : (
             !visible?.length ? <Empty title="No matches"><Button variant="secondary" onClick={() => setSearch("")}>Clear search</Button></Empty> :
-            <Table responsive head={["Member", "Role", "Joined", ""]}>
+            <ul className="tm-cards">
               {rows.items?.map((m) => (
-                <tr key={m.user_id}>
-                  <Td label="Member">
-                    <span className="flex items-center gap-3">
-                      <Avatar name={m.display_name || m.email} id={m.user_id} />
-                      <span className="min-w-0"><span className="block font-semibold">{m.display_name || m.email}</span><span className="block text-xs text-slate-500">{m.email}</span></span>
-                    </span>
-                  </Td>
-                  <Td label="Role">
-                    {!mayChange(m.role_key) ? <Badge className="max-w-full whitespace-normal! break-normal [overflow-wrap:break-word]">{roleName(m.role_key)}</Badge> : <Select
-                      aria-label={`Role for ${m.email}`}
-                      value={m.role_key}
-                      onChange={(e) => changeRole.mutate({ user_id: m.user_id, role_key: e.target.value })}
-                      className="py-1"
-                    >
-                      {grantable?.map((r) => (
-                        <option key={r.key} value={r.key}>
-                          {r.name}
-                        </option>
-                      ))}
-                    </Select>}
-                  </Td>
-                  <Td label="Joined" className="text-slate-500">{fmtDate(m.joined_at)}</Td>
-                  <Td className="text-right">
+                <li key={m.user_id}>
+                  <span className="tm-person">
+                    <Avatar name={m.display_name || m.email} id={m.user_id} size="lg" />
+                    <span className="min-w-0"><b>{m.display_name || m.email}</b><span>{m.email}</span></span>
+                  </span>
+                  {!mayChange(m.role_key) ? <Badge className="max-w-full whitespace-normal! break-normal [overflow-wrap:break-word]">{roleName(m.role_key)}</Badge> : <Select
+                    aria-label={`Role for ${m.email}`}
+                    value={m.role_key}
+                    disabled={changeRole.isPending}
+                    onChange={(e) => changeRole.mutate({ user_id: m.user_id, role_key: e.target.value, before: m.role_key, who: m.display_name || m.email })}
+                  >
+                    {grantable?.map((r) => (
+                      <option key={r.key} value={r.key}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </Select>}
+                  <span className="tm-meta">Joined {fmtDate(m.joined_at)}</span>
+                  <span className="tm-end">
                     {m.user_id === me.data?.id ? <Badge tone="brand">You</Badge> : mayChange(m.role_key) && (
                       <Dialog title="Remove member?" trigger={open => <Button variant="ghost" onClick={open}>Remove</Button>}>
                         {close => <div className="space-y-4"><p>Remove <strong>{m.display_name || m.email}</strong> from this organization? They will lose access to its workspaces and projects.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" loading={remove.isPending} onClick={() => { close(); remove.mutate(m.user_id); }}>Remove member</Button></div></div>}
                       </Dialog>
                     )}
-                  </Td>
-                </tr>
+                  </span>
+                </li>
               ))}
-            </Table>
+            </ul>
           )}
           <ListFooter {...rows.footer} />
           <ErrorNotice error={changeRole.error ?? remove.error} />
-          {changeRole.isSuccess && <SuccessNotice>Member role updated.</SuccessNotice>}
+          {changeRole.isSuccess && changeRole.variables && <div role="status" className="rv-result mt-3">
+            <p><b>{changeRole.variables.who}</b> is now {roleName(changeRole.variables.role_key)}.</p>
+            <Button variant="secondary" onClick={undoRole}>Undo</Button>
+          </div>}
           {remove.isSuccess && <SuccessNotice>Member removed from the organization.</SuccessNotice>}
         </Card>
         <Card title="Pending invitations" actions={<Button variant="secondary" disabled={invites.isFetching} onClick={() => invites.refetch()}>Refresh invitations</Button>}>

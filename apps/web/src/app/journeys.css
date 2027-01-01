@@ -30,3 +30,19 @@
   border-radius: 16px;
   font-size: 1rem;
 }
+
+/* Compact head on tool screens: title, count chips, actions. Used by Projects and Team. */
+.tool-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+.tool-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tool-counts span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 99px; font-size: .9375rem; font-weight: 700; color: #7a2f12; background: #ffe2cf; }
+.tool-counts [data-tone="teal"] { color: #0c4a40; background: #dff3ee; }
+.tool-counts [data-tone="plum"] { color: #5a1f4a; background: #f7dcec; }
+.dark .tool-counts span { color: #ffc7ad; background: rgb(217 119 87 / .2); }
+.dark .tool-counts [data-tone="teal"] { color: #9fe3d2; background: rgb(20 184 166 / .16); }
+.dark .tool-counts [data-tone="plum"] { color: #f4bfe0; background: rgb(179 71 127 / .22); }
+.tool-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+:root:root .tool-actions .action { min-height: 52px; padding-inline: 22px; border-radius: 16px; font-size: 1rem; }
+
+/* A done action said in one sentence, with Undo or a next step. */
+.rv-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; padding: 14px 18px; border-radius: 20px; font-size: 1.0625rem; color: #fff; background: #0c4a40; }
+.rv-result > span { font-weight: 700; }
