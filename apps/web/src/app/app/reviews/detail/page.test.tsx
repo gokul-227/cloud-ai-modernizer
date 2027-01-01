@@ -53,3 +53,14 @@ it("explains an empty cost section instead of showing a blank tab", async () => 
   expect(await screen.findByText("No cost drivers found")).toBeTruthy();
   expect(screen.getAllByRole("link", { name: "Add files to the project" })[0].getAttribute("href")).toContain("id=p1#repository");
 });
+
+it("shows one finding as what is wrong, where and how to fix, with Mark fixed first and the rest folded", async () => {
+  window.location.hash = "#findings";
+  serve();
+  render(<Providers><ReviewDetail /></Providers>);
+  const detail = await screen.findByRole("region", { name: "Finding detail" });
+  await within(detail).findByText("Second finding");
+  for (const heading of ["What is wrong", "How to fix"]) expect(within(detail).getByRole("heading", { name: heading })).toBeTruthy();
+  expect(within(detail).getByText("Discuss and assign")).toBeTruthy();
+  expect(within(detail).getByText("High risk")).toBeTruthy();
+});

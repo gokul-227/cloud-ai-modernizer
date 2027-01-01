@@ -30,6 +30,9 @@ import { ModuleGraph, type ModuleGraphData } from "@/components/review/ModuleGra
 import { useMe } from "@/lib/hooks";
 import { AiNudge } from "@/components/review/AiNudge";
 import { Pipeline } from "./Pipeline";
+import { FindingPanel } from "@/components/review/FindingPanel";
+
+const DECIDED: Record<Finding["status"], string> = { fixed: "Marked as fixed:", accepted: "Accepted:", dismissed: "Dismissed:", open: "Reopened:" };
 import { ReportHero, verdict } from "@/components/review/ReportHero";
 import { AreaCards } from "@/components/review/AreaCards";
 import "./report.css";
@@ -305,7 +308,17 @@ function Report() {
   const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
   // Wide screens show the list and the detail side by side, so open the first finding instead of an empty pane.
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia?.(WIDE).matches ?? false, () => false);
-  const [decision, setDecision] = useState<Finding>();
+  const [decision, setDecision] = useState<{ saved: Finding; before: Finding }>();
+  const undo = useMutation({
+    mutationFn: (d: { saved: Finding; before: Finding }) => api<Finding>(`/api/v1/findings/${d.before.id}`, {
+      method: "PATCH", body: { status: d.before.status, reason: d.before.status === "dismissed" ? d.before.status_reason : null },
+    }),
+    onSuccess: async (restored) => {
+      setPicked(restored.id);
+      setDecision(undefined);
+      await Promise.all([qc.invalidateQueries({ queryKey: ["findings", id] }), qc.invalidateQueries({ queryKey: ["reviews"] })]);
+    },
+  });
   const current = groups.items?.find(group => group.finding.id === picked)?.finding.id ?? (wide ? groups.items?.[0]?.finding.id : undefined);
   const selectedGroup = groups.items?.find(group => group.finding.id === current);
   const tab = useHashTab(REPORT_TABS, "overview");
@@ -400,7 +413,7 @@ function Report() {
           {tab === "overview" && <>
           <AreaCards areas={areas} scores={r.scores} picked={area} addHref={isSample(project.data) ? undefined : `/app/projects/detail/?id=${r.project_id}#repository`}
             onPick={(a) => { setArea(a); location.hash = "findings"; }} />
-          {!r.coverage.ai?.used && r.coverage.ai?.reason && r.coverage.ai.reason !== "no sources" && <AiNudge reason={r.coverage.ai.reason} />}
+          {!r.coverage.ai?.used && r.coverage.ai?.reason && r.coverage.ai.reason !== "no sources" && <div className="rv-nudge"><AiNudge reason={r.coverage.ai.reason} /></div>}
 
           <details id="review-explanation">
             <summary className="rv-more">Summary, scoring and coverage</summary>
@@ -497,16 +510,21 @@ function Report() {
           <InviteTeam review />
           </>}
 
-          {tab === "findings" && decision?.review_id === r.id && (
-            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#0c4a40] p-3 text-white">
-              <strong>{decision.status === "open" ? "Reopened" : sentence(decision.status)} · {decision.title}</strong>
-              <Button variant="secondary" onClick={() => {
-                setStatus(decision.status);
-                setPicked(undefined);
-                setDecision(undefined);
-              }}>View {decision.status} findings</Button>
-            </div>
-          )}
+          {tab === "findings" && decision?.saved.review_id === r.id && (() => {
+            const left = (openRows ?? []).filter((f) => f.id !== decision.saved.id).length + (decision.saved.status === "open" ? 1 : 0);
+            return <div role="status" className="rv-result">
+              <p><b>{DECIDED[decision.saved.status]}</b> {decision.saved.title}. {left ? `${left} open ${left === 1 ? "finding" : "findings"} left.` : "Nothing open is left."}</p>
+              <span className="flex flex-wrap gap-2">
+                <Button variant="secondary" disabled={undo.isPending} onClick={() => undo.mutate(decision)}>Undo</Button>
+                {decision.saved.status !== status && <Button variant="ghost" className="text-white!" onClick={() => {
+                  setStatus(decision.saved.status);
+                  setPicked(decision.saved.id);
+                  setDecision(undefined);
+                }}>View {decision.saved.status === "open" ? "open" : decision.saved.status} findings</Button>}
+              </span>
+            </div>;
+          })()}
+          {tab === "findings" && <ErrorNotice error={undo.error} />}
           {tab === "findings" && <div id="review-findings" className="grid items-start gap-3 min-[1100px]:grid-cols-[360px_minmax(0,1fr)]"><Card
             className={selectedGroup ? "max-[1100px]:hidden" : undefined}
             title={grouped.length === shown.length ? `Findings (${shown.length})` : `Findings (${grouped.length} · ${shown.length - grouped.length} grouped)`}
@@ -555,21 +573,25 @@ function Report() {
                 setPicked(undefined);
                 requestAnimationFrame(() => document.getElementById(`finding-row-${picked}`)?.focus());
               }}><ArrowLeft size={18} aria-hidden />Back to findings</button>
-              <ul>
-                <FindingCard
-                  key={selectedGroup.finding.id}
-                  onDecision={setDecision}
-                  expanded
-                  f={selectedGroup.finding}
-                  canTriage={canTriage}
-                  members={members.data}
-                  meId={meId}
-                  trackers={trackers}
-                  tickets={(tickets.data ?? []).filter((t) => t.finding_id === selectedGroup.finding.id)}
-                  subFindings={selectedGroup.children}
-                  allTickets={tickets.data ?? []}
-                />
-              </ul></> : <p className="p-4 text-fg-muted">Select a finding to see evidence and comments.</p>}
+              <FindingPanel
+                key={selectedGroup.finding.id}
+                onDecision={(saved, before) => { setDecision({ saved, before }); undo.reset(); }}
+                f={selectedGroup.finding}
+                canTriage={canTriage}
+                members={members.data}
+                meId={meId}
+                trackers={trackers}
+                tickets={(tickets.data ?? []).filter((t) => t.finding_id === selectedGroup.finding.id)}
+                packages={selectedGroup.children.length > 0 && <details className="fd-fold" aria-label="Packages">
+                  <summary>{selectedGroup.children.length} vulnerable package{selectedGroup.children.length === 1 ? "" : "s"}</summary>
+                  <ul className="mt-2 space-y-2">
+                    {selectedGroup.children.map((c) => (
+                      <FindingCard key={c.id} canTriage={canTriage} members={members.data} meId={meId} f={c} trackers={trackers} tickets={(tickets.data ?? []).filter((t) => t.finding_id === c.id)} />
+                    ))}
+                  </ul>
+                </details>}
+              />
+</> : <p className="p-4 text-fg-muted">Select a finding to see evidence and comments.</p>}
           </section></div>}
         </div>
       )}

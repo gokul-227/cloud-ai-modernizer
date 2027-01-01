@@ -12,9 +12,10 @@ it("keeps a dozen findings selectable with full titles", () => {
   expect(select).toHaveBeenCalledWith("11");
 });
 
-it("keeps the severity label on one line", () => {
-  render(<FindingPicker items={[{ id: "m", title: "Container runs as root", severity: "medium" }]} select={vi.fn()} />);
-  expect(screen.getByText("medium").className).toContain("whitespace-nowrap");
+it("names the risk in words and shows the area icon", () => {
+  const { container } = render(<FindingPicker items={[{ id: "m", title: "Container runs as root", severity: "medium", area: "security" }]} select={vi.fn()} />);
+  expect(screen.getByText("Medium risk")).toBeTruthy();
+  expect(container.querySelector(".fd-list-icon svg")).toBeTruthy();
 });
 
 it("shows the cited line before opening a finding", () => {
