@@ -80,7 +80,7 @@ function GetLink() {
       <p className="mt-1 text-fg-muted">This page opens from a link that the Slack bot sends you. The address you used does not contain one.</p>
       <ol className="mt-5 grid gap-3 sm:grid-cols-3">
         {STEPS.map(([title, text], i) => (
-          <li key={title} className="panel flex flex-col gap-3 p-4">
+          <li key={title} className="flex flex-col gap-3 rounded-lg bg-field p-4">
             <span className={`grid size-10 shrink-0 place-items-center rounded-full bg-pressed text-fg font-bold`} aria-hidden>{i + 1}</span>
             <span><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-fg-muted">{text}</span></span>
           </li>
