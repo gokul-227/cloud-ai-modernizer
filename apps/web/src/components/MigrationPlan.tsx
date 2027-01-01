@@ -1,6 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import styles from "./MigrationPath.module.css";
 import { Columns3, FileCode, List, Route } from "lucide-react";
 import { useState } from "react";
 import { api } from "@/lib/api";
@@ -118,7 +120,7 @@ function Board({plan, editable, save, busy, progress, canTrack = false, root = "
   const items = new Map(plan.components.map(c=>[c.id,c]));
   return <div className="space-y-4">
     {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
-      <h3 className="flex items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}{(()=>{const e=plan.effort_ranges?.waves.find(x=>x.wave===w); return e && <span className="text-sm font-normal text-slate-500">Estimate {days(e, plan.effort_ranges!.unit)}</span>;})()}{(()=>{const p=progress?.tracking ? progress.waves.find(x=>x.wave===w) : undefined; return p && <Badge tone={p.percent===100 ? "green" : p.blocked ? "red" : "brand"}>{p.percent}% done{p.blocked ? ` · ${p.blocked} blocked` : ""}</Badge>;})()}</h3>
+      <h3 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}{(()=>{const e=plan.effort_ranges?.waves.find(x=>x.wave===w); return e && <span className="text-sm font-normal text-slate-500">Estimate {days(e, plan.effort_ranges!.unit)}</span>;})()}{(()=>{const p=progress?.tracking ? progress.waves.find(x=>x.wave===w) : undefined; return p && <Badge tone={p.percent===100 ? "green" : p.blocked ? "red" : "brand"}>{p.percent}% done{p.blocked ? ` · ${p.blocked} blocked` : ""}</Badge>;})()}</h3>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
         <div className="space-y-2">
           <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
@@ -187,19 +189,12 @@ export function MigrationPlan({projectId}:{projectId:string}) {
     queryFn:()=>api<Progress>(root+"/"+plan!.version+"/progress"),
     enabled:plan?.status==="approved",
   });
-  return <section className="min-w-0 space-y-3" aria-label="Migration plan">
-    <Card title="Migration plan">
-      {result.error ? <ErrorNotice error={result.error}/> : !data ? <Loading/> : <div className="space-y-3">
-        {!plan && <div className="flex items-center gap-4 rounded-lg bg-app p-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-link"><Route size={20} aria-hidden/></span>
-          <div><p className="font-semibold">{reviewed ? data.can_edit ? "Ready to plan" : "No plan yet" : "Run a review first"}</p>
-            <p className="text-fg-muted">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "Choose a cloud. You get components in waves, a strategy and risk for each, and starter Terraform." : "Someone who can run reviews on this project can create one."}</p></div>
-        </div>}
+  const controls = (
         <div className="flex flex-wrap items-end gap-2">
           {plan && <Field label="Version"><Select value={plan.version} disabled={write.isPending} onChange={e=>{
             setVersion(Number(e.target.value));setCloud("");write.reset();
-          }}>{data.versions.map(v=><option key={v}>{v}</option>)}</Select></Field>}
-          {data.can_edit && <>
+          }}>{data?.versions.map(v=><option key={v}>{v}</option>)}</Select></Field>}
+          {data?.can_edit && <>
             <Field label="Target cloud"><Select value={cloud||plan?.cloud||""} onChange={e=>setCloud(e.target.value)}>
               <option value="" disabled>Choose a cloud</option>
               <option value="aws">AWS</option><option value="azure">Azure</option><option value="gcp">Google Cloud</option>
@@ -211,6 +206,25 @@ export function MigrationPlan({projectId}:{projectId:string}) {
           </>}
           {plan && <><Download root={root} plan={plan} format="md"/><Download root={root} plan={plan} format="csv"/></>}
         </div>
+  );
+  return <section className="min-w-0 space-y-3" aria-label="Migration plan">
+    <Card title="Migration plan">
+      {result.error ? <ErrorNotice error={result.error}/> : !data ? <Loading/> : <div className="space-y-3">
+        {!plan && <div className="flex items-center gap-4 rounded-lg bg-app p-4">
+          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-link"><Route size={20} aria-hidden/></span>
+          <div><p className="font-semibold">{reviewed ? data.can_edit ? "Choose a destination" : "No plan yet" : "Run a review first"}</p>
+            <p className="text-fg-muted">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "We’ll look for services and dependencies in the latest review or indexed archive." : "Someone who can run reviews on this project can create one."}</p></div>
+        </div>}
+        {plan && <ol className={styles.path} aria-label="Migration order">
+          {Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b).map(w=>{
+            const estimate=plan.effort_ranges?.waves.find(e=>e.wave===w);
+            const group=plan.components.filter(c=>c.wave===w);
+            return <li key={w}><strong>Step {w} → {group[0].name}{group.length>1 && ` +${group.length-1}`}</strong>
+              <span>{estimate ? days(estimate,plan.effort_ranges!.unit) : count(group.length)}</span></li>;
+          })}
+        </ol>}
+        {plan ? <details><summary className="cursor-pointer font-semibold">Versions and downloads</summary>{controls}</details> : controls}
+        {write.error?.message.includes("No components found") && <Link className="action soft" href={`/app/projects/detail/?id=${projectId}#review`}>Add deployment files and review again</Link>}
         <ErrorNotice error={write.error}/>
         {plan && <>
           <p><strong>{providerName(plan.cloud)} · {sentence(plan.status)}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
@@ -227,13 +241,6 @@ export function MigrationPlan({projectId}:{projectId:string}) {
           {plan.truncated && <p>The review graph reached its limit. Check for missing components.</p>}
           {plan.proposed && <p>Proposed from requirements. Verify these components against the source.</p>}
           {plan.reason && <p>Approval reason · {plan.reason}</p>}
-          {draft && data.can_approve && <form key={plan.version} className="flex flex-wrap items-end gap-2" onSubmit={e=>{
-            e.preventDefault();
-            write.mutate({action:"approve",body:{reason:new FormData(e.currentTarget).get("reason")}});
-          }}>
-            <Field label="Reason for approval"><Input name="reason" required pattern=".*\S.*" maxLength={500}/></Field>
-            <Button loading={write.isPending}>Approve and lock</Button>
-          </form>}
           <div className="flex flex-wrap gap-1">
             {tabs.map(([name,Icon])=><button key={name} aria-pressed={tab===name} onClick={()=>setTab(name)}
               className={"flex min-h-11 items-center gap-1 px-2 font-semibold "+(tab===name?"border-b-[3px] border-brand-600 text-link":"text-slate-500")}>
@@ -252,5 +259,12 @@ export function MigrationPlan({projectId}:{projectId:string}) {
     {plan && tab==="Waves" && !result.error && <Board key={plan.version+"-"+plan.revision} plan={plan}
       editable={!!data?.can_edit&&draft} busy={write.isPending} save={body=>write.mutate({action:"edit",body})}
       progress={progress.data} canTrack={!!data?.can_track} root={root}/>}
+          {plan && draft && data?.can_approve && !result.error && <form key={plan.version} className="flex flex-wrap items-end gap-2" onSubmit={e=>{
+            e.preventDefault();
+            write.mutate({action:"approve",body:{reason:new FormData(e.currentTarget).get("reason")}});
+          }}>
+            <Field label="Reason for approval"><Input name="reason" required pattern=".*\S.*" maxLength={500}/></Field>
+            <Button loading={write.isPending}>Approve and lock</Button>
+          </form>}
   </section>;
 }

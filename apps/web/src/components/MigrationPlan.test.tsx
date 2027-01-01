@@ -125,3 +125,13 @@ it("shows progress read-only without migration rights",async()=>{
   expect(screen.queryByLabelText("Progress of Inventory")).toBeNull();
   expect(api).toHaveBeenCalledWith("/api/v1/projects/p/plans/1/progress");
 });
+
+it("puts migration steps in wave order even when the response is unsorted", async () => {
+  const later = { ...plan.components[0], id: "api", name: "Orders", wave: 2 };
+  const draft = { ...plan, components: [later, ...plan.components] };
+  vi.mocked(api).mockImplementation(async path => path.includes("/reviews") ? noReviews : { ...result, plan: draft });
+  openProject();
+  const order = await screen.findByRole("list", { name: "Migration order" });
+  expect(order.firstElementChild?.textContent).toContain("Inventory");
+  expect(order.lastElementChild?.textContent).toContain("Orders");
+});

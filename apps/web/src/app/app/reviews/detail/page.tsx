@@ -216,7 +216,9 @@ function FindingCard({
           </div>}
           {update.isSuccess && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">Finding status updated.</p>}
           <ErrorNotice error={update.error} />
+          <h4 className="font-semibold">Owner and due date</h4>
           <FindingWork f={f} members={members} canTriage={canTriage} />
+          {canTriage && !trackers.length && !tickets.length && <Link className="action soft" href="/app/integrations/">Connect a ticket tracker</Link>}
           {((canTriage && trackers.length > 0) || tickets.length > 0) && <TicketControl f={f} trackers={canTriage ? trackers : []} tickets={tickets} />}
         </div>
       )}
@@ -325,7 +327,7 @@ function Report() {
         crumbs={[["Reviews", "/app/reviews/"]]}
         title={project.data ? `${project.data.name} review` : "Product review"}
         description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
-        actions={project.data && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>}
+        actions={project.data && <><Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>{r.status==="completed" && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}#migration`}>Migration plan</Link>}</>}
       />
       {isSample(project.data) && <SampleNotice />}
       <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
