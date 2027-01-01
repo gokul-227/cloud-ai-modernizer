@@ -31,7 +31,10 @@ it("discloses processing, locks submitted input and retries only the failed revi
   });
   render(<Providers><GetStarted /></Providers>);
   fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: "Orders" } });
-  expect(screen.getByRole("region", { name: "Review preview" }).textContent).toContain("Orders");
+  fireEvent.click(screen.getByRole("radio", { name: "Public Git URL" }));
+  fireEvent.click(screen.getByText("Express"));
+  expect(screen.getByLabelText<HTMLInputElement>(/Project name/).value).toBe("Orders");
+  fireEvent.click(screen.getByRole("radio", { name: "Requirements or idea" }));
   const text = "Order reporting service for local stores.";
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: text } });
   fireEvent.click(screen.getByText("Continue"));
@@ -119,7 +122,8 @@ function signIn(access: { organization: string[]; scopes: Record<string, string[
 
 it("lets someone who cannot create projects review an existing one", async () => {
   const writes = signIn({ organization: ["project:read", "repository:analyze"], scopes: {} });
-  expect((await screen.findByLabelText<HTMLSelectElement>("Workspace")).options).toHaveLength(1);
+  await screen.findByLabelText(/^Project/);
+  expect(screen.queryByLabelText("Workspace")).toBeNull();
   expect([...screen.getByLabelText<HTMLSelectElement>(/^Project/).options].map((o) => o.text)).toEqual(["Shop"]);
   expect(screen.queryByLabelText(/Project name/)).toBeNull();
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: "Order reports for local stores." } });
@@ -149,4 +153,12 @@ it("confirms the latest archive before starting a review", async () => {
     expect(screen.getByText(name)).toBeTruthy();
   }
   expect(screen.queryByText("orders.zip")).toBeNull();
+});
+
+
+it("suggests the repository name until the user edits it", async () => {
+  signIn({ organization: ["project:read", "project:create", "repository:analyze"], scopes: {} });
+  fireEvent.click(await screen.findByRole("radio", { name: "Public Git URL" }));
+  fireEvent.click(screen.getByText("Express"));
+  expect(screen.getByLabelText<HTMLInputElement>(/Project name/).value).toBe("express");
 });
