@@ -101,3 +101,21 @@ it("clears the typed key on an endpoint change and binds the save to the origina
     method: "POST", expectedOrg: "original",
   })));
 });
+
+it("opens the add dialog with the provider chosen from the list", async () => {
+  vi.mocked(api).mockResolvedValue({ items: [], platform_fallback: false });
+  mount(<QueryClientProvider client={new QueryClient()}><AIProviders /></QueryClientProvider>);
+  const chip = await screen.findByRole("button", { name: "Add Mistral" });
+  const dialog = document.querySelector("dialog")!;
+  dialog.showModal = () => { dialog.open = true; };
+  fireEvent.click(chip);
+  expect(dialog.open).toBe(true);
+  expect((dialog.querySelector("select") as HTMLSelectElement).value).toBe("mistral");
+  expect((screen.getByLabelText(/Base URL/) as HTMLInputElement).value).toBe("https://api.mistral.ai/v1");
+});
+
+it("lists providers without add buttons once three are set up", () => {
+  const html = render(3, false);
+  expect(html).toContain("Google Gemini");
+  expect(html).not.toContain('aria-label="Add Google Gemini"');
+});

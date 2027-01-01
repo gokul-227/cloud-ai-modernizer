@@ -3,13 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Dialog } from "@/components/Dialog";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select } from "@/components/ui";
 import { api, session } from "@/lib/api";
 import { NoAccess } from "@/components/NoAccess";
 import { StatTiles } from "@/components/StatTiles";
 import { useCurrentMembership } from "@/lib/hooks";
-import { KeyRound, LifeBuoy, ListOrdered } from "lucide-react";
+import { KeyRound, LifeBuoy, ListOrdered, Plus } from "lucide-react";
 
 const presets = {
   openai: ["OpenAI", "https://api.openai.com/v1"],
@@ -28,7 +28,8 @@ type List = { items: Entry[]; platform_fallback: boolean };
 const path = "/api/v1/ai-providers";
 const queryKey = ["ai-providers"];
 
-function Editor({ entry, expectedOrg }: { entry?: Entry; expectedOrg: string | null }) {
+/** `openerRef` lets other controls open this add dialog with a provider already chosen. */
+function Editor({ entry, expectedOrg, openerRef }: { entry?: Entry; expectedOrg: string | null; openerRef?: RefObject<((kind: Kind) => void) | null> }) {
   const qc = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState<Kind>(entry?.kind ?? "openai");
@@ -40,6 +41,11 @@ function Editor({ entry, expectedOrg }: { entry?: Entry; expectedOrg: string | n
   const [saved, setSaved] = useState(false);
   const endpoint = url.trim().replace(/\/+$/, "");
   const keep = entry?.key_set && entry.kind === kind && entry.base_url === endpoint;
+  useEffect(() => {
+    if (!openerRef) return;
+    openerRef.current = (chosen: Kind) => { setKind(chosen); setUrl(presets[chosen][1]); setSaved(false); dialog.current?.showModal(); };
+    return () => { openerRef.current = null; };
+  }, [openerRef]);
   return (
     <>
       <Button variant={entry ? "secondary" : "primary"} onClick={() => { setSaved(false); dialog.current?.showModal(); }}>
@@ -152,6 +158,7 @@ const STEPS = [
 
 export default function AIProviders() {
   const [expectedOrg] = useState(session.org);
+  const openerRef = useRef<((kind: Kind) => void) | null>(null);
   const { membership } = useCurrentMembership();
   // The API limits this page to these two roles, whatever permissions a custom role has.
   const blocked = !!membership && !["org_owner", "org_admin"].includes(membership.role_key);
@@ -204,22 +211,28 @@ export default function AIProviders() {
                   </li>
                 ))}
               </ol>
-              <Editor expectedOrg={expectedOrg} />
+              <Editor expectedOrg={expectedOrg} openerRef={openerRef} />
             </Card>
           ) : (
             <section aria-label="Configured providers" className="space-y-3">
               {items.map((entry, index) => <ProviderRow expectedOrg={expectedOrg} key={JSON.stringify(entry)} entry={entry} index={index} count={items.length} />)}
-              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-brand-600 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-fg-muted">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} /></div>}
+              {items.length < 3 && <div className="panel flex flex-wrap items-center justify-between gap-3 border-l-4 border-brand-600 p-4"><div><h2 className="font-semibold">Add another provider</h2><p className="text-sm text-fg-muted">It takes over if the one before it is unavailable.</p></div><Editor expectedOrg={expectedOrg} openerRef={openerRef} /></div>}
             </section>
           )}
           <Card title="Providers you can use">
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {Object.entries(presets).map(([kind, [label]]) => (
-                <li key={kind} className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800">
-                  <span className={`size-2.5 shrink-0 rounded-full bg-brand-600`} aria-hidden />
+              {Object.entries(presets).map(([kind, [label]]) => {
+                const chip = <>
+                  <span className="size-2.5 shrink-0 rounded-full bg-brand-600" aria-hidden />
                   <span className="font-semibold">{label}</span>
-                </li>
-              ))}
+                </>;
+                return <li key={kind}>{items.length < 3
+                  ? <button type="button" aria-label={`Add ${label}`} onClick={() => openerRef.current?.(kind as Kind)}
+                      className="flex w-full items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 text-left hover:bg-pressed dark:bg-slate-800">
+                      {chip}<Plus size={16} className="ml-auto shrink-0 text-fg-muted" aria-hidden />
+                    </button>
+                  : <span className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800">{chip}</span>}</li>;
+              })}
             </ul>
           </Card>
         </div>
