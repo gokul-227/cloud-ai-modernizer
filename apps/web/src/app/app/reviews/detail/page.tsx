@@ -1,5 +1,6 @@
 "use client";
 
+import { Priorities } from "@/components/review/Priorities";
 import { InviteTeam } from "@/components/InviteTeam";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -319,6 +320,7 @@ function Report() {
         </div>
         {done && <TabBar label="Report sections" active={tab} items={REPORT_TABS.filter((t) => t.key !== "pipelines" || r.profile.pipelines).map((t) => t.key === "findings" ? { ...t, count: findings.data?.filter((f) => f.status === "open").length } : t)} />}
       </section>
+      {done && tab === "overview" && (findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : <Priorities rows={findings.data ?? []} canTriage={canTriage} />)}
       
       {pr && (
         <p className="mb-4 text-sm">
