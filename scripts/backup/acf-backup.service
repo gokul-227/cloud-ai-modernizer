@@ -1,4 +1,5 @@
 [Unit]
+OnFailure=rap-unit-failed@%n.service
 Description=AI Software Modernizer nightly encrypted backup
 After=docker.service
 Requires=docker.service
