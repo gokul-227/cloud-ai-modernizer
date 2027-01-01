@@ -60,7 +60,7 @@ export default function UsagePage() {
   );
   const picker = (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-fg-muted">Month</span>
+      <span className="shrink-0 text-fg-muted">Month</span>
       <Select className="w-auto" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Month">
         {choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
       </Select>

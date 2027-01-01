@@ -30,6 +30,7 @@ it("shows totals by stage and provider and the trial left", async () => {
   expect(screen.getByText("Cloud options")).toBeTruthy();
   expect(screen.getByText("3,200 / 600")).toBeTruthy();
   expect(screen.getByText("2 of 3")).toBeTruthy();
+  expect(screen.getByText("Month").className).toContain("shrink-0"); // the label never breaks beside the picker
   expect(screen.getByText(/Platform AI \(trial\)/)).toBeTruthy();
   expect(screen.getByText(/1 estimated/)).toBeTruthy();
   expect(vi.mocked(api).mock.calls[0][0]).toMatch(/^\/api\/v1\/usage\?month=\d{4}-\d{2}$/);
