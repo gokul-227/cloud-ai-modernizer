@@ -1,17 +1,14 @@
-import Link from "next/link";
+import type { TabItem } from "@/components/Tabs";
 
-export function ProjectLinks({ project, review }: { project: string; review?: string }) {
+/** One tab row for a project, in the order people use it; report sections open the latest finished report. */
+export function projectTabs(project: string, review?: string): TabItem[] {
   const report = review && `/app/reviews/detail/?id=${encodeURIComponent(review)}`;
-  const item = "flex min-h-11 items-center rounded-lg px-3 font-semibold text-link hover:bg-hover";
-  return (
-    <nav aria-label="Project shortcuts" className="flex flex-wrap border-t border-divider px-2">
-      {report && <>
-        <Link className={item} href={report + "#findings"}>Findings</Link>
-        <Link className={item} href={report + "#architecture"}>Architecture</Link>
-        <Link className={item} href={report + "#cost"}>Cost</Link>
-      </>}
-      <a className={item} href={`?id=${encodeURIComponent(project)}&tab=3#repository`}>Ask the code</a>
-      {report && <Link className={item} href={report + "#export"}>Share</Link>}
-    </nav>
-  );
+  return [
+    ...(report ? [{ key: "findings", label: "Findings", href: report + "#findings" }, { key: "architecture", label: "Architecture and cost", href: report + "#architecture" }] : []),
+    { key: "migration", label: "Migration plan" },
+    { key: "ask", label: "Ask the code", href: `?id=${encodeURIComponent(project)}&tab=3#repository` },
+    ...(report ? [{ key: "share", label: "Share", href: report + "#export" }] : []),
+    { key: "repository", label: "Repository" }, { key: "review", label: "Review" },
+    { key: "connections", label: "Connections" }, { key: "environments", label: "Environments" },
+  ];
 }

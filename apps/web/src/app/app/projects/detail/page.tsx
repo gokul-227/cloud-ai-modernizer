@@ -5,13 +5,15 @@ import { useSearchParams } from "next/navigation";
 import { Dialog } from "@/components/Dialog";
 import { Suspense, useState } from "react";
 import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, Table, Td, fmtDate } from "@/components/ui";
-import { ProjectLinks } from "@/components/ProjectLinks";
+import { projectTabs } from "@/components/ProjectLinks";
+import { Avatar } from "@/components/Avatar";
+import Link from "next/link";
 import { Repository } from "@/components/Repository";
 import { MigrationPlan } from "@/components/MigrationPlan";
 import { ProjectCloud } from "@/components/cloud/ProjectCloud";
 import { ProductReview } from "@/components/review/ProductReview";
 import { GitHubLinkCard } from "@/components/GitHubLinkCard";
-import { api, type Environment, type Project } from "@/lib/api";
+import { api, type Environment, type Member, type Project } from "@/lib/api";
 import { ListFooter } from "@/components/ListFooter";
 import { useProjectReviews, useSteps, useWorkspaces } from "@/lib/lists";
 import { useAccess } from "@/lib/access";
@@ -38,6 +40,7 @@ function Detail() {
   const reviews = useProjectReviews(id);
   const workspaces = useWorkspaces();
   const access = useAccess();
+  const members = useQuery({ queryKey: ["members"], queryFn: () => api<Member[]>("/api/v1/members"), retry: false });
   const tab = useHashTab(PROJECT_TABS, "repository");
   const [env, setEnv] = useState({ key: "", name: "", tier: "non_production" });
   const addEnv = useMutation({
@@ -92,8 +95,11 @@ function Detail() {
             <div><dt className="text-xs text-fg-muted">Environments</dt><dd className="text-xl font-bold tabular-nums">{figure(envs.data?.length, envs)}</dd></div>
           </dl>
         </div>
-        <ProjectLinks project={p.id} review={latest?.id} />
-        <TabBar label="Project sections" active={tab} items={PROJECT_TABS} />
+        {!!members.data?.length && <Link href="/app/members/" className="mx-4 mb-3 flex w-fit items-center gap-2 rounded-md px-1 text-sm font-semibold text-fg-muted hover:underline">
+          <span className="flex -space-x-2" aria-hidden>{members.data.slice(0, 5).map(m => <Avatar key={m.user_id} size="sm" name={m.display_name || m.email} id={m.user_id} />)}</span>
+          {members.data.length === 1 ? "1 member" : `${members.data.length} members`} in this organization
+        </Link>}
+        <TabBar label="Project sections" active={tab} items={projectTabs(p.id, latest?.id)} />
       </section>
       
       <ErrorNotice error={archive.error} />
