@@ -11,3 +11,8 @@ it("keeps a dozen findings selectable with full titles", () => {
   fireEvent.click(screen.getByRole("button", { name: /Risk 11/ }));
   expect(select).toHaveBeenCalledWith("11");
 });
+
+it("keeps the severity label on one line", () => {
+  render(<FindingPicker items={[{ id: "m", title: "Container runs as root", severity: "medium" }]} select={vi.fn()} />);
+  expect(screen.getByText("medium").className).toContain("whitespace-nowrap");
+});
