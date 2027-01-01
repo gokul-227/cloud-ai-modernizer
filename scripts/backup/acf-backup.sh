@@ -32,7 +32,8 @@ push() {  # push <up|down> <message>; silent no-op when no push monitor is confi
 }
 trap 'push down "acf backup failed"; bash "$HERE/../ops/slack-notify.sh" incidents ":x: Nightly backup failed (see journal on the VM)" >/dev/null' ERR
 
-docker exec acf-postgres pg_dump -U acf_owner -d acf --format=custom --no-owner --no-privileges > "$work/acf.dump"
+# With privileges: the app signs in as acf_app, and the grants must come back with the tables.
+docker exec acf-postgres pg_dump -U acf_owner -d acf --format=custom --no-owner > "$work/acf.dump"
 # Sanity check: the dump must list tables, otherwise fail loudly.
 tables="$(docker exec -i acf-postgres pg_restore --list < "$work/acf.dump" | grep -c "TABLE DATA" || true)"
 [ "${tables:-0}" -gt 0 ] || { echo "dump has no table data" >&2; exit 1; }
