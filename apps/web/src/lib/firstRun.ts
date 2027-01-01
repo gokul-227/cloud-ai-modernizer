@@ -1,11 +1,10 @@
 /** Pure helpers for the first-run wizard (workspace + project -> source -> options -> review). */
 
-export const STEPS = ["project", "source", "options"] as const;
+export const STEPS = ["source", "options"] as const;
 export type Step = (typeof STEPS)[number];
 export const STEP_LABEL: Record<Step, string> = {
-  project: "Workspace and project",
-  source: "Add a source",
-  options: "Stage, cloud and start",
+  source: "Project & source",
+  options: "Review settings",
 };
 
 export type SourceKind = "requirements" | "git" | "github" | "archive";
@@ -116,7 +115,7 @@ export function trialMessage(c: { has_org_provider: boolean; trial_exhausted: bo
 }
 
 export function canAdvance(
-  step: Step,
+  step: Step | "project",
   s: { workspaceName: string; workspaceId: string; projectName: string; source: SourceDraft },
 ): boolean {
   if (step === "project") return (s.workspaceId !== "" || s.workspaceName.trim().length >= 2) && s.projectName.trim().length >= 2;

@@ -67,11 +67,10 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
 
   // Guided first review: project, code archive, options.
   await page.waitForURL(/\/app\/get-started\//);
-  await expect(page.getByRole("heading", { name: "What do you want to review?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get started" })).toBeVisible();
   await axe(page, "get-started");
   const project = `Orders ${stamp}`;
   await page.getByLabel("Project name").fill(project);
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "What can you share?" })).toBeVisible();
   await page.getByText("Upload code (.zip)").click();
   await page.getByLabel("Code archive").setInputFiles({ name: "orders.zip", mimeType: "application/zip", buffer: FIXTURE });

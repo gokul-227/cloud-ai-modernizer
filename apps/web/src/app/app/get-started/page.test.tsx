@@ -32,7 +32,6 @@ it("discloses processing, locks submitted input and retries only the failed revi
   render(<Providers><GetStarted /></Providers>);
   fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: "Orders" } });
   expect(screen.getByRole("region", { name: "Review preview" }).textContent).toContain("Orders");
-  fireEvent.click(screen.getByText("Continue"));
   const text = "Order reporting service for local stores.";
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: text } });
   fireEvent.click(screen.getByText("Continue"));
@@ -63,12 +62,10 @@ it("retains a new workspace across a project failure without accepting a differe
   render(<Providers><GetStarted /></Providers>);
   fireEvent.change(await screen.findByLabelText(/New workspace name/), { target: { value: "Team" } });
   fireEvent.change(screen.getByLabelText(/Project name/), { target: { value: "Orders" } });
-  fireEvent.click(screen.getByText("Continue"));
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: "Order reports for local stores." } });
   fireEvent.click(screen.getByText("Continue"));
   fireEvent.click(screen.getByText("Start review"));
   await screen.findByText("Project name taken");
-  fireEvent.click(screen.getByText("Back"));
   fireEvent.click(screen.getByText("Back"));
   expect(screen.getByText(/Workspace created · Team/)).toBeTruthy();
   expect(screen.queryByLabelText(/New workspace name/)).toBeNull();
@@ -90,7 +87,6 @@ it("stops before sending source material if another tab changes organization mid
   });
   render(<Providers><GetStarted /></Providers>);
   fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: "Orders" } });
-  fireEvent.click(screen.getByText("Continue"));
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: "Order reports for local stores." } });
   fireEvent.click(screen.getByText("Continue"));
   fireEvent.click(screen.getByText("Start review"));
@@ -122,7 +118,6 @@ it("lets someone who cannot create projects review an existing one", async () =>
   expect((await screen.findByLabelText<HTMLSelectElement>("Workspace")).options).toHaveLength(1);
   expect([...screen.getByLabelText<HTMLSelectElement>(/^Project/).options].map((o) => o.text)).toEqual(["Shop"]);
   expect(screen.queryByLabelText(/Project name/)).toBeNull();
-  fireEvent.click(screen.getByText("Continue"));
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: "Order reports for local stores." } });
   fireEvent.click(screen.getByText("Continue"));
   expect(screen.getByText(/Starting adds your source to/)).toBeTruthy();
@@ -139,7 +134,7 @@ it("explains why a read-only member cannot start a review", async () => {
 
 it("confirms the latest archive before starting a review", async () => {
   signIn({ organization: ["project:read", "repository:analyze"], scopes: {} });
-  fireEvent.click(await screen.findByText("Continue"));
+  expect((await screen.findByText("Continue")).matches(":disabled")).toBe(true);
   fireEvent.click(screen.getByText("Upload code (.zip)"));
   for (const name of ["orders.zip", "returns.zip"]) {
     if (name === "returns.zip") fireEvent.click(screen.getByText("Back"));
