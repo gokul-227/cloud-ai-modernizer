@@ -1,3 +1,6 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Finding } from "@/lib/api";
@@ -13,4 +16,25 @@ it("orders open findings by severity times confidence over effort and prints evi
   expect(html).toContain("src/main.ts:4");
   expect(html).toContain("Reason");
   expect(html).not.toContain("<button");
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+it.each([
+  ["Done", "fixed", null],
+  ["Accept", "accepted", null],
+  ["Ignore as irrelevant", "dismissed", "Not relevant to this project"],
+])("records %s in one action", async (label, status, reason) => {
+  const request = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json({}));
+  const row = { id: "sample", review_id: "r", status: "open", evidence: [], title: "Check" } as unknown as Finding;
+  render(<QueryClientProvider client={new QueryClient()}><Priorities rows={[row]} canTriage /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole("button", { name: label! }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  const [url, options] = request.mock.calls[0];
+  expect(String(url)).toMatch(/findings\/sample$/);
+  expect(options?.method).toBe("PATCH");
+  expect(JSON.parse(String(options?.body))).toEqual({ status, reason });
 });
