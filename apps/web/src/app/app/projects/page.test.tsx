@@ -83,3 +83,18 @@ it("shows the true total, loads more projects and can list archived ones", async
   fireEvent.click(screen.getByLabelText("Show archived"));
   expect(await screen.findByText("Archived")).toBeTruthy();
 });
+
+it("opens the new project form on demand and keeps what was typed when it is closed", async () => {
+  renderProjects(async input => {
+    const url = String(input);
+    if (url.includes("/workspaces")) return Response.json({ items: [{ id: "w1", name: "Team", project_count: 0 }], next_cursor: null });
+    if (url.includes("/projects") || url.includes("/reviews")) return Response.json({ items: [], next_cursor: null });
+    return Response.json([]);
+  });
+  expect(screen.queryByLabelText("Name")).toBeNull();
+  fireEvent.click(await screen.findByRole("button", { name: "New project" }));
+  fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Billing" } });
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  fireEvent.click(screen.getByRole("button", { name: "New project" }));
+  expect((await screen.findByLabelText("Name") as HTMLInputElement).value).toBe("Billing");
+});

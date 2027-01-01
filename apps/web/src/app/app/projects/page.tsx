@@ -1,10 +1,13 @@
 "use client";
 
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import {  Folder } from "lucide-react";
+import { Folder, Plus } from "lucide-react";
+import "./projects.css";
+
+const TONES = ["orange", "teal", "plum", "gold", "coral"] as const;
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, SuccessNotice, fmtDate } from "@/components/ui";
 import { ReviewResult } from "@/components/review/ReviewRow";
 import { ScoreRing } from "@/components/review/Score";
 import { PagesFooter } from "@/components/ListFooter";
@@ -24,6 +27,9 @@ export default function Projects() {
   const [archived, setArchived] = useState(false);
   const [form, setForm] = useState({ workspace_id: "", name: "", slug: "", description: "" });
   const [submitted, setSubmitted] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // Links elsewhere open the form with #new-project.
+  useEffect(() => { if (location.hash === "#new-project") queueMicrotask(() => setAdding(true)); }, []);
   const [idem, setIdem] = useState(newIdempotencyKey);
 
   const workspaces = useWorkspaces();
@@ -82,61 +88,21 @@ export default function Projects() {
 
   return (
     <>
-      <PageHeader scene="projects" title="Projects" description="A project is one application or system you want to understand, modernize or migrate."
-        actions={canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
-      <div className="mb-3 flex flex-wrap gap-2" aria-label="Project portfolio overview"><span className="rounded-full bg-cat-orange-soft px-2.5 py-0.5 text-xs font-semibold text-cat-orange">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span><span className="rounded-full bg-cat-teal-soft px-2.5 py-0.5 text-xs font-semibold text-cat-teal">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span><span className="rounded-full bg-cat-coral-soft px-2.5 py-0.5 text-xs font-semibold text-cat-coral">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span></div>
-      <div className="page-grid">
-        <div><section className="panel p-4" aria-label="Project list">
-          {reviews.error && <div className="mb-3"><ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /></div>}
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row">
-            <Input type="search" aria-label="Search projects" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
-            <Select aria-label="Filter by workspace" value={filter} onChange={(e) => setFilter(e.target.value)} className="sm:w-56">
-              <option value="">All workspaces</option>
-              {workspaces.data?.items.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-            </Select>
-            <label className="flex min-h-11 shrink-0 items-center gap-2 text-xs text-slate-500 sm:min-h-10">
-              <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
-            </label>
-          </div>
-          {projects.isLoading ? (
-            <Loading label="Loading projects" />
-          ) : projects.error && !projects.items ? (
-            <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} />
-          ) : !projects.items?.length ? (
-            <div className="py-3 text-center">
-              <IllustratedEmpty title={q || filter ? "No matching projects" : "Your project list is ready"} tone="purple" scene="projects"><p>{q || filter ? "Try another name or workspace." : canCreate ? "Create a project to organize code, track findings and start a modernization review." : "Projects you can open will appear here once a teammate creates one."}</p>
-              {(q || filter) && <Button variant="secondary" className="mt-3" onClick={() => { setQ(""); setFilter(""); }}>Clear filters</Button>}
-              {!q && !filter && canCreate && <Link href="#new-project" className="action soft mt-3">Add your first project</Link>}</IllustratedEmpty>
-            </div>
-          ) : (
-            <>
-            <ul className="-mx-2 divide-y divide-divider">
-              {projects.items.map((p) => {
-                const review = reviews.latest.get(p.id);
-                return (
-                  <li key={p.id} className="py-1">
-                    <Link href={`/app/projects/detail/?id=${p.id}`} className="flex items-center gap-3 rounded-lg p-2 hover:bg-hover">
-                {review ? <ScoreRing score={review.overall_score} /> :
-                        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-app text-link dark:bg-slate-800"><Folder size={22} aria-hidden /></span>}
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold">{p.name}{p.archived_at && <> <Badge tone="amber">Archived</Badge></>}</span>
-                        {p.description && <span className="line-clamp-2 block text-fg-muted">{p.description}</span>}
-                        <span className="block text-xs text-slate-500">{wsName(p.workspace_id)} · Created {fmtDate(p.created_at)}</span>
-                        {review && <span className="mt-1 block md:hidden"><ReviewResult review={review} /></span>}
-                      </span>
-                      <span className="hidden shrink-0 md:block">
-                        {review ? <ReviewResult review={review} /> : reviews.error ? <span className="text-xs text-slate-500">Review status unavailable</span> : !reviews.loading && <span className="text-xs text-slate-500">Not reviewed yet</span>}
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-            <PagesFooter list={projects} />
-            </>
-          )}
-        </section></div>
-        <div><Card title="New project" ><div id="new-project" className="-mt-1" />
+      <section className="pj-head" aria-labelledby="pj-title">
+        <div>
+          <h1 id="pj-title">Projects</h1>
+          <p className="pj-counts" aria-label="Project portfolio overview">
+            <span data-tone="orange">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span>
+            <span data-tone="teal">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span>
+            <span data-tone="plum">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span>
+          </p>
+        </div>
+        <div className="pj-actions">
+          {canCreate && <Button variant="secondary" aria-expanded={adding} aria-controls="new-project" onClick={() => setAdding(!adding)}><Plus size={18} aria-hidden />New project</Button>}
+          {canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>}
+        </div>
+      </section>
+      {adding && <Card title="New project" className="pj-new" actions={<Button variant="ghost" onClick={() => setAdding(false)}>Close</Button>}><div id="new-project" className="-mt-1" />
           {workspaces.isLoading || loading ? <Loading /> : workspaces.error ? <ErrorNotice error={workspaces.error} onRetry={() => workspaces.refetch()} /> : workspaces.data?.items.length === 0 ? (
             <Empty title="Create a workspace first">
               <Link href="/app/workspaces/" className="text-link hover:underline">
@@ -183,8 +149,56 @@ export default function Projects() {
               </Button>
             </form>
           )}
-        </Card></div>
-      </div>
+        </Card>}
+      <section className="pj-list" aria-label="Project list">
+          {reviews.error && <div className="mb-3"><ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /></div>}
+          <div className="pj-filters">
+            <Input type="search" aria-label="Search projects" placeholder="Search projects" value={q} onChange={(e) => setQ(e.target.value)} />
+            <Select aria-label="Filter by workspace" value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="">All workspaces</option>
+              {workspaces.data?.items.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+            </Select>
+            <label>
+              <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Show archived
+            </label>
+          </div>
+          {projects.isLoading ? (
+            <Loading label="Loading projects" />
+          ) : projects.error && !projects.items ? (
+            <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} />
+          ) : !projects.items?.length ? (
+            <div className="panel py-3 text-center">
+              <IllustratedEmpty title={q || filter ? "No matching projects" : "Your project list is ready"} tone="purple" scene="projects"><p>{q || filter ? "Try another name or workspace." : canCreate ? "Create a project to organize code, track findings and start a modernization review." : "Projects you can open will appear here once a teammate creates one."}</p>
+              {(q || filter) && <Button variant="secondary" className="mt-3" onClick={() => { setQ(""); setFilter(""); }}>Clear filters</Button>}
+              {!q && !filter && canCreate && <Button variant="secondary" className="mt-3" onClick={() => setAdding(true)}>Add your first project</Button>}</IllustratedEmpty>
+            </div>
+          ) : (
+            <>
+            <ul className="pj-cards">
+              {projects.items.map((p, i) => {
+                const review = reviews.latest.get(p.id);
+                return (
+                  <li key={p.id} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                    <Link href={`/app/projects/detail/?id=${p.id}`} data-tone={TONES[i % TONES.length]}>
+                      <span className="pj-card-top">
+                        <span className="pj-icon" aria-hidden><Folder /></span>
+                        {review && review.overall_score != null && <ScoreRing score={review.overall_score} size={60} warn={!!review.finding_counts?.critical} />}
+                      </span>
+                      <span className="pj-name">{p.name}{p.archived_at && <> <Badge tone="amber">Archived</Badge></>}</span>
+                      {p.description && <span className="pj-desc">{p.description}</span>}
+                      <span className="pj-meta">{wsName(p.workspace_id)} · Created {fmtDate(p.created_at)}</span>
+                      <span className="pj-result">
+                        {review ? <ReviewResult review={review} /> : reviews.error ? <span>Review status unavailable</span> : !reviews.loading && <span>Not reviewed yet</span>}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <PagesFooter list={projects} />
+            </>
+          )}
+      </section>
     </>
   );
 }
