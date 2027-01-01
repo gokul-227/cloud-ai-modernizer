@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Dialog } from "@/components/Dialog";
 import { Suspense, useState } from "react";
 import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, Table, Td, fmtDate } from "@/components/ui";
+import { ProjectLinks } from "@/components/ProjectLinks";
 import { Repository } from "@/components/Repository";
 import { MigrationPlan } from "@/components/MigrationPlan";
 import { ProjectCloud } from "@/components/cloud/ProjectCloud";
@@ -65,7 +66,10 @@ function Detail() {
 
   return (
     <>
-      <PageHeader
+      <section className="panel mb-3 overflow-hidden" aria-label="Project overview">
+        <div aria-hidden className="h-20 bg-brand-600 sm:h-32" />
+        <div className="px-4 pt-4">
+          <PageHeader
         crumbs={[["Projects", "/app/projects/"]]}
         title={p.name}
         actions={!can("project:update") ? null : p.archived_at ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate()}>Restore project</Button> : (
@@ -73,8 +77,8 @@ function Detail() {
             {close => <div className="space-y-4"><p>Archive <strong>{p.name}</strong>? The project and its review history will remain available, and you can restore it later.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="primary" loading={archive.isPending} onClick={() => { close(); archive.mutate(); }}>Archive project</Button></div></div>}
           </Dialog>
         )}
-      />
-      <section className="panel mb-3 overflow-hidden" aria-label="Project overview">
+          />
+        </div>
         <div className="flex flex-wrap items-center gap-4 p-4">
           <ScoreRing score={latest?.overall_score} size={56} />
           <div className="min-w-0 flex-1">
@@ -88,6 +92,7 @@ function Detail() {
             <div><dt className="text-xs text-fg-muted">Environments</dt><dd className="text-xl font-bold tabular-nums">{figure(envs.data?.length, envs)}</dd></div>
           </dl>
         </div>
+        <ProjectLinks project={p.id} review={latest?.id} />
         <TabBar label="Project sections" active={tab} items={PROJECT_TABS} />
       </section>
       
