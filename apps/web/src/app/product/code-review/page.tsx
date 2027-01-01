@@ -1,6 +1,6 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/code-review/");
@@ -112,8 +112,6 @@ export default function CodeReviewPage() {
           <li><Link href="/security/" className="text-link hover:underline">Security controls</Link></li>
         </ul>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

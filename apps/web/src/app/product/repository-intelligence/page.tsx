@@ -1,6 +1,6 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/repository-intelligence/");
@@ -86,8 +86,6 @@ export default function RepositoryIntelligencePage() {
           <Link href="/product/bring-your-own-ai-key/" className="text-link hover:underline">BYO AI key</Link>
         </div>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

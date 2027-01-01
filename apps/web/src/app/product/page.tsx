@@ -1,7 +1,7 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { ArrowRight, Code2, GitBranch, Layers3, Network, ShieldCheck, Sparkles, Workflow } from "lucide-react";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { PRODUCT_CAPABILITIES } from "@/lib/productPages";
 import { publicMetadata } from "@/lib/publicPages";
 
@@ -97,8 +97,6 @@ export default function ProductPage() {
           </div>
         </div>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }
