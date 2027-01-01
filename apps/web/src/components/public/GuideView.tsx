@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CheckSquare } from "lucide-react";
 import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { type Guide, getGuide } from "@/lib/guides";
-import { BRAND_NAME, articleJsonLd, faqJsonLd } from "@/lib/publicPages";
+import { BRAND_NAME, publicPageConfig, articleJsonLd, faqJsonLd } from "@/lib/publicPages";
 
 export function GuideView({ guide }: { guide: Guide }) {
   const relatedGuides = guide.relatedGuideSlugs.map((slug) => getGuide(slug));
@@ -21,7 +21,7 @@ export function GuideView({ guide }: { guide: Guide }) {
           headline: guide.headline,
           description: guide.summary,
           datePublished: guide.datePublished,
-          dateModified: "2026-12-20",
+          dateModified: publicPageConfig(guide.path).lastModified,
           keywords: guide.keywords,
         }),
       ]}
@@ -37,6 +37,7 @@ export function GuideView({ guide }: { guide: Guide }) {
             <span aria-hidden className="text-slate-400">·</span>
             <span>{BRAND_NAME}</span>
           </div>
+          {guide.slug === "java-8-to-17-checklist" && <Link className="text-link underline" lang="de" hrefLang="de" href="/guides/java-8-auf-17-migrieren/">Java 8 auf 17 migrieren</Link>}
           <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{guide.headline}</h1>
           <div className="mt-4 space-y-3 text-slate-700 dark:text-slate-300">
             {guide.intro.map((paragraph, index) => (

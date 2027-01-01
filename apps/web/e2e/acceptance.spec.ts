@@ -74,6 +74,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   await page.getByText("Upload code (.zip)").click();
   await page.getByLabel("Code archive").setInputFiles({ name: "orders.zip", mimeType: "application/zip", buffer: FIXTURE });
   await expect(page.getByText("Selected: orders.zip")).toBeVisible();
+  await expect(page.getByText(/archives and indexes expire after 30 days/)).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByLabel("Product stage")).toBeVisible();
   await page.getByLabel("Preferred cloud").selectOption("aws");
@@ -83,6 +84,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   await page.waitForURL(/\/app\/reviews\/detail\//);
   await expect(page.getByText("Completed", { exact: true }).first()).toBeVisible({ timeout: 180_000 });
   await axe(page, "review");
+  const reportUrl = page.url();
 
   // Findings from the uploaded code, with file and line.
   await page.getByRole("tab", { name: "Findings" }).or(page.getByRole("link", { name: "Findings" })).first().click();
@@ -97,7 +99,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
 
   // Share: a read-only link opens without signing in.
   await page.getByRole("button", { name: "Create share link" }).click();
-  const link = await page.getByLabel("Share link").inputValue();
+  const link = await page.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
   expect(link).toMatch(/^https?:\/\//);
   const visitor = await browser.newContext();
   const shared = await visitor.newPage();
@@ -115,6 +117,16 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   await page.getByLabel("Target cloud").selectOption("aws");
   await page.getByRole("button", { name: "Create plan" }).click();
   await expect(page.getByText(/AWS · Draft/)).toBeVisible({ timeout: 60_000 });
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(reportUrl);
+  await expect(page.getByRole("heading", { name: "Do these three things first" })).toBeVisible();
+  const [triage] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "PATCH" && response.url().includes("/findings/")),
+    page.getByRole("button", { name: "Ignore as irrelevant" }).first().click(),
+  ]);
+  expect(triage.ok()).toBe(true);
+  expect((await triage.json()).status).toBe("dismissed");
 
   expect(errors).toEqual([]);
 });

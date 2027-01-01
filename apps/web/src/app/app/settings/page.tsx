@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, PageHeader, SuccessNotice, fmtDate, sentence } from "@/components/ui";
+import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, Select, PageHeader, SuccessNotice, fmtDate, sentence } from "@/components/ui";
 import { RecentChanges } from "@/components/RecentChanges";
 import { api, session, type Member, type Org, type Page, type Role } from "@/lib/api";
 import { pageTotal, useRecentProjects, useWorkspaces } from "@/lib/lists";
@@ -41,11 +41,12 @@ function Settings({ onGone }: { onGone: () => void }) {
 function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState(current.name);
+  const [days, setDays] = useState(current.archive_days ?? 30);
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState("");
 
   const save = useMutation({
-    mutationFn: () => api<Org>("/api/v1/organizations/current", { method: "PATCH", body: { name } }),
+    mutationFn: () => api<Org>("/api/v1/organizations/current", { method: "PATCH", body: { name, ...(days !== (current.archive_days ?? 30) ? { archive_days: days } : {}) } }),
     onSuccess: () => ["org", "me"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
   });
   const remove = useMutation({
@@ -104,10 +105,15 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
               <Input required minLength={2} disabled={!canEdit} aria-invalid={submitted && name.trim().length < 2} value={name} onChange={(e) => setName(e.target.value)} />
               {submitted && name.trim().length < 2 && <span className="text-sm text-red-700" role="alert">Enter an organization name with at least 2 characters.</span>}
             </Field>
+            <Field label="Keep new code archives" hint="Changes apply to future uploads and imports only. Expiry removes the archive and search index. Review reports remain available.">
+              <Select value={days} disabled={!canEdit} onChange={e => setDays(Number(e.target.value))}>
+                {[7, 30, 90, 0].map(n => <option key={n} value={n}>{n ? n + " days" : "Keep indefinitely"}</option>)}
+              </Select>
+            </Field>
             <Field label="Short name (slug)">
               <Input value={current.slug} disabled />
             </Field>
-            {canEdit && <Button type="submit" disabled={save.isPending || name.trim() === current.name} loading={save.isPending}>
+            {canEdit && <Button type="submit" disabled={save.isPending || (name.trim() === current.name && days === (current.archive_days ?? 30))} loading={save.isPending}>
               Save
             </Button>}
           </form>

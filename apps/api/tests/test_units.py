@@ -42,3 +42,16 @@ def test_role_matrix():
     assert P.APPROVAL_CRITICAL not in BUILTIN_ROLES["developer"].permissions
     assert not can_grant(BUILTIN_ROLES["org_admin"].permissions, BUILTIN_ROLES["org_owner"].permissions)
     assert can_grant(BUILTIN_ROLES["org_admin"].permissions, BUILTIN_ROLES["developer"].permissions)
+
+
+def test_tunnel_images_share_a_release_digest():
+    import re
+    from pathlib import Path
+
+    import yaml
+
+    compose = Path(__file__).resolve().parents[3] / "infra/compose/compose.vm.yml"
+    services = yaml.safe_load(compose.read_text())["services"]
+    image = services["cloudflared"]["image"]
+    assert services["cloudflared-quick"]["image"] == image
+    assert re.fullmatch(r"cloudflare/cloudflared:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}", image)

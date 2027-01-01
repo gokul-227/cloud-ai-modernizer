@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { api, type Finding } from "@/lib/api";
-import { Button, Card, ErrorNotice, Input } from "@/components/ui";
+import { Button, Card, ErrorNotice } from "@/components/ui";
 
 function weight(f: Finding) {
   const severity = { critical: 5, high: 4, medium: 3, low: 2, info: 1 };
@@ -14,18 +13,19 @@ export function priorities(rows: Finding[]) {
 
 function Actions({ finding }: { finding: Finding }) {
   const client = useQueryClient();
-  const [reason, setReason] = useState("");
   const update = useMutation({
     mutationFn: (status: Finding["status"]) => api<Finding>(`/api/v1/findings/${finding.id}`, {
-      method: "PATCH", body: { status, reason: status === "dismissed" ? reason.trim() : null },
+      method: "PATCH", body: { status, reason: status === "dismissed" ? "Not relevant to this project" : null },
     }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["findings", finding.review_id] }),
+    onSuccess: () => Promise.all([
+      client.invalidateQueries({ queryKey: ["findings", finding.review_id] }),
+      client.invalidateQueries({ queryKey: ["reviews"] }),
+    ]),
   });
   return <div className="mt-2 flex flex-wrap items-center gap-2 print:hidden">
     <Button disabled={update.isPending} onClick={() => update.mutate("fixed")}>Done</Button>
     <Button disabled={update.isPending} variant="secondary" onClick={() => update.mutate("accepted")}>Accept</Button>
-    <Input className="sm:max-w-xs" aria-label="Reason for ignoring" placeholder="Reason for ignoring" value={reason} onChange={e => setReason(e.target.value)} />
-    <Button disabled={update.isPending || !reason.trim()} variant="ghost" onClick={() => update.mutate("dismissed")}>Ignore</Button>
+    <Button disabled={update.isPending} variant="ghost" onClick={() => update.mutate("dismissed")}>Ignore as irrelevant</Button>
     <ErrorNotice error={update.error} />
   </div>;
 }

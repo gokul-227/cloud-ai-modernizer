@@ -26,7 +26,7 @@ export default function QuickScan() {
       <Scanner />
       <section className="panel space-y-3 p-5">
         <h2 className="text-xl font-bold">What the scan covers</h2>
-        <p>Python 2, Java, .NET Framework, AngularJS, jQuery, COBOL and possible embedded secrets. Use standard file extensions for language checks. Pasted text runs through all rules.</p>
+        <p>Python 2, Java, .NET Framework, AngularJS, jQuery, COBOL and possible embedded secrets. COBOL checks look for division headers, PROGRAM-ID and COMP-3. They cannot validate copybook layouts or batch results. Use standard file extensions for language checks. Pasted text runs through all rules.</p>
         <p>Selected old majors in package.json, requirements.txt and pom.xml are checked against a built-in list. Indirect versions, ranges and custom formats may be missed. Comments can trigger matches.</p>
         <Link className="block font-semibold text-link hover:underline" href="/guides/">Plan the next step with migration guides →</Link>
       </section>

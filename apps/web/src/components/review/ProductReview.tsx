@@ -1,5 +1,6 @@
 "use client";
 
+import { ArchiveNotice } from "./ArchiveNotice";
 import { History } from "./History";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, GitBranch, Trash2, Upload } from "lucide-react";
@@ -159,6 +160,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
             <Button type="submit" loading={addGit.isPending}>Import snapshot</Button>
           </form>
         )}
+        {tab !== "requirements" && <ArchiveNotice />}
         {tab === "archive" && (
           <form className="space-y-3" onSubmit={(e) => {
             e.preventDefault();

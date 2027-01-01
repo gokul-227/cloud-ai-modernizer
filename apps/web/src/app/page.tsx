@@ -120,7 +120,7 @@ export default function Landing() {
         </section>
 
         <section className="my-6"><div className="mb-3 flex items-end justify-between gap-2"><h2 className="text-2xl font-bold">Guides for the work ahead</h2><Link href="/guides/" className="font-semibold text-link hover:underline">All guides</Link></div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{GUIDES.slice(0, 4).map((guide) => <Link key={guide.slug} href={guide.path} className="panel p-4 hover:bg-hover"><span className="rounded bg-pressed px-1.5 py-0.5 text-xs font-semibold text-fg-muted">{guide.category}</span><h3 className="mt-2 text-[17px] font-bold">{guide.headline}</h3><p className="mt-1 text-sm text-fg-muted">{guide.summary}</p></Link>)}</div></section>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{GUIDES.slice(0, 4).map((guide) => <Link key={guide.slug} href={guide.path} className="panel p-4 hover:bg-hover"><span className="rounded bg-pressed px-1.5 py-0.5 text-xs font-semibold text-fg">{guide.category}</span><h3 className="mt-2 text-[17px] font-bold">{guide.headline}</h3><p className="mt-1 text-sm text-fg-muted">{guide.summary}</p></Link>)}</div></section>
 
         <section id="integrations" className="py-4">
           <h2 className="text-2xl font-bold">Inputs and integrations</h2>

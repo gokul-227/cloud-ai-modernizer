@@ -69,7 +69,8 @@ describe("public SEO sitemap and robots", () => {
       expect(entry.url.endsWith("/")).toBe(true);
       const pathname = new URL(entry.url).pathname;
       const updated = pathname.startsWith("/guides/") || ["/", "/login/", "/privacy/", "/quick-scan/"].includes(pathname);
-      if (pathname === "/impressum/") expect(entry.lastModified).toBe("2026-12-24");
+      if (["/", "/contact/", "/privacy/", "/security/", "/quick-scan/", "/guides/cobol-modernisation/", "/guides/java-8-to-17-checklist/", "/guides/java-8-auf-17-migrieren/", "/guides/modernising-etl-data-pipelines/"].includes(pathname)) expect(entry.lastModified).toBe("2027-01-01");
+      else if (pathname === "/impressum/") expect(entry.lastModified).toBe("2026-12-24");
       else expect(entry.lastModified).toBe(updated ? "2026-12-20" : "2026-12-19");
     }
   });
@@ -80,7 +81,7 @@ describe("public SEO sitemap and robots", () => {
       const url = origin + "/share-cards/" + cardFile(path);
       expect(metadata.openGraph?.images).toEqual([{ url, width: 1200, height: 630, alt: title }]);
       expect(metadata.twitter?.images).toEqual([{ url, alt: title }]);
-      expect(metadata.openGraph?.locale).toBe("en_GB");
+      expect(metadata.openGraph?.locale).toBe(path === "/guides/java-8-auf-17-migrieren/" ? "de_DE" : "en_GB");
       return url;
     });
     expect(new Set(images).size).toBe(images.length);
@@ -259,4 +260,31 @@ describe("home and pricing structured data", () => {
     const types = readJsonLd(container).map((item) => item["@type"]);
     expect(types).toEqual(expect.arrayContaining(["SoftwareApplication", "BreadcrumbList"]));
   });
+});
+
+it("explains AI routing and the scope of COBOL analysis", async () => {
+  const { default: Security } = await import("@/app/security/page");
+  render(<Security />);
+  const flows = document.querySelector("#data-flows")?.textContent;
+  for (const name of ["Cloudflare", "Groq", "Ollama", "OpenRouter", "custom", "Quick scan"])
+    expect(flows).toContain(name);
+  expect(getGuide("cobol-modernisation").howProductHelps.intro).toContain("does not parse copybooks");
+});
+
+it("links both Java translations and identifies the German article", async () => {
+  const de = await import("@/app/guides/java-8-auf-17-migrieren/page");
+  const en = await import("@/app/guides/java-8-to-17-checklist/page");
+  for (const mod of [de, en]) expect(mod.metadata.alternates?.languages).toEqual({
+    de: origin + "/guides/java-8-auf-17-migrieren/", en: origin + "/guides/java-8-to-17-checklist/",
+  });
+  render(<de.default />);
+  expect(screen.getByRole("heading", { name: "Java 8 auf 17 migrieren" }).closest("article")?.lang).toBe("de");
+  expect(getGuide("modernising-etl-data-pipelines").headline).toContain("ETL modernization");
+});
+
+it("links the contact page from the footer and offers a mail link", async () => {
+  const { default: Contact } = await import("@/app/contact/page");
+  const { container } = render(<Contact />);
+  expect(container.querySelector('footer a[href^="/contact"]')).toBeTruthy();
+  expect(container.querySelector("article a")?.getAttribute("href")).toBe("mailto:" + CONTACT_EMAIL);
 });

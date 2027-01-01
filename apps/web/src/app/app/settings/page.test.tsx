@@ -20,6 +20,7 @@ it("requires the named organization slug before deleting the organization", asyn
     return Response.json({});
   });
   render(<Providers><Settings /></Providers>);
+  expect((await screen.findByLabelText(/Keep new code archives/)).textContent).toContain("30 days");
   fireEvent.click(await screen.findByRole("button", { name: "Delete organization" }));
   let dialog = screen.getByRole("dialog");
   fireEvent.change(within(dialog).getByLabelText("Type the organization slug to confirm"), { target: { value: "northwind" } });

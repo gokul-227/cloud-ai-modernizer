@@ -202,7 +202,7 @@ export function PublicShell({
               <Link key={href} href={href} className="hover:underline">{label}</Link>)}
             <a href="/.well-known/security.txt" className="hover:underline">security.txt</a>
             <a href={STATUS_URL} className="hover:underline" rel="noopener">Service status</a>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">Contact</a>
+            <Link href="/contact/" className="hover:underline">Contact</Link>
           </nav>
           <span className="sm:ml-auto">© {process.env.NEXT_PUBLIC_BUILD_YEAR} {BRAND}</span>
         </div>
@@ -265,6 +265,7 @@ export function PublicShell({
               <li>
                 <Link href="/privacy/" className="hover:underline">Privacy</Link>
               </li>
+              <li><Link href="/contact/" className="hover:underline">Contact</Link></li>
               <li><Link href="/impressum/" className="hover:underline">Contact and legal notice</Link></li>
               <li><a href="/.well-known/security.txt" className="hover:underline">security.txt</a></li>
               <li><a href={STATUS_URL} className="hover:underline" rel="noopener">Service status</a></li>

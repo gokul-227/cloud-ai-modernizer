@@ -86,7 +86,10 @@ function FindingCard({
   const update = useMutation({
     mutationFn: (status: Finding["status"]) =>
       api<Finding>(`/api/v1/findings/${f.id}`, { method: "PATCH", body: { status, reason: reason || null } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["findings", f.review_id] }),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ["findings", f.review_id] }),
+      qc.invalidateQueries({ queryKey: ["reviews"] }),
+    ]),
   });
   return (
     <li className={clsx("border-l-[3px] py-2.5 pr-4 pl-3 hover:bg-hover", SEV_EDGE[f.severity])}>

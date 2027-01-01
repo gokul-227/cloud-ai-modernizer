@@ -136,7 +136,7 @@ services:
   cloudflared:
     <<: *guard
     container_name: acf-cloudflared
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:
       TUNNEL_TOKEN: ${ACF_TUNNEL_TOKEN:?set ACF_TUNNEL_TOKEN or use the quick-tunnel profile}
@@ -147,7 +147,7 @@ services:
   cloudflared-quick:
     <<: *guard
     container_name: acf-cloudflared-quick
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     command: ["tunnel", "--no-autoupdate", "--url", "http://acf-caddy:80"]
     profiles: [quick-tunnel]
     mem_limit: 96m

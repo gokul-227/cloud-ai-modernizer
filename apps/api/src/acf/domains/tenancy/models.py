@@ -21,6 +21,15 @@ class Organization(TimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
 
+    @property
+    def archive_days(self) -> int:
+        value = self.settings.get("archive_days", 30)
+        return value if isinstance(value, int) and value in (0, 7, 30, 90) else 30
+
+    @archive_days.setter
+    def archive_days(self, value: int) -> None:
+        self.settings = {**self.settings, "archive_days": value}
+
 
 class Role(IdMixin, Base):
     """Custom organization role. Built-in roles live in code (acf.rbac) and are not stored."""

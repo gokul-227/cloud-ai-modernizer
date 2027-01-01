@@ -77,7 +77,7 @@ def create_app() -> FastAPI:
 
             cleanup = asyncio.create_task(run_forever(settings.retention_interval_hours))
         email.start()
-        archive_retention.start()  # no-op while ACF_ARCHIVE_RETENTION_DAYS is 0 (default)
+        archive_retention.start()
         yield
         await archive_retention.stop()
         await email.stop()

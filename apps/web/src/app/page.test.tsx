@@ -58,3 +58,10 @@ it("shows free EUR pricing and lists only public canonical pages", async () => {
   expect(paths).not.toContain("/login/");
   expect(paths).toEqual(publicPageEntries.map(({ path }) => path).filter((path) => path !== "/login/"));
 });
+
+it("uses the high contrast foreground on pressed guide labels", () => {
+  render(<Landing />);
+  const labels = document.querySelectorAll('a[href^="/guides/"] span.bg-pressed');
+  expect(labels.length).toBeGreaterThan(0);
+  labels.forEach(label => expect(label.classList.contains("text-fg")).toBe(true));
+});

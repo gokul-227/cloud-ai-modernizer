@@ -1,5 +1,6 @@
 "use client";
 
+import { session } from "@/lib/api";
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -18,7 +19,14 @@ export default function SelectOrganization() {
 
   useEffect(() => {
     if (signedIn && !error && me && !isFetching && !me.is_staff && me.memberships.length === 0) router.replace("/onboarding/");
-  }, [signedIn, error, me, isFetching, router]);
+    if (signedIn && !error && !isFetching && me?.memberships.length === 1) {
+      const id = me.memberships[0].organization.id;
+      if (session.org() !== id) {
+        chooseOrganization(qc, id);
+        router.replace("/app/dashboard/");
+      }
+    }
+  }, [signedIn, error, me, isFetching, router, qc]);
 
   const choose = (id: string) => {
     chooseOrganization(qc, id);
@@ -47,7 +55,7 @@ export default function SelectOrganization() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{organization.name}</span>
-                      <span className="block text-xs text-slate-500">{role_name}</span>
+                      <span className="block text-xs text-fg-muted [overflow-wrap:break-word]">{role_name}</span>
                     </span>
                     <ChevronRight className="shrink-0" size={20} aria-hidden />
                   </button>
