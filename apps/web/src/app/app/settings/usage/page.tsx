@@ -89,6 +89,10 @@ export default function UsagePage() {
       {totals.calls === 0 ? (
         <IllustratedEmpty title="No AI calls this month">
           <p>Reviews with AI analysis and repository questions appear here once they run.</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Link className="action bg-brand-600 text-white hover:bg-brand-700" href="/app/get-started/">Start a review</Link>
+            <Link className="action soft" href="/app/settings/ai-provider/">Add your AI key</Link>
+          </div>
         </IllustratedEmpty>
       ) : (
         <div className="grid gap-3 lg:grid-cols-2">

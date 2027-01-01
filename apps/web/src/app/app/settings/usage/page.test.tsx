@@ -43,6 +43,8 @@ it("says when no AI calls ran and when the trial does not apply", async () => {
   });
   mount();
   expect(await screen.findByText("No AI calls this month")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Start a review" }).getAttribute("href")).toMatch(/^\/app\/get-started\/?$/);
+  expect(screen.getByRole("link", { name: "Add your AI key" }).getAttribute("href")).toMatch(/^\/app\/settings\/ai-provider\/?$/);
   expect(screen.getByText("Not used")).toBeTruthy();
   expect(screen.getByText(/uses its own AI provider/)).toBeTruthy();
 });
