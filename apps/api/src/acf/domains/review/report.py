@@ -629,9 +629,13 @@ padding:1px 6px;border-radius:4px;background:#eef2ff;color:#3730a3;margin-right:
 pre{background:#f8fafc;border:1px solid var(--line);padding:8px;overflow-x:auto;white-space:pre-wrap;font-size:12px}
 code{font-size:12px}.score{font-size:40px;font-weight:700}.grid{display:flex;gap:24px;align-items:center}
 .noprint{border:1px solid var(--line);background:#f8fafc;border-radius:6px;padding:6px 10px;font-size:12px}
+.cover{padding:24px 0 8px}.cover h1{font-size:30px}.lead{font-size:18px;margin:4px 0 16px}
+.meta th{width:34%;background:none}.where{margin:2px 0}.index td{font-size:12px}
+td,th,code{overflow-wrap:anywhere}
 @page{size:A4;margin:16mm 14mm 18mm}
 @media print{body{padding:0;max-width:none;font-size:11pt}h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}
-h2{break-before:auto}.noprint{display:none}a{color:inherit;text-decoration:none}table{page-break-inside:auto}
+h2{break-before:auto}.noprint{display:none}.cover{min-height:240mm;padding-top:40mm}
+.cover,.summary,.actions{break-after:page;page-break-after:always}a{color:inherit;text-decoration:none}table{page-break-inside:auto}
 thead{display:table-header-group}tr,li,.fix,pre.mermaid,svg{break-inside:avoid;page-break-inside:avoid}
 p{orphans:3;widows:3}pre{overflow:visible;white-space:pre-wrap;word-break:break-word}
 .tag,.finding,th,.fix{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -659,6 +663,179 @@ def _mermaid(src: object) -> str:
     return f'<pre class="mermaid">{_e(src)}</pre>' if src else ""
 
 
+# ------------------------------------------------ client-ready HTML: cover, summary, first actions, limits
+
+SEV_WEIGHT = {"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
+EFFORT_DIVISOR = {"S": 1, "M": 2, "L": 3}
+
+
+def _long_date(v: object) -> str:
+    try:
+        d = datetime.fromisoformat(str(v))
+    except ValueError:
+        return str(v or "date not recorded")
+    return f"{d.day} {d.strftime('%B %Y')}"
+
+
+def _where(f: dict[str, Any]) -> str:
+    """The first file and line the finding points to, or '' when its evidence names no file."""
+    for e in f.get("evidence") or []:
+        if isinstance(e, dict) and e.get("path"):
+            return str(e["path"]) + (f":{e['line']}" if e.get("line") else "")
+    return ""
+
+
+def _main_findings(r: dict[str, Any]) -> list[dict[str, Any]]:
+    rows = [f for by_sev in r["findings"]["by_area"].values() for fs in by_sev.values() for f in fs]
+    return sorted(rows, key=lambda f: (SEV_RANK.get(f["severity"], 9), f["area"], f["title"]))
+
+
+def first_actions(r: dict[str, Any], n: int = 3) -> list[dict[str, Any]]:
+    """Open findings ranked as the review page ranks them (Priorities.tsx): severity x confidence / effort.
+    AI claims still waiting for verification are left out of a report meant for a client."""
+
+    def weight(f: dict[str, Any]) -> float:
+        conf = f["confidence"] if isinstance(f.get("confidence"), int | float) else 1.0
+        return SEV_WEIGHT.get(f["severity"], 1) * conf / EFFORT_DIVISOR.get(f.get("effort") or "M", 2)
+
+    rows = [f for f in _main_findings(r) if f["status"] == "open" and _scored(f)]
+    return sorted(rows, key=lambda f: -weight(f))[:n]
+
+
+def _scope(r: dict[str, Any]) -> list[tuple[str, str]]:
+    cv = r["coverage"]
+    na = set(_l(cv.get("not_analysed")))
+    reviewed = [AREA_LABEL.get(a, a) for a in AREAS if a not in na]
+    rows = [("Files read", str(cv.get("files_analysed") or 0))]
+    ex = _d(cv.get("excluded"))
+    if ex.get("excluded_files"):
+        why = ", ".join(f"{k}: {v}" for k, v in _d(ex.get("by_reason")).items())
+        rows.append(("Files excluded from code rules", f"{ex['excluded_files']}" + (f" ({why})" if why else "")))
+    rows.append(("Areas reviewed", ", ".join(reviewed) or "none"))
+    if na:
+        rows.append(("Areas not analysed", ", ".join(AREA_LABEL.get(a, a) for a in AREAS if a in na)))
+    return rows
+
+
+def plain_summary(r: dict[str, Any]) -> list[str]:
+    """A short summary in plain English, built only from the review's own numbers."""
+    h, cv = r["header"], r["coverage"]
+    files = cv.get("files_analysed")
+    when = _long_date(h["finished_at"] or h["created_at"])
+    out = [
+        f"We reviewed {files} files of {h['project']} on {when}." if files else f"We reviewed {h['project']} on {when}."
+    ]
+    counts = h["finding_counts"]
+    total = sum(counts.values())
+    sep_rollup = bool((h.get("counted_separately") or {}).get("dependencies_rollup"))
+    if total:
+        parts = ", ".join(f"{counts[s]} {s}" for s in SEVERITIES if counts.get(s))
+        out.append(f"The review found {total} issue{'s' if total != 1 else ''}: {parts}.")
+        per_area: dict[str, int] = {}
+        for f in _main_findings(r):
+            if _scored(f) and not (f["rule_id"].startswith("dep.") and f["rule_id"] != DEP_ROLLUP and sep_rollup):
+                per_area[f["area"]] = per_area.get(f["area"], 0) + 1
+        by_area = sorted(
+            ((n, a) for a, n in per_area.items()), key=lambda x: (-x[0], AREAS.index(x[1]) if x[1] in AREAS else 99)
+        )
+        top = [f"{AREA_LABEL.get(a, a)} ({n})" for n, a in by_area[:2] if n]
+        if top:
+            out.append(f"Most of them are in {' and '.join(top)}.")
+    else:
+        out.append("The review found no issues in the areas it checked.")
+    sep = h.get("counted_separately") or {}
+    if sep.get("dependencies_rollup"):
+        out.append(f"{sep['dependencies_rollup']} dependency advisories are grouped into one dependency finding.")
+    if sep.get("needs_verification"):
+        n = sep["needs_verification"]
+        out.append(
+            f"{n} AI claim{'s' if n != 1 else ''} could not be confirmed in the code and "
+            f"{'are' if n != 1 else 'is'} not counted."
+        )
+    scored = {a: v for a, v in h["scores"].items() if v is not None}
+    if h["overall_score"] is not None and scored:
+        out.append(
+            f"The overall score is {_score(h['overall_score'])} out of 100 (higher is better), the average of the "
+            f"{len(scored)} area{'s' if len(scored) != 1 else ''} analysed."
+        )
+        low, low_v = min(scored.items(), key=lambda kv: float(kv[1]))
+        out.append(f"The lowest area score is {AREA_LABEL.get(low, low)} at {_score(low_v)}.")
+    else:
+        out.append("There is no overall score because no area could be analysed.")
+    urgent = sum(
+        1 for f in _main_findings(r) if f["status"] == "open" and f["severity"] in ("critical", "high") and _scored(f)
+    )
+    if urgent:
+        out.append(f"{urgent} critical or high issue{'s are' if urgent != 1 else ' is'} still open.")
+    return out
+
+
+def not_checked(r: dict[str, Any]) -> list[str]:
+    cv = r["coverage"]
+    out = [
+        "The code was read, not run: no runtime, load or performance testing and no penetration test.",
+        "Whether vulnerable dependency code is actually reachable from the application was not analysed.",
+        "Only the files supplied for this review were read; other repositories, live systems and data were not.",
+    ]
+    na = _l(cv.get("not_analysed"))
+    if na:
+        out.append("No files for: " + ", ".join(AREA_LABEL.get(a, a) for a in na) + ".")
+    ex = _d(cv.get("excluded"))
+    if ex.get("excluded_files"):
+        out.append(f"{ex['excluded_files']} files were excluded from code rules (for example vendored or generated).")
+    if ex.get("skipped_at_load"):
+        out.append(f"Files skipped while loading (binary, too large or unreadable): {_ev_text(ex['skipped_at_load'])}.")
+    deps = _d(cv.get("dependencies"))
+    if deps and not deps.get("checked", True):
+        why = deps.get("reason") or deps.get("error") or "unavailable"
+        out.append(f"Dependency vulnerabilities were not checked ({why}).")
+    cloud = _d(cv.get("cloud"))
+    if not cloud.get("checked"):
+        out.append(f"No cloud account was scanned ({cloud.get('reason') or 'not connected'}).")
+    ai = cv["ai"]
+    if not ai.get("used"):
+        out.append(f"The AI review did not run ({ai.get('reason') or 'unavailable'}), so AI sections are empty.")
+    elif ai.get("partial"):
+        out.append(f"The AI review is partial: {ai.get('partial_reason') or 'some AI sections are missing'}.")
+    if ai.get("retries_pending"):
+        out.append("AI sections still waiting for a retry: " + ", ".join(ai["retries_pending"]) + ".")
+    return out
+
+
+def _ev_text(v: object) -> str:
+    if isinstance(v, dict):
+        return ", ".join(f"{k}: {n}" for k, n in v.items()) or "0"
+    if isinstance(v, list):
+        return str(len(v))
+    return str(v)
+
+
+def method(r: dict[str, Any]) -> list[str]:
+    ai = r["coverage"]["ai"]
+    out = [
+        "Rule-based analysers read the supplied files (except those listed as excluded) and report each problem "
+        "with the file and line it was found in. The same code gives the same rule-based findings.",
+        "Each area is scored from 0 to 100 from its findings: more severe findings lower the score more, further "
+        "findings in the same area count progressively less, and dependency advisories count half, capped.",
+        "Dependency versions are compared with public vulnerability advisories when that check is switched on "
+        "(see What was not checked).",
+    ]
+    if ai.get("used"):
+        out.append(
+            "An AI model"
+            + (f" ({ai['model']})" if ai.get("model") else "")
+            + " wrote the sections marked AI-generated and may add findings with a confidence value. AI findings "
+            "that could not be matched to the code are marked for verification and do not affect the scores."
+        )
+    else:
+        out.append("No AI model was used for this review: every finding comes from the rule-based analysers.")
+    out.append(
+        "Findings are evidence to check, not a guarantee: false positives and missed issues are possible, and "
+        "a clean result does not mean the code is free of defects. Secrets found in the code are redacted."
+    )
+    return out
+
+
 def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     h = r["header"]
     b: list[str] = []
@@ -666,11 +843,24 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         '<p class="noprint">To save this report as a PDF, use your browser\'s Print command and choose '
         '"Save as PDF". Pages break between findings and tables keep their headings.</p>'
     )
+    # Cover: project, date and scope on a page of their own when printed.
+    b.append('<section class="cover"><p class="muted">Software review report</p>')
     b.append(f"<h1>Product review report — {_e(h['project'])}</h1>")
+    b.append(f"<p class='lead'>{_e(_long_date(h['finished_at'] or h['created_at']))}</p><table class='meta'>")
+    meta = [
+        *_scope(r),
+        ("Product stage", str(h["product_stage"] or "not set")),
+        ("Preferred cloud", str(h["preferred_cloud"])),
+        ("Review reference", str(h["review_id"])),
+    ]
+    b += [f"<tr><th scope='row'>{_e(k)}</th><td>{_e(v)}</td></tr>" for k, v in meta]
     b.append(
-        f'<p class="muted">{_e(h["finished_at"] or h["created_at"])} · stage: {_e(h["product_stage"])} · '
-        f"preferred cloud: {_e(h['preferred_cloud'])} · review {_e(h['review_id'])}</p>"
+        "</table><p class='muted'>Produced by automated analysis of the code supplied for this review. "
+        "Read “What was not checked” and “Method and limits” at the end before acting on it.</p></section>"
     )
+    # One-page summary in plain English.
+    b.append('<section class="summary"><h2>Summary</h2>')
+    b += [f"<p>{_e(line)}</p>" for line in plain_summary(r)]
     counts = ", ".join(f"{h['finding_counts'][s]} {s}" for s in SEVERITIES if s in h["finding_counts"])
     b.append(
         f'<div class="grid"><div><div class="score">{_e(_score(h["overall_score"]))}</div>'
@@ -681,10 +871,26 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     b += [f"<tr><td>{_e(AREA_LABEL[a])}</td><td>{_e(_score(v))}</td></tr>" for a, v in h["scores"].items()]
     b.append("</table>")
     es = r["executive_summary"]
-    b.append(f"<h2>Executive summary {_ai() if es['origin'] == 'ai' else ''}</h2>")
-    b.append(f"<p>{_e(es['summary'] or 'No summary available.')}</p>")
+    if es["summary"]:
+        b.append(f"<h3>Executive summary {_ai() if es['origin'] == 'ai' else ''}</h3><p>{_e(es['summary'])}</p>")
     if es.get("product_understanding"):
         b.append(f"<p><strong>Product understanding:</strong> {_e(es['product_understanding'])}</p>")
+    b.append("</section>")
+    # The three first actions, the same ones the review page shows.
+    top = first_actions(r)
+    b.append('<section class="actions"><h2>Do these three things first</h2>')
+    if top:
+        b.append("<ol>")
+        for f in top:
+            where = _where(f)
+            b.append(
+                f"<li><strong>{_e(f['title'])}</strong> · {_e(f['severity'])}"
+                + (f" · <code>{_e(where)}</code>" if where else "")
+                + f"<div class='fix'>{_e(f['recommendation'])}</div></li>"
+            )
+        b.append("</ol></section>")
+    else:
+        b.append("<p>No open findings.</p></section>")
     reqs = r["refined_requirements"]["items"]
     b.append(f"<h2>{_e(r['refined_requirements']['title'])} {_ai()}</h2>")
     b.append("<ol>" + "".join(f"<li>{_e(x)}</li>" for x in reqs) + "</ol>" if reqs else "<p>None produced.</p>")
@@ -836,6 +1042,18 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         b.append("</table>")
     fs = r["findings"]
     b.append(f"<h2>Findings ({fs['total']})</h2>")
+    listed = _main_findings(r)
+    if listed:
+        b.append(
+            "<table class='index'><thead><tr><th>Severity</th><th>Finding</th><th>File and line</th>"
+            "<th>Status</th></tr></thead>"
+        )
+        b += [
+            f"<tr><td>{_e(f['severity'])}</td><td>{_e(f['title'])}</td>"
+            f"<td><code>{_e(_where(f) or '–')}</code></td><td>{_e(f['status'])}</td></tr>"
+            for f in listed
+        ]
+        b.append("</table>")
     for area, by_sev in fs["by_area"].items():
         b.append(f"<h3>{_e(AREA_LABEL.get(area, area))}</h3>")
         for sev in SEVERITIES:
@@ -847,7 +1065,9 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
                     tags += f'<span class="tag">{_e(f["status"])}</span>'
                 ev = [_ev_html(e) for e in f["evidence"] if isinstance(e, dict)][:20]
                 b.append(
-                    f'<div class="finding"><h4>{tags} {_e(f["title"])}</h4><p>{_e(f["description"])}</p>'
+                    f'<div class="finding"><h4>{tags} {_e(f["title"])}</h4>'
+                    + (f"<p class='where'>Where: <code>{_e(_where(f))}</code></p>" if _where(f) else "")
+                    + f"<p>{_e(f['description'])}</p>"
                     f'<div class="fix"><strong>How to fix:</strong> {_e(f["recommendation"])}</div>'
                     + (f"<p class='muted'>Evidence:</p><ul>{''.join(ev)}</ul>" if ev else "")
                     + "</div>"
@@ -874,18 +1094,11 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
         if sg
         else "<p>None.</p>"
     )
-    cv, ai = r["coverage"], r["coverage"]["ai"]
-    b.append("<h2>Coverage and limitations</h2><ul>")
-    b.append(f"<li>Files analysed: {_e(cv['files_analysed'] or 0)}</li>")
-    b.append(
-        f"<li>AI: {'used' if ai.get('used') else 'not used'}"
-        + (f" ({_e(ai['model'])})" if ai.get("model") else "")
-        + (f" — {_e(ai['reason'])}" if ai.get("reason") else "")
-        + (f"; retries pending: {_e(', '.join(ai['retries_pending']))}" if ai.get("retries_pending") else "")
-        + "</li>"
-    )
-    b += [f"<li>{_e(x)}</li>" for x in cv["limitations"]]
-    b.append(f"</ul><p class='muted'>Generated {_e(r['generated_at'])}</p>")
+    b.append('<section class="limits"><h2>What was not checked</h2><ul>')
+    b += [f"<li>{_e(x)}</li>" for x in not_checked(r)]
+    b.append("</ul><h2>Method and limits</h2><ul>")
+    b += [f"<li>{_e(x)}</li>" for x in method(r)]
+    b.append(f"</ul><p class='muted'>Generated {_e(r['generated_at'])}</p></section>")
     script = f'<script type="module">{MERMAID_INIT}</script>' if diagrams else ""
     return (
         '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
