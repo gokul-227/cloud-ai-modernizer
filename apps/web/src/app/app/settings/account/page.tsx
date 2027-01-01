@@ -1,5 +1,7 @@
 "use client";
 
+import "../settings.css";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -7,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Download, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { Dialog } from "@/components/Dialog";
-import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, PageHeader, SuccessNotice } from "@/components/ui";
+import { Button, Card, ErrorNotice, Field, Input, Loading, SuccessNotice } from "@/components/ui";
 import { api, session } from "@/lib/api";
 import { DELETE_PHRASE, deleteErrorMessage, deleteMyAccount, downloadMyData } from "@/lib/account";
 import { useMe } from "@/lib/hooks";
@@ -47,27 +49,29 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
 
   return (
     <>
-      <PageHeader scene="settings" title="Your account" description="Your personal sign-in details and data. Organization settings are managed separately." />
-      <div className="page-grid">
-        <div>
-          <Card title="Profile">
-            <div className="flex items-center gap-3">
-              <Avatar name={name} id={user.id ?? user.email} size="lg" />
-              <div className="min-w-0">
-                <p className="truncate font-semibold">{name}</p>
-                <p className="truncate text-sm text-fg-muted">{user.email}</p>
-              </div>
+      <section className="tool-head" aria-labelledby="ac-title"><div><h1 id="ac-title">Your account</h1></div></section>
+      <div className="st-grid">
+          <section className="st-profile" aria-label="Profile">
+            <Avatar name={name} id={user.id ?? user.email} size="lg" />
+            <div className="min-w-0">
+              <p className="st-name">{name}</p>
+              <p className="st-email">{user.email}</p>
+              <ul className="st-orgs" aria-label="Your organizations">
+                {user.memberships.map((m) => <li key={m.organization.id}><b>{m.organization.name}</b> · {m.role_name}</li>)}
+                {!user.memberships.length && <li>No organization yet · <Link className="font-semibold underline" href="/onboarding/">Set one up</Link></li>}
+              </ul>
+              <p className="st-hint">Name and email come from your sign-in provider.{user.memberships.length > 0 && <> <Link className="font-semibold underline" href="/app/settings/">Organization settings</Link></>}</p>
             </div>
-            <p className="mt-3 text-xs text-fg-muted">Your name and email come from your sign-in provider. Change them there and they update the next time you sign in.</p>
-          </Card>
-
+          </section>
           <EmailPreferences />
 
-          <Card title="Download my data">
-            <p className="text-sm text-fg-muted">
-              A JSON file with your account details, your memberships and roles, linked Slack accounts, any platform staff role, the API keys and invitations you created and
-              your recorded activity in each organization. Projects, reviews and reports belong to the organization; its owners can export them.
-            </p>
+          <Card title="Download my data" className="st-card">
+            <p className="text-fg-muted">One JSON file with everything held about you.</p>
+            <details className="st-fold"><summary>What is included</summary>
+              <p>Your account details, your memberships and roles, linked Slack accounts, any platform staff role, the API keys and invitations you created and
+              your recorded activity in each organization. Projects, reviews and reports belong to the organization; its owners can export them.</p>
+              <p>How your data is used: <Link className="text-link underline" href="/privacy/">privacy notice</Link>. Questions: <a className="break-words text-link underline" href="mailto:contact@ai-software-modernizer.com">contact@ai-software-modernizer.com</a></p>
+            </details>
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button variant="secondary" loading={download.isPending} onClick={() => download.mutate()}>
                 <Download size={16} aria-hidden />Download my data
@@ -77,7 +81,7 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
             <div className={download.error ? "mt-3" : undefined}><ErrorNotice error={download.error} onRetry={() => download.mutate()} /></div>
           </Card>
 
-          <section aria-labelledby="danger-zone" className="panel">
+          <section aria-labelledby="danger-zone" className="panel st-danger">
             <header className="px-4 pt-3"><h2 id="danger-zone" className="text-[17px] font-bold text-danger-fg">Delete my account</h2></header>
             <div className="p-4 pt-2 text-sm">
               <p>Deleting your account cannot be undone. When you delete it:</p>
@@ -110,26 +114,6 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
               </div>
             </div>
           </section>
-        </div>
-        <div>
-          <Card title="Your organizations">
-            {user.memberships.length ? (
-              <Facts items={user.memberships.map((m) => [m.organization.name, m.role_name] as [string, string])} />
-            ) : <p className="text-fg-muted">You are not a member of any organization yet.</p>}
-            <p className="mt-3 text-sm">
-              {user.memberships.length
-                ? <Link className="font-semibold text-link hover:underline" href="/app/settings/">Organization settings</Link>
-                : <Link className="font-semibold text-link hover:underline" href="/onboarding/">Set up an organization</Link>}
-            </p>
-          </Card>
-          <Card title="Your rights">
-            <p className="text-sm text-fg-muted">
-              How your data is used is described in the <Link className="text-link underline" href="/privacy/">privacy notice</Link>.
-            </p>
-            <p className="mt-2 text-sm text-fg-muted">Questions about your data:</p>
-            <a className="break-words text-sm text-link underline" href="mailto:contact@ai-software-modernizer.com">contact@ai-software-modernizer.com</a>
-          </Card>
-        </div>
       </div>
     </>
   );
@@ -146,14 +130,16 @@ function EmailPreferences() {
     onSuccess: (data) => qc.setQueryData(["me", "preferences"], data),
   });
   return (
-    <Card title="Email">
+    <Card title="Email notifications" className="st-card">
       {!prefs.data ? (prefs.isLoading ? <Loading /> : <ErrorNotice error={prefs.error} onRetry={() => prefs.refetch()} />) : <>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1" checked={prefs.data.review_ready} disabled={save.isPending}
+        <label className="st-switch">
+          <input type="checkbox" role="switch" checked={prefs.data.review_ready} disabled={save.isPending}
             onChange={(e) => save.mutate(e.target.checked)} />
+          <span aria-hidden className="st-track" />
           <span>Email me when a review in one of my organizations is ready</span>
         </label>
-        {!prefs.data.email_available && <p className="mt-2 text-xs text-fg-muted">Email delivery is not set up on this platform yet, so no emails are sent. Your choice is saved for when it is.</p>}
+        {save.isSuccess && <p role="status" className="st-saved">Saved. {save.data.review_ready ? "You will get an email when a review is ready." : "No review emails."}</p>}
+        {!prefs.data.email_available && <p className="mt-2 text-fg-muted">Email delivery is not set up yet, so nothing is sent. Your choice is kept for when it is.</p>}
         <ErrorNotice error={save.error} />
       </>}
     </Card>
