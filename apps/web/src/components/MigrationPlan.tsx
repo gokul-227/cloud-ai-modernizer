@@ -3,7 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import styles from "./MigrationPath.module.css";
-import { Columns3, FileCode, List, Route } from "lucide-react";
+import { ArrowRight, Boxes, Columns3, Database, FileCode, Globe, List, MessageSquare, Route, Server, type LucideIcon } from "lucide-react";
+import "./migration-plan.css";
+
+const KIND_ICON: Record<string, LucideIcon> = { database: Database, service: Server, queue: MessageSquare, frontend: Globe, web: Globe };
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useProjectReviews } from "@/lib/lists";
@@ -118,28 +121,40 @@ function Board({plan, editable, save, busy, progress, canTrack = false, root = "
 }) {
   const waves = Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b);
   const items = new Map(plan.components.map(c=>[c.id,c]));
-  return <div className="space-y-4">
-    {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-2">
-      <h3 className="flex flex-wrap items-center gap-2 text-[17px] font-semibold"><span className="rounded-md bg-brand-600 px-2 py-0.5 text-sm text-white">Wave {w}</span><span className="text-sm font-normal text-slate-500">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}{(()=>{const e=plan.effort_ranges?.waves.find(x=>x.wave===w); return e && <span className="text-sm font-normal text-slate-500">Estimate {days(e, plan.effort_ranges!.unit)}</span>;})()}{(()=>{const p=progress?.tracking ? progress.waves.find(x=>x.wave===w) : undefined; return p && <Badge tone={p.percent===100 ? "green" : p.blocked ? "red" : "brand"}>{p.percent}% done{p.blocked ? ` · ${p.blocked} blocked` : ""}</Badge>;})()}</h3>
-      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">{plan.components.filter(c=>c.wave===w).map(c=><Card key={c.id} title={c.name}>
-        <div className="space-y-2">
-          <p className="text-xs text-slate-500">{c.kind} · {c.evidence}</p>
-          <p className="font-semibold text-link">{c.target}</p>
-          <p>{sentence(c.strategy)} · Effort {c.effort}{plan.effort_ranges?.components[c.id] ? ` (estimate ${days(plan.effort_ranges.components[c.id], plan.effort_ranges.unit)})` : ""} · {c.rule}</p>
-          <p>Suggested {c.suggested}. {c.reason}</p>
-          {progress?.tracking && <ItemProgress root={root} version={plan.version} item={c} progress={progress} canTrack={canTrack}/>}
+  return <div className="mp-waves">
+    {waves.map(w=><section key={w} aria-label={"Wave "+w} className="min-w-0 space-y-3">
+      <h3 className="mp-wave"><span className="mp-wave-no">Wave {w}</span><span className="text-fg-muted">{count(plan.components.filter(c=>c.wave===w).length)}</span>{(()=>{const r=plan.wave_risk?.find(x=>x.wave===w); return r && <Badge tone={RISK_TONE[r.risk_level]}>{sentence(r.risk_level)} risk{r.high_components ? ` · ${r.high_components} high-risk` : ""}</Badge>;})()}{(()=>{const e=plan.effort_ranges?.waves.find(x=>x.wave===w); return e && <span className="text-fg-muted">Estimate {days(e, plan.effort_ranges!.unit)}</span>;})()}{(()=>{const p=progress?.tracking ? progress.waves.find(x=>x.wave===w) : undefined; return p && <Badge tone={p.percent===100 ? "green" : p.blocked ? "red" : "brand"}>{p.percent}% done{p.blocked ? ` · ${p.blocked} blocked` : ""}</Badge>;})()}</h3>
+      <ul className="mp-cards">{plan.components.filter(c=>c.wave===w).map(c=>{
+        const Icon = KIND_ICON[c.kind] ?? Boxes;
+        const range = plan.effort_ranges?.components[c.id];
+        return <li key={c.id} className="mp-card" data-risk={c.risk_level}>
+          <div className="mp-card-head">
+            <span className="mp-kind" aria-hidden><Icon/></span>
+            <div><h4>{c.name}</h4><p>{sentence(c.kind)}</p></div>
+          </div>
+          <p className="mp-target"><ArrowRight size={18} aria-hidden/>{c.target}</p>
+          <p className="mp-chips">
+            <span>{sentence(c.strategy)}</span>
+            <span>Effort {c.effort}{range ? ` (estimate ${days(range, plan.effort_ranges!.unit)})` : ""}</span>
+          </p>
           <RiskChip item={c}/>
-          <p><strong>Risk</strong> · {c.risk}</p>
-          <p><strong>Before moving</strong> · {c.check}</p>
+          <p className="mp-check"><b>Before moving</b>{c.check}</p>
           {!!c.cycle.length && <p className="font-semibold">Move together with {c.cycle.filter(id=>id!==c.id).map(id=>items.get(id)?.name).join(", ")}</p>}
-          {plan.edges.filter(e=>e.source===c.id).map(e=>{
-            const dep=items.get(e.target);
-            return <p key={e.target} className="text-xs">Needs {dep?.name} · {e.basis} · {e.evidence}
-              {dep && dep.wave>=w && !c.cycle.includes(dep.id) && <strong> · Check wave order</strong>}</p>;
-          })}
+          {progress?.tracking && <ItemProgress root={root} version={plan.version} item={c} progress={progress} canTrack={canTrack}/>}
           {c.notes && <p className="whitespace-pre-wrap">{c.notes}</p>}
-          {editable && <details>
-            <summary className="min-h-11 font-semibold text-link">Edit component</summary>
+          <details className="mp-fold">
+            <summary>Why, risk and evidence</summary>
+            <p>Suggested {c.suggested}. {c.reason}</p>
+            <p><strong>Risk</strong> · {c.risk}</p>
+            <p className="text-sm text-fg-muted">{c.rule} · {c.evidence}</p>
+            {plan.edges.filter(e=>e.source===c.id).map(e=>{
+              const dep=items.get(e.target);
+              return <p key={e.target} className="text-sm">Needs {dep?.name} · {e.basis} · {e.evidence}
+                {dep && dep.wave>=w && !c.cycle.includes(dep.id) && <strong> · Check wave order</strong>}</p>;
+            })}
+          </details>
+          {editable && <details className="mp-fold">
+            <summary>Edit component</summary>
             <form className="space-y-2" onSubmit={event=>{
               event.preventDefault();
               const data=new FormData(event.currentTarget);
@@ -153,8 +168,8 @@ function Board({plan, editable, save, busy, progress, canTrack = false, root = "
               <Button loading={busy}>Save changes</Button>
             </form>
           </details>}
-        </div>
-      </Card>)}</div>
+        </li>;
+      })}</ul>
     </section>)}
   </div>;
 }
@@ -227,7 +242,10 @@ export function MigrationPlan({projectId}:{projectId:string}) {
         {write.error?.message.includes("No components found") && <Link className="action soft" href={`/app/projects/detail/?id=${projectId}#review`}>Add deployment files and review again</Link>}
         <ErrorNotice error={write.error}/>
         {plan && <>
-          <p><strong>{providerName(plan.cloud)} · {sentence(plan.status)}</strong> · Relative cost compared with other clouds is {plan.cost}.</p>
+          <div className="mp-summary">
+            <p className="mp-chips"><span data-status={plan.status}>{providerName(plan.cloud)} · {sentence(plan.status)}</span><span>Version {plan.version}</span><span>Cost compared with other clouds: {plan.cost}</span></p>
+            {plan.effort_ranges && plan.effort_ranges.total.high > 0 && <p className="mp-total"><b>{days(plan.effort_ranges.total, plan.effort_ranges.unit)}</b><span>Whole plan estimate. {plan.effort_ranges.label}.</span></p>}
+          </div>
           {progress.data?.tracking && <div className="space-y-1">
             <p><strong>Progress: {progress.data.percent}% of components done.</strong> {data.can_track ? "Set each component's status on the Waves tab." : "People who manage migrations on this project update the status."}</p>
             {progress.data.history.length > 0 && <details><summary className="cursor-pointer text-sm">Recent changes ({progress.data.history.length})</summary>
@@ -236,7 +254,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
               </li>)}</ul></details>}
           </div>}
           <ErrorNotice error={progress.error}/>
-          {plan.effort_ranges && plan.effort_ranges.total.high > 0 && <p>Effort estimate for the whole plan: <strong>{days(plan.effort_ranges.total, plan.effort_ranges.unit)}</strong>. {plan.effort_ranges.label}; it follows each component&apos;s size, migration risk and strategy.{plan.effort_ranges.unsized ? ` ${plan.effort_ranges.unsized} component${plan.effort_ranges.unsized === 1 ? " has" : "s have"} no size and ${plan.effort_ranges.unsized === 1 ? "is" : "are"} not counted.` : ""}</p>}
+          {!!plan.effort_ranges?.unsized && <p>{plan.effort_ranges.unsized} component{plan.effort_ranges.unsized === 1 ? " has" : "s have"} no size and {plan.effort_ranges.unsized === 1 ? "is" : "are"} not counted in the estimate.</p>}
           {cloud && cloud!==plan.cloud && <p>Generate a new version to switch clouds. Downloads still use {providerName(plan.cloud)}.</p>}
           {plan.truncated && <p>The review graph reached its limit. Check for missing components.</p>}
           {plan.proposed && <p>Proposed from requirements. Verify these components against the source.</p>}
@@ -259,12 +277,13 @@ export function MigrationPlan({projectId}:{projectId:string}) {
     {plan && tab==="Waves" && !result.error && <Board key={plan.version+"-"+plan.revision} plan={plan}
       editable={!!data?.can_edit&&draft} busy={write.isPending} save={body=>write.mutate({action:"edit",body})}
       progress={progress.data} canTrack={!!data?.can_track} root={root}/>}
-          {plan && draft && data?.can_approve && !result.error && <form key={plan.version} className="flex flex-wrap items-end gap-2" onSubmit={e=>{
+          {plan && draft && data?.can_approve && !result.error && <form key={plan.version} className="mp-approve" onSubmit={e=>{
             e.preventDefault();
             write.mutate({action:"approve",body:{reason:new FormData(e.currentTarget).get("reason")}});
           }}>
-            <Field label="Reason for approval"><Input name="reason" required pattern=".*\S.*" maxLength={500}/></Field>
-            <Button loading={write.isPending}>Approve and lock</Button>
+            <div><h3>Ready to lock this plan?</h3><p>Locking keeps version {plan.version} as the one your team works from and starts progress tracking.</p></div>
+            <div className="mp-approve-row"><Field label="Reason for approval"><Input name="reason" required pattern=".*\S.*" maxLength={500}/></Field>
+            <Button loading={write.isPending}>Approve and lock</Button></div>
           </form>}
   </section>;
 }
