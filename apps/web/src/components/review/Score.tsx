@@ -8,11 +8,13 @@ export function scoreColor(v: number) {
 }
 
 /** Score out of 100 as a ring with the number inside. */
-export function ScoreRing({ score, size = 48 }: { score: number | null | undefined; size?: number }) {
+export function ScoreRing({ score, size = 48, warn = false }: { score: number | null | undefined; size?: number; warn?: boolean }) {
   const value = score == null ? null : Math.round(score);
+  // With an open critical finding the ring is never green, whatever the average says.
+  const tone = value == null ? null : warn ? Math.min(value, 79) : value;
   return (
     <span role="img" aria-label={value == null ? "No score" : `Score ${value} out of 100`}
-      className={clsx("relative inline-grid shrink-0 place-items-center", value == null ? "text-fg-muted" : scoreColor(value))}
+      className={clsx("relative inline-grid shrink-0 place-items-center", tone == null ? "text-fg-muted" : scoreColor(tone))}
       style={{ width: size, height: size }}>
       <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="18" cy="18" r="16" fill="none" strokeWidth="3" className="stroke-slate-100 dark:stroke-slate-700" />

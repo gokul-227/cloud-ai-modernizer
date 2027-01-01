@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Loading, Select, fmtDate, sentence } from "@/components/ui";
+import { Braces, Copy, FileText, Globe, Link2, type LucideIcon } from "lucide-react";
+import { Badge, Button, ErrorNotice, Loading, fmtDate, sentence } from "@/components/ui";
+import "./report.css";
 import { api } from "@/lib/api";
 import {
   EXPORT_FORMATS,
@@ -16,6 +18,13 @@ import {
 } from "@/lib/reportExport";
 import { ListFooter } from "@/components/ListFooter";
 import { useSteps } from "@/lib/lists";
+
+const FORMAT_ICON: Record<ExportFormat, LucideIcon> = { md: FileText, html: Globe, json: Braces };
+const FORMAT_USE: Record<ExportFormat, string> = {
+  md: "For wikis, tickets and pull requests",
+  html: "Open in a browser, then Print and Save as PDF (A4)",
+  json: "For scripts and other tools",
+};
 
 /** Export the review report (Markdown / HTML / JSON) and manage read-only share links. */
 export function ReportExport({ reviewId, canShare = true }: { reviewId: string; canShare?: boolean }) {
@@ -46,64 +55,68 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
   });
   const link = created ? shareUrl(created.path) : "";
   return (
-    <Card title="Export and share">
-      <div className="space-y-4 text-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-500">Download:</span>
-          {EXPORT_FORMATS.map((f) => (
-            <Button
-              key={f.key}
-              variant="secondary"
-              loading={download.isPending && download.variables === f.key}
-              onClick={() => download.mutate(f.key)}
-            >
-              {f.label}
-            </Button>
-          ))}
-        </div>
-        <p className="text-xs text-slate-500">Need a PDF? Download the HTML report, open it in your browser, choose Print and then Save as PDF. It is laid out for A4 pages.</p>
-        {download.isSuccess && <p role="status">Download requested.</p>}
+    <div className="ex">
+      <section className="ex-block" aria-labelledby="ex-download">
+        <h2 id="ex-download">Download the report</h2>
+        <ul className="ex-formats">
+          {EXPORT_FORMATS.map((f) => {
+            const Icon = FORMAT_ICON[f.key];
+            return <li key={f.key}>
+              <button type="button" data-format={f.key} disabled={download.isPending} aria-busy={download.isPending && download.variables === f.key || undefined} onClick={() => download.mutate(f.key)}>
+                <Icon aria-hidden />
+                <span><b>{f.label}</b><span>{FORMAT_USE[f.key]}</span></span>
+              </button>
+            </li>;
+          })}
+        </ul>
+        {download.isSuccess && <p role="status" className="ex-ok">Download started: {EXPORT_FORMATS.find(f => f.key === download.variables)?.label}.</p>}
         <ErrorNotice error={download.error} />
-        {canShare && <div className="flex flex-wrap items-center gap-2">
-          <span className="text-slate-500">Read-only link, expires in</span>
-          <Select className="sm:w-40" aria-label="Link expiry" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            {SHARE_DAYS.map((d) => <option key={d} value={d}>{d} day{d === 1 ? "" : "s"}</option>)}
-          </Select>
-          <Button loading={create.isPending} onClick={() => create.mutate()}>Create share link</Button>
-        </div>}
+      </section>
+
+      <section className="ex-block" aria-labelledby="ex-share">
+        <h2 id="ex-share">Share a read-only link</h2>
+        {canShare ? <>
+          <fieldset className="ex-days">
+            <legend>Link expiry</legend>
+            {SHARE_DAYS.map((d) => <label key={d}>
+              <input type="radio" name="expiry" className="sr-only" checked={days === d} onChange={() => setDays(d)} />
+              {d} day{d === 1 ? "" : "s"}
+            </label>)}
+          </fieldset>
+          <Button loading={create.isPending} onClick={() => create.mutate()}><Link2 size={18} aria-hidden />Create share link</Button>
+        </> : <p className="text-fg-muted">People who can run reviews on this project create share links.</p>}
         <ErrorNotice error={create.error} />
         {created && (
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-2 dark:border-emerald-900 dark:bg-emerald-950">
-            <input readOnly aria-label="Share link" className="min-w-0 flex-1 bg-transparent font-mono text-xs" value={link} onFocus={(e) => e.target.select()} />
+          <div className="ex-link">
+            <input readOnly aria-label="Share link" value={link} onFocus={(e) => e.target.select()} />
             <Button
-              variant="secondary"
               onClick={async () => {
                 try { await navigator.clipboard.writeText(link); setCopyStatus("Copied"); }
                 catch { setCopyStatus("Select the link to copy it manually."); }
               }}
             >
-              Copy
+              <Copy size={18} aria-hidden />Copy
             </Button>
             {copyStatus && <span role="status">{copyStatus}</span>}
-            <span className="w-full text-xs text-slate-500">Anyone with this link can view the report until it expires or is revoked. It is shown only once.</span>
+            <p>Anyone with this link can view the report until it expires or is revoked. It is shown only once.</p>
           </div>
         )}
         {shares.isLoading && <Loading label="Loading links" />}
         <ErrorNotice error={shares.error} onRetry={() => shares.refetch()} />
-        {shares.data?.length === 0 && <p>No shared links yet</p>}
+        {shares.data?.length === 0 && !created && <p className="text-fg-muted">No shared links yet.</p>}
         {shares.data && shares.data.length > 0 && (
-          <ul className="space-y-1" aria-label="Share links">
+          <ul className="ex-links" aria-label="Share links">
             {links.items?.map((s) => {
               const state = shareState(s);
               return (
-                <li key={s.id} className="flex flex-wrap items-center gap-2 text-xs">
-                  <code>…{s.token_hint}</code>
-                  <Badge tone={state === "active" ? "green" : "slate"}>{sentence(state)}</Badge>
-                  <span className="text-slate-500">
-                    created {fmtDate(s.created_at)} · expires {fmtDate(s.expires_at)} · {s.access_count} view{s.access_count === 1 ? "" : "s"}
+                <li key={s.id} data-state={state}>
+                  <span className="ex-link-icon" aria-hidden><Link2 /></span>
+                  <span className="min-w-0 flex-1">
+                    <b>Link …{s.token_hint}</b> <Badge tone={state === "active" ? "green" : "slate"}>{sentence(state)}</Badge>
+                    <span className="block text-fg-muted">Created {fmtDate(s.created_at)} · expires {fmtDate(s.expires_at)} · {s.access_count} view{s.access_count === 1 ? "" : "s"}</span>
                   </span>
                   {canShare && state === "active" && (
-                    <Button variant="ghost" className="px-2 py-0.5 text-xs" loading={revoke.isPending && revoke.variables === s.id} onClick={() => revoke.mutate(s.id)}>
+                    <Button variant="secondary" loading={revoke.isPending && revoke.variables === s.id} onClick={() => revoke.mutate(s.id)}>
                       Revoke
                     </Button>
                   )}
@@ -113,9 +126,9 @@ export function ReportExport({ reviewId, canShare = true }: { reviewId: string; 
           </ul>
         )}
         <ListFooter {...links.footer} />
-        {revoke.isSuccess && <p role="status">Share link revoked.</p>}
+        {revoke.isSuccess && <p role="status" className="ex-ok">Link revoked. It no longer opens the report.</p>}
         <ErrorNotice error={revoke.error} />
-      </div>
-    </Card>
+      </section>
+    </div>
   );
 }

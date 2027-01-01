@@ -1,0 +1,29 @@
+.source-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(42%, 190px), 1fr));
+  gap: 12px;
+}
+.source-tiles label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: clamp(120px, 13vw, 180px);
+  padding: clamp(12px, 1.5vw, 22px);
+  border-radius: 24px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #82366d, #491336);
+  color: white;
+  overflow-wrap: anywhere;
+}
+.source-tiles [data-kind="git"] { background: linear-gradient(135deg, #147466, #073e36); }
+.source-tiles [data-kind="github"] { background: linear-gradient(135deg, #bd4725, #86241a); }
+.source-tiles [data-kind="archive"] { background: linear-gradient(135deg, #ffdb95, #ffab54); color: #230d05; }
+.source-tiles label > span:first-of-type { background: transparent; color: inherit; }
+.source-tiles svg { width: 44px; height: 44px; }
+.source-tiles label:has(:checked) { box-shadow: inset 0 0 0 4px currentColor; outline: 3px solid var(--text-primary); }
+.source-tiles label:focus-within { outline: 3px dashed var(--text-primary); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .source-tiles label { transition: transform 150ms; }
+  .source-tiles label:hover { transform: translateY(-3px); }
+}

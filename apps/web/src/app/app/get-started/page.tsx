@@ -1,20 +1,19 @@
 "use client";
 
+import "./source.css";
 import { Choices } from "./Choices";
 import { ArchiveNotice } from "@/components/review/ArchiveNotice";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
-import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch,  Network, ShieldCheck,  Upload } from "lucide-react";
+import { Check, FileText, FolderGit2, GitBranch, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button, Card, ErrorNotice, Field, FilePicker, Input, Loading, Select } from "@/components/ui";
+import { Button, ErrorNotice, Field, FilePicker, Input, Loading, Select } from "@/components/ui";
 import { api, session, uploadArchive, type Integration, type Project, type Review, type Source, type Workspace } from "@/lib/api";
 import { allPages, useWorkspaces } from "@/lib/lists";
 import {
-  CLOUDS,
   SOURCE_KINDS,
-  STAGES,
   STEPS,
   STEP_LABEL,
 
@@ -41,15 +40,6 @@ function KindIcon({ kind }: { kind: SourceDraft["kind"] }) {
   const Icon = KIND_ICON[kind];
   return <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#5a1f4a] text-white group-even:bg-[#0c4a40] group-last:bg-[#ffc46b] group-last:text-[#230d05]"><Icon size={28} aria-hidden /></span>;
 }
-const OUTCOMES = [
-  { icon: Gauge, text: "A score for each area we could check" },
-  { icon: ShieldCheck, text: "Security and quality findings with the file and line" },
-  { icon: Network, text: "A map of your current architecture" },
-  { icon: Cloud, text: "Matching services on AWS, Azure and Google Cloud" },
-  { icon: Coins, text: "What drives cost, and how to lower it" },
-];
-
-/** First-run wizard: workspace + project -> source -> stage/cloud -> start review -> review page. */
 export default function GetStarted() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -66,7 +56,7 @@ export default function GetStarted() {
   const [step, setStep] = useState<Step>("source");
   const [wsChoice, setWorkspaceId] = useState<string | null>(null); // null = default to first workspace
   const [workspaceName, setWorkspaceName] = useState("");
-  const [newName, setProjectName] = useState("");
+  const [newName, setProjectName] = useState<string | null>(null);
   const [projectChoice, setProjectChoice] = useState<string | null>(null); // null = not chosen yet, "" = new project
   const [source, setSource] = useState<SourceDraft>(() => {
     const draft = emptySource();
@@ -94,7 +84,10 @@ export default function GetStarted() {
   const canCreate = canCreateIn(workspaceId || undefined);
   const projectId = workspaceId ? projectChoice ?? (canCreate ? "" : choices[0]?.id ?? "") : "";
   const chosen = choices.find((p) => p.id === projectId);
-  const projectName = chosen?.name ?? (canCreate ? newName : "");
+  const repo = source.kind === "github" ? source.githubRepo : source.url;
+  const suggested = source.kind === "archive" ? source.file?.name.replace(/\.zip$/i, "")
+    : source.kind === "requirements" ? "" : repo.split(/[?#]/)[0].split("/").filter(Boolean).pop()?.replace(/\.git$/i, "");
+  const projectName = chosen?.name ?? (canCreate ? newName ?? suggested?.slice(0, 200) ?? "" : "");
 
   const ghId = source.githubIntegration || githubs.data?.[0]?.id || "";
   const ghRepos = useQuery({
@@ -195,7 +188,7 @@ export default function GetStarted() {
   return (
     <>
       {header}
-      <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="mx-auto w-full max-w-5xl">
       <div><div className="panel">
         <ol aria-label="Progress" className="grid grid-cols-2 border-b border-divider">
           {STEPS.map((s, i) => (
@@ -219,45 +212,13 @@ export default function GetStarted() {
 
           {step === "source" && (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {done.workspace && <p>Workspace created · {workspaceName.trim()}</p>}
-                {workspaces.data?.items.length && !done.workspace ? (
-                  <Field label="Workspace">
-                    <Select disabled={locked} value={workspaceId} onChange={(e) => { setWorkspaceId(e.target.value); setWorkspaceName(""); setProjectChoice(null); }}>
-                      {usable.map((w) => (
-                        <option key={w.id} value={w.id}>{w.name}</option>
-                      ))}
-                      {canAddWorkspace && <option value="">New workspace…</option>}
-                    </Select>
-                  </Field>
-                ) : null}
-                {!workspaceId && (
-                  <Field label="New workspace name" hint="Workspaces group projects, for example by team or client.">
-                    <Input required minLength={2} maxLength={200} disabled={locked} value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} placeholder="Product team" />
-                  </Field>
-                )}
-                {choices.length > 0 && (
-                  <Field label="Project" hint={chosen ? "The review also uses the sources this project already has." : undefined}>
-                    <Select disabled={locked} value={projectId} onChange={(e) => setProjectChoice(e.target.value)}>
-                      {canCreate && <option value="">New project…</option>}
-                      {choices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </Select>
-                  </Field>
-                )}
-                {!chosen && <Field label="Project name" hint="The product or system you want reviewed.">
-                  <Input required minLength={2} maxLength={200} disabled={locked} value={newName} onChange={(e) => setProjectName(e.target.value)} placeholder="Customer portal" />
-                </Field>}
-              </div>
               <fieldset disabled={done.source}>
                 <legend className="sr-only">What can you share?</legend>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="source-tiles">
                   {SOURCE_KINDS.map((k) => (
                     <label
                       key={k.kind}
-                      className={clsx(
-                        "group flex cursor-pointer items-center gap-2 rounded-2xl p-2 sm:p-4 motion-safe:transition-transform motion-safe:hover:-translate-y-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
-                        source.kind === k.kind ? "bg-brand-50 ring-2 ring-brand-600 dark:bg-brand-700/20" : "bg-slate-50 hover:brightness-95 dark:bg-slate-800",
-                      )}
+                      data-kind={k.kind}
                     >
                       <input
                         type="radio"
@@ -337,6 +298,44 @@ export default function GetStarted() {
                 </Field>
               )}
               </fieldset>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {done.workspace && <p>Workspace created · {workspaceName.trim()}</p>}
+                {usable.length > 1 && !done.workspace ? (
+                  <Field label="Workspace">
+                    <Select disabled={locked} value={workspaceId} onChange={(e) => { setWorkspaceId(e.target.value); setWorkspaceName(""); setProjectChoice(null); }}>
+                      {usable.map((w) => (
+                        <option key={w.id} value={w.id}>{w.name}</option>
+                      ))}
+                      {canAddWorkspace && <option value="">New workspace…</option>}
+                    </Select>
+                  </Field>
+                ) : null}
+                {usable.length === 1 && !done.workspace && (
+                  <div className="flex items-center gap-3">
+                    {workspaceId && <span>{usable[0].name}</span>}
+                    {canAddWorkspace && <Button type="button" variant="ghost" disabled={locked} onClick={() => {
+                      setWorkspaceId(workspaceId ? "" : usable[0].id);
+                      setProjectChoice(null);
+                    }}>{workspaceId ? "New workspace" : "Use " + usable[0].name}</Button>}
+                  </div>
+                )}
+                {!workspaceId && (
+                  <Field label="New workspace name" hint="Workspaces group projects, for example by team or client.">
+                    <Input required minLength={2} maxLength={200} disabled={locked} value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} placeholder="Product team" />
+                  </Field>
+                )}
+                {choices.length > 0 && (
+                  <Field label="Project" hint={chosen ? "The review also uses the sources this project already has." : undefined}>
+                    <Select disabled={locked} value={projectId} onChange={(e) => setProjectChoice(e.target.value)}>
+                      {canCreate && <option value="">New project…</option>}
+                      {choices.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </Select>
+                  </Field>
+                )}
+                {!chosen && <Field label="Project name">
+                  <Input required minLength={2} maxLength={200} disabled={locked} value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="Customer portal" />
+                </Field>}
+              </div>
               {done.source && <p role="status">Source already added. Retrying will reuse it.</p>}
               {problem && <p className="text-sm text-fg-muted" aria-live="polite">{problem}</p>}
             </>
@@ -378,19 +377,6 @@ export default function GetStarted() {
         </form>
       </div>
       </div>
-      <section aria-label="Review preview" className="space-y-3">
-        <Card title="Review inputs"><dl className="grid gap-2 text-sm"><div className="border-b border-divider py-2 last:border-0"><dt className="text-sm text-fg-muted">Project</dt><dd className="mt-1 font-semibold">{projectName || "Not named yet"}</dd></div><div className="border-b border-divider py-2 last:border-0"><dt className="text-sm text-fg-muted">Source</dt><dd className="mt-1 font-semibold">{source.kind === "requirements" ? "Requirements" : SOURCE_KINDS.find((kind) => kind.kind === source.kind)?.label ?? source.kind}</dd></div><div className="border-b border-divider py-2 last:border-0"><dt className="text-sm text-fg-muted">Product stage</dt><dd className="mt-1 font-semibold">{STAGES.find((stage) => stage.value === opts.product_stage)?.label ?? opts.product_stage}</dd></div><div className="border-b border-divider py-2 last:border-0"><dt className="text-sm text-fg-muted">Preferred cloud</dt><dd className="mt-1 font-semibold">{CLOUDS.find((cloud) => cloud.value === opts.target_cloud)?.label ?? "No preference"}</dd></div></dl></Card>
-        <Card title="What you get">
-          <ul className="space-y-3">
-            {OUTCOMES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3">
-                <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg dark:bg-slate-700`}><Icon size={18} aria-hidden /></span>
-                <span className="text-sm">{text}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </section>
       </div>
     </>
   );

@@ -1,0 +1,39 @@
+/* Dashboard: what needs you today first, then how to start, then the latest reviews. */
+.db-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); align-items: center; gap: clamp(16px, 3vw, 40px); margin-bottom: 20px; padding: clamp(20px, 3.4vw, 44px); border-radius: 32px; overflow: hidden; color: #2a0f05; background: linear-gradient(120deg, #ffe2cf 0%, #ffd3b3 45%, #f7c9e4 100%); }
+.db-hero::before { content: ""; position: absolute; inset: -40% auto auto -10%; z-index: -1; width: 50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(255 196 107 / .7), transparent 65%); }
+.dark .db-hero { color: #fff3ec; background: linear-gradient(120deg, #4a1d10 0%, #5b2a12 45%, #4a1a3c 100%); }
+.db-eyebrow { font-weight: 700; color: #7a2f12; overflow-wrap: anywhere; }
+.dark .db-eyebrow { color: #ffc7ad; }
+:root:root #app-main .db-hero h1 { font-size: clamp(1.125rem, 1.6vw, 1.375rem); line-height: 1.25; letter-spacing: -.01em; font-weight: 700; }
+.db-today { margin-top: 6px; max-width: 16ch; font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1.02; letter-spacing: -.045em; font-weight: 800; overflow-wrap: anywhere; }
+.db-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+:root:root .db-actions .action { min-height: 52px; padding-inline: 24px; border-radius: 16px; font-size: 1rem; }
+:root:root .db-actions .db-main { color: #fff; background: #983e20; }
+:root:root .db-actions .db-main:hover { background: #81341e; }
+:root:root .db-actions .db-soft { color: #2a0f05; background: rgb(255 255 255 / .85); }
+:root:root.dark .db-actions .db-soft { color: #fff3ec; background: rgb(255 255 255 / .12); }
+.db-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* Tile colours come from the shared [data-stat] fills; text stays white on them. */
+.db-stat { display: flex; align-items: center; gap: 12px; min-width: 0; height: 100%; }
+.db-stat-value { font-size: 2rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.db-stat-label { font-size: .9375rem; color: #ffece2; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .db-hero { grid-template-columns: 1fr; } .db-actions .action { flex: 1; } }
+
+.db-new > h2, .db-needs > h2 { margin: 4px 4px 12px; font-size: clamp(1.625rem, 2vw, 1.75rem); line-height: 1.14; letter-spacing: -.03em; font-weight: 800; }
+.db-sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.db-sources a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: clamp(112px, 12vw, 160px); padding: clamp(14px, 1.6vw, 22px); border-radius: 26px; font-size: 1.125rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #bd4725, #86241a); overflow-wrap: anywhere; }
+.db-sources a[data-source="git"] { background: linear-gradient(135deg, #147466, #073e36); }
+.db-sources a[data-source="github"] { background: linear-gradient(135deg, #82366d, #491336); }
+.db-sources a[data-source="archive"] { color: #230d05; background: linear-gradient(135deg, #ffdb95, #ffab54); }
+.db-sources svg { width: 40px; height: 40px; }
+.db-needs:has(> ul:empty) { display: none; }
+.db-needs > ul { display: grid; gap: 12px; }
+.db-needs > ul > li { border-radius: 28px; box-shadow: inset 6px 0 0 #a3122c; }
+@media (prefers-reduced-motion: no-preference) {
+  .db-sources a, .db-stat { transition: transform .2s, box-shadow .2s; }
+  .db-sources a:hover, .db-stat:hover { transform: translateY(-4px); box-shadow: 0 20px 36px -22px rgb(60 20 5 / .5); }
+  .db-today { animation: db-in .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .db-stats > li { animation: db-in .45s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .db-stats > li:nth-child(2) { animation-delay: 50ms; } .db-stats > li:nth-child(3) { animation-delay: 100ms; } .db-stats > li:nth-child(4) { animation-delay: 150ms; }
+}
+@keyframes db-in { from { transform: translateY(14px); } }

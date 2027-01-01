@@ -1,0 +1,41 @@
+.review-stages {
+  display: grid;
+  width: 100%;
+  container-type: inline-size;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.review-stages li {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 20px;
+  padding: 14px;
+  background: var(--bg-pressed);
+  font-weight: 600;
+}
+@container (min-width: 18.5rem) {
+  .review-stages li { flex-direction: column; padding: 22px 4px; }
+}
+.review-stages li[aria-current] {
+  background: linear-gradient(120deg, #0c4a40, #116658);
+  color: white;
+}
+.review-stages li[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: #ffc46b;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-stages li[aria-current]::after {
+    animation: review-scan 1.6s ease-in-out infinite alternate;
+  }
+}
+@keyframes review-scan {
+  from { transform: translateX(-35%) scaleX(.3); }
+  to { transform: translateX(35%) scaleX(.3); }
+}
