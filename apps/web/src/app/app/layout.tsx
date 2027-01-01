@@ -5,7 +5,7 @@ import { chooseOrganization } from "@/lib/organization";
 import clsx from "clsx";
 import {
   Activity, Building2, ChevronDown, CircleHelp, ClipboardList, FileSearch, Folder, FolderPlus, Gauge, House, KeyRound, LogOut, Menu as MenuIcon,
-  Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, UserRound, Users, type LucideIcon,
+  Grid3X3, Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -34,7 +34,7 @@ const icons: Record<string, LucideIcon> = {
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings, "/app/settings/ai-provider/": Sparkles,
   "/app/settings/usage/": Activity, "/app/settings/plan/": Gauge, "/app/settings/account/": UserRound,
 };
-const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, integrations: Plug, organization: Building2 };
+const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, people: Users, settings: Settings };
 // Pages the API only answers for holders of a permission.
 const needs: Record<string, string> = { "/app/api-keys/": "apikeys:manage", "/app/audit/": "audit:read" };
 
@@ -229,21 +229,34 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             const Icon = sectionIcons[key];
             const on = isActive(key);
             return <Link key={key} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
-              className={clsx("group relative flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:my-1 lg:rounded-lg lg:hover:bg-hover", on && "text-link", key === "organization" && "max-lg:hidden")}>
-              <Icon size={24} aria-hidden strokeWidth={on ? 2.4 : 2} />
-              <span aria-hidden className="text-[11px] font-semibold leading-4 lg:sr-only">{label}</span>
+              className={clsx("group relative flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:my-1 lg:rounded-lg lg:hover:bg-hover", on && "text-link")}>
+              <Icon size={24} aria-hidden fill={on ? "currentColor" : "none"} />
+              <span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4 lg:sr-only">{label}</span>
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-brand-600 lg:-bottom-1" />}
             </Link>;
           })}
-          <Dialog title="Menu" trigger={open => <button className="flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:hidden" aria-label="Open menu" onClick={open}><MenuIcon size={24} /><span aria-hidden className="text-[11px] font-semibold leading-4">Menu</span></button>}>
+          <Dialog title="Menu" trigger={open => <button className="flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:hidden" aria-label="Open menu" onClick={open}><MenuIcon size={24} /><span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4">Menu</span></button>}>
             {close => fullNavigation(close)}
           </Dialog>
         </nav>
         <div className="flex items-center justify-end gap-2">
-          <Menu label="Create" trigger={({ open, toggle, id }) => (
+          <div className="hidden lg:block">
+            <Menu label="Menu" width="sm:w-[608px]" trigger={({ open, toggle, id }) => (
+              <button type="button" className="round-control" aria-label="Menu" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}><Grid3X3 size={20} /></button>
+            )}>
+              {close => <div className="grid grid-cols-2 divide-x divide-divider">
+                <div>{SECTIONS.map(group => <div key={group.key}>
+                  <p className="px-2 py-1 font-semibold text-fg-muted">{group.label}</p>
+                  {group.items.filter(visible).map(item => <MenuItem key={item.href} close={close} href={item.href}>{item.label}</MenuItem>)}
+                </div>)}</div>
+                <div className="pl-2">{createItems(close)}</div>
+              </div>}
+            </Menu>
+          </div>
+          <Menu width="sm:w-[360px]" label="Create" trigger={({ open, toggle, id }) => (
             <button type="button" className="round-control" aria-label="Create" title="Create" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}><Plus size={20} /></button>
           )}>{createItems}</Menu>
-          <Menu label="Account" trigger={({ open, toggle, id }) => (
+          <Menu width="sm:w-[360px]" label="Account" trigger={({ open, toggle, id }) => (
             <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}
               className="relative rounded-full" aria-label={`Account, ${name}, ${membership.role_name}`} title={`${name} · ${membership.role_name}`}>
               <Avatar name={name} id={me.id ?? me.email} size="lg" />
@@ -269,7 +282,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className="mx-auto flex max-w-[1920px]">
-        <aside aria-label={`${section.label} navigation`} className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[300px] shrink-0 flex-col gap-3 overflow-y-auto px-2 py-4 min-[1100px]:flex 2xl:w-[340px]">
+        <aside aria-label={`${section.label} navigation`} className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[360px] shrink-0 flex-col gap-3 overflow-y-auto px-2 py-4 min-[1100px]:flex ">
           <Link href="/select/" className={railRow} title="Choose organization">
             <Avatar name={name} id={me.id ?? me.email} />
             <span className="min-w-0"><span className="block truncate">{name}</span><span className="block truncate text-xs font-normal text-fg-muted">{membership.role_name}</span></span>
