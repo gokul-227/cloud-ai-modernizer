@@ -50,7 +50,7 @@ it("offers only the OAuth providers the server enables", async () => {
   render(<Login />);
   expect(await screen.findByRole("button", { name: "Continue with GitHub" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
-  expect(screen.getByText("or continue with")).toBeTruthy();
+  expect(screen.getByText("or use your email")).toBeTruthy();
   expect(screen.getByRole("button", { name: "Create new account" }).closest("form"))
     .toBe(screen.getByText("Send code").closest("form"));
 });
@@ -83,6 +83,28 @@ it("rejects an OAuth redirect without matching browser state and clears the URL"
   history.replaceState(null, "", "/login/?code=test&state=unknown");
   render(<Login />);
   expect((await screen.findByRole("alert")).textContent).toContain("Sign-in was interrupted");
+  expect(location.search).toBe("");
+  expect(api).not.toHaveBeenCalledWith("/api/v1/auth/workos/callback", expect.anything());
+});
+
+it("orders enabled sign-in options before email", async () => {
+  vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockResolvedValueOnce({ providers: ["github", "google", "microsoft"] });
+  render(<Login />);
+  const buttons = await screen.findAllByRole("button", { name: /^Continue with/ });
+  expect(buttons.map(b => b.textContent)).toEqual(["Continue with Google", "Continue with Microsoft", "Continue with GitHub"]);
+  for (const button of buttons) {
+    expect(button.querySelector("svg")).toBeTruthy();
+    expect(button.compareDocumentPosition(screen.getByLabelText("Email")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+});
+
+it.each([["access_denied", "cancelled"], ["server_error", "failed"]])("explains %s without exchanging a code", async (error, message) => {
+  vi.mocked(useAuthMode).mockReturnValue("workos");
+  vi.mocked(api).mockResolvedValue({ providers: [] });
+  history.replaceState(null, "", "/login/?error=" + error);
+  render(<Login />);
+  expect((await screen.findByRole("alert")).textContent).toContain(message);
   expect(location.search).toBe("");
   expect(api).not.toHaveBeenCalledWith("/api/v1/auth/workos/callback", expect.anything());
 });
