@@ -19,6 +19,14 @@ export type PublicPageConfig = {
 
 export const publicPageEntries = [
   {
+    path: "/contact/",
+    title: "Contact",
+    description: "Contact the AI Software Modernizer team for product help, security reports and data deletion requests.",
+    lastModified: "2027-01-01",
+    changeFrequency: "yearly",
+    priority: 0.4,
+  },
+  {
     path: "/",
     title: "AI Software Modernizer · Legacy code review and migration",
     description:

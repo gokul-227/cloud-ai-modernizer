@@ -69,7 +69,7 @@ describe("public SEO sitemap and robots", () => {
       expect(entry.url.endsWith("/")).toBe(true);
       const pathname = new URL(entry.url).pathname;
       const updated = pathname.startsWith("/guides/") || ["/", "/login/", "/privacy/", "/quick-scan/"].includes(pathname);
-      if (["/", "/privacy/", "/security/", "/quick-scan/", "/guides/cobol-modernisation/", "/guides/java-8-to-17-checklist/", "/guides/java-8-auf-17-migrieren/", "/guides/modernising-etl-data-pipelines/"].includes(pathname)) expect(entry.lastModified).toBe("2027-01-01");
+      if (["/", "/contact/", "/privacy/", "/security/", "/quick-scan/", "/guides/cobol-modernisation/", "/guides/java-8-to-17-checklist/", "/guides/java-8-auf-17-migrieren/", "/guides/modernising-etl-data-pipelines/"].includes(pathname)) expect(entry.lastModified).toBe("2027-01-01");
       else if (pathname === "/impressum/") expect(entry.lastModified).toBe("2026-12-24");
       else expect(entry.lastModified).toBe(updated ? "2026-12-20" : "2026-12-19");
     }
@@ -280,4 +280,11 @@ it("links both Java translations and identifies the German article", async () =>
   render(<de.default />);
   expect(screen.getByRole("heading", { name: "Java 8 auf 17 migrieren" }).closest("article")?.lang).toBe("de");
   expect(getGuide("modernising-etl-data-pipelines").headline).toContain("ETL modernization");
+});
+
+it("links the contact page from the footer and offers a mail link", async () => {
+  const { default: Contact } = await import("@/app/contact/page");
+  const { container } = render(<Contact />);
+  expect(container.querySelector('footer a[href^="/contact"]')).toBeTruthy();
+  expect(container.querySelector("article a")?.getAttribute("href")).toBe("mailto:" + CONTACT_EMAIL);
 });
