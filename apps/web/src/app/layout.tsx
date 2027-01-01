@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
+import { brandColors } from "@/lib/brandColors";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 
 import { BRAND as brand } from "@/components/Brand";
+
+export const viewport: Viewport = { themeColor: brandColors.primary };
 
 export const metadata: Metadata = {
   icons: {

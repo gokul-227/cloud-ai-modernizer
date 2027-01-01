@@ -1,3 +1,4 @@
+import { brandColors } from "@/lib/brandColors";
 import { readFile } from "node:fs/promises";
 import { ImageResponse } from "next/og";
 import { BRAND_NAME, cardFile, publicPageEntries } from "@/lib/publicPages";
@@ -18,13 +19,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
   return new ImageResponse(
     <div style={{
       width: "100%", height: "100%", display: "flex", padding: 68, alignItems: "center",
-      background: "#0055DC", color: "white",
+      background: brandColors.deep, color: "white",
     }}>
       <div style={{ display: "flex", flexDirection: "column", width: 720 }}>
         <div style={{ fontSize: 36 }}>{BRAND_NAME}</div>
-        <div style={{ marginTop: 64, color: "#EBF5FF", fontSize: 24, letterSpacing: 4 }}>{topic}</div>
+        <div style={{ marginTop: 64, color: brandColors.tint, fontSize: 24, letterSpacing: 4 }}>{topic}</div>
         <div style={{ fontSize: 64, lineHeight: 1.08, marginTop: 20, letterSpacing: -2 }}>{title}</div>
-        <div style={{ marginTop: 60, fontSize: 27, color: "#daeaff" }}>ai-software-modernizer.com</div>
+        <div style={{ marginTop: 60, fontSize: 27, color: brandColors.tint }}>ai-software-modernizer.com</div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders embedded bytes */}
       <img alt="" width={340} height={340} style={{ flexShrink: 0 }} src={`data:image/png;base64,${(await readFile("public/light-512.png")).toString("base64")}`} />
