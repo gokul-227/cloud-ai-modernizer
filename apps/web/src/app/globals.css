@@ -104,6 +104,10 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+/* Phones: top-level cards run edge to edge with square corners; tiles in grids and nested boxes keep theirs. */
+@media (width < 680px) {
+  #app-main .panel:not(.panel .panel, :is([class^="grid-cols-"], [class*=" grid-cols-"], [class*="sm:grid-cols-"]) > .panel, .flex:not(.flex-col) > .panel, dialog .panel) { margin-inline: -0.75rem; border-radius: 0; }
+}
 .public-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
 @media (width >= 1100px) { .public-layout { grid-template-columns: 240px minmax(0,1fr); } .public-layout > .public-rail:first-child { display: block; } }
 .public-content > section.panel h2:first-child { margin-bottom: .25rem; }

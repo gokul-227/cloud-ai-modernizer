@@ -306,7 +306,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </nav>
           <div className="mt-auto border-t border-divider pt-3">{legal}</div>
         </aside>
-        <main id="app-main" key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] min-w-0 flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] sm:px-6 lg:pb-6">
+        <main id="app-main" key={membership.organization.id} className="flex min-h-[calc(100dvh-56px)] min-w-0 flex-1 flex-col px-3 pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] min-[680px]:px-6 lg:pb-6">
           {authMode === "demo" && <div role="status" className="mb-4 rounded-md bg-[#fef4d6] px-3 py-2 text-center text-xs text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]">Demo environment. Data is shared and may be reset.</div>}
           {error && <ErrorNotice error={error} onRetry={() => refetch()} />}
           {access.suspended && !accountPage ? (
@@ -335,7 +335,7 @@ function BareAccountFrame({ hasOrganizations, children }: { hasOrganizations: bo
         <Link href={back.href} aria-label={`${BRAND}: ${back.label.toLowerCase()}`} className="shrink-0 rounded-full"><Mark size={36} /></Link>
         <Link href={back.href} className="action ml-auto text-link hover:bg-hover">{back.label}</Link>
       </header>
-      <main id="app-main" className="mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[1280px] min-w-0 flex-col px-3 pt-4 pb-6 sm:px-6">{children}</main>
+      <main id="app-main" className="mx-auto flex min-h-[calc(100dvh-56px)] w-full max-w-[1280px] min-w-0 flex-col px-3 pt-4 pb-6 min-[680px]:px-6">{children}</main>
     </>
   );
 }
