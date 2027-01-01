@@ -24,7 +24,7 @@ export const publicPageEntries = [
     description:
       "Review legacy code, map your architecture and compare AWS, Azure or Google Cloud options before migrating. Free during launch with your own AI key.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "weekly",
     priority: 1.0,
   },
@@ -41,7 +41,7 @@ export const publicPageEntries = [
     path: "/quick-scan/",
     title: "Legacy code quick scan",
     description: "Check legacy syntax, frameworks and old dependency versions in your browser. No uploads, sign-in or AI key. Share a code-free summary.",
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "monthly",
     priority: 0.9,
   },
@@ -76,7 +76,7 @@ export const publicPageEntries = [
     title: "Privacy notice",
     description:
       "How AI Software Modernizer handles sign-in, stored project material, AI provider requests and contact details for data questions.",
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "yearly",
     priority: 0.3,
   },
@@ -156,7 +156,7 @@ export const publicPageEntries = [
     description:
       "Technical security controls in AI Software Modernizer: Postgres RLS tenant isolation, Fernet-encrypted keys, SSRF guards, rate limits and audit log.",
     absoluteTitle: true,
-    lastModified: DEFAULT_LASTMOD,
+    lastModified: "2027-01-01",
     changeFrequency: "monthly",
     priority: 0.85,
   },
@@ -211,12 +211,20 @@ export const publicPageEntries = [
     priority: 0.8,
   },
   {
+    path: "/guides/java-8-auf-17-migrieren/",
+    title: "Java 8 auf 17 migrieren",
+    description: "So testen Sie Java 17 mit dem bestehenden Paket, aktualisieren Bibliotheken und Build und planen die Rückkehr zu Java 8.",
+    lastModified: "2027-01-01",
+    changeFrequency: "monthly",
+    priority: 0.8,
+  },
+  {
     path: "/guides/java-8-to-17-checklist/",
     title: "Java 8 to Java 17 Upgrade Checklist for Architects",
     description:
       "Practical Java 8 to 17 migration checklist covering modules, removed APIs, GC defaults, Spring/Jakarta updates, Maven/Gradle and container tuning.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -232,11 +240,11 @@ export const publicPageEntries = [
   },
   {
     path: "/guides/modernising-etl-data-pipelines/",
-    title: "Modernising ETL and Batch Data Pipelines Safely",
+    title: "ETL modernization: migrate batch pipelines safely",
     description:
       "How to map lineage across Airflow, dbt, Spark, SQL and Kafka, validate idempotency, triage secrets and move batch jobs in controlled waves.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -301,7 +309,7 @@ export const publicPageEntries = [
     title: "COBOL modernisation for batch systems",
     description: "Map copybooks, job steps and file contracts before choosing whether to retain, wrap or replace COBOL. Reconcile results and rehearse restarts.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "monthly",
     priority: 0.8,
   },
@@ -334,9 +342,13 @@ export function publicMetadata(path: PublicPagePath): Metadata {
   return {
     title: entry.absoluteTitle ? { absolute: entry.title } : entry.title,
     description: entry.description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, ...(
+      path === "/guides/java-8-auf-17-migrieren/" || path === "/guides/java-8-to-17-checklist/"
+        ? { languages: { de: origin + "/guides/java-8-auf-17-migrieren/", en: origin + "/guides/java-8-to-17-checklist/" } }
+        : {}
+    ) },
     openGraph: {
-      locale: "en_GB",
+      locale: path === "/guides/java-8-auf-17-migrieren/" ? "de_DE" : "en_GB",
       type: path.startsWith("/guides/") && path !== "/guides/" ? "article" : "website",
       title: entry.title,
       description: entry.description,

@@ -139,7 +139,7 @@ export const GUIDES_PART_2: Guide[] = [
     ],
     path: "/guides/modernising-etl-data-pipelines/",
     title: "Modernising ETL data pipelines",
-    headline: "Modernising ETL and Batch Data Pipelines Safely",
+    headline: "ETL modernization: migrate batch pipelines safely",
     summary:
       "How to map lineage across Airflow, dbt, Spark, SQL and Kafka, validate idempotency, triage secrets and move batch jobs in controlled waves.",
     category: "Data Engineering",
@@ -152,10 +152,19 @@ export const GUIDES_PART_2: Guide[] = [
       "cloud data warehouse migration",
     ],
     intro: [
-      "Application teams often underestimate how tightly production services couple to batch ETL jobs, analytics models and event streams. Moving an operational database without mapping downstream Airflow DAGs, dbt models, Spark jobs and SQL scripts guarantees silent reporting outages days later.",
+      "Application teams often underestimate how tightly production services couple to batch ETL jobs, analytics models and event streams. Moving an operational database can disrupt downstream Airflow DAGs, dbt models, Spark jobs and SQL scripts. A report may still refresh while reading an outdated table.",
       "Modernising data pipelines safely starts with static lineage discovery, strict idempotency checks and upstream-first migration waves verified with synthetic or shadow data.",
     ],
     sections: [
+      {
+        id: "replay-orders",
+        heading: "Worked example for a nightly orders pipeline",
+        paragraphs: [
+          "Choose a closed business day and pin the source snapshot and time zone. Write the new job’s output to a separate table with delivery disabled. Compare both tables by order ID and currency. A missing order and a duplicated order can cancel out in a row count.",
+          "Replay the same snapshot. Check that the second run creates no extra orders or notifications. Then add a late refund and interrupt the job after the write but before the checkpoint. Restart it and verify that the refund appears once and that unaffected partitions stay unchanged.",
+          "Before switching readers, record the old table name and last successful checkpoint. If keys or currency totals disagree, keep readers on the old table and inspect the first transformation where the records diverge.",
+        ],
+      },
       {
         id: "inventory-jobs-and-orchestrators",
         heading: "1. Inventory every orchestrator, job and warehouse target",
