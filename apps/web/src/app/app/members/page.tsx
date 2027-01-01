@@ -212,7 +212,7 @@ export default function Members() {
                     </span>
                   </Td>
                   <Td label="Role">
-                    {!mayChange(m.role_key) ? <Badge>{roleName(m.role_key)}</Badge> : <Select
+                    {!mayChange(m.role_key) ? <Badge className="max-w-full whitespace-normal! break-normal [overflow-wrap:break-word]">{roleName(m.role_key)}</Badge> : <Select
                       aria-label={`Role for ${m.email}`}
                       value={m.role_key}
                       onChange={(e) => changeRole.mutate({ user_id: m.user_id, role_key: e.target.value })}
@@ -249,7 +249,7 @@ export default function Members() {
                 .map((i) => (
                   <li key={i.id} className="flex items-center justify-between gap-2">
                     <span>
-                      {i.email} <Badge>{roleName(i.role_key)}</Badge>
+                      {i.email} <Badge className="max-w-full whitespace-normal! break-normal [overflow-wrap:break-word]">{roleName(i.role_key)}</Badge>
                     </span>
                     {canInvite && <Dialog title="Revoke invitation?" trigger={open => <Button variant="ghost" onClick={open}>Revoke</Button>}>
                       {close => <div className="space-y-4"><p>Revoke the invitation sent to <strong>{i.email}</strong>?</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" loading={revoke.isPending} onClick={() => { close(); revoke.mutate(i.id); }}>Revoke invitation</Button></div></div>}

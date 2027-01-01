@@ -143,6 +143,7 @@ it("shows long member lists in steps and counts invitations that are not loaded"
   render(<Providers><Members /></Providers>);
   expect(await screen.findByText("Showing 50 of 70")).toBeTruthy();
   expect(screen.getByText("70 members")).toBeTruthy();
+  expect((await screen.findAllByText(/^developer$/i)).some(el => el.className.includes("whitespace-normal"))).toBe(true);
   expect(await screen.findByText("61 pending")).toBeTruthy();
   expect(await screen.findByText("Accepted invitations (17)")).toBeTruthy();
   expect(screen.queryByText("Person 69")).toBeNull();

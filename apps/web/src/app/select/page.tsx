@@ -55,7 +55,7 @@ export default function SelectOrganization() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{organization.name}</span>
-                      <span className="block text-xs text-slate-500">{role_name}</span>
+                      <span className="block text-xs text-fg-muted [overflow-wrap:break-word]">{role_name}</span>
                     </span>
                     <ChevronRight className="shrink-0" size={20} aria-hidden />
                   </button>
