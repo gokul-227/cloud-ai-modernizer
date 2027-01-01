@@ -440,7 +440,7 @@ export function siteJsonLd() {
       "@type": "Organization",
       name: BRAND_NAME,
       url: origin + "/",
-      logo: origin + "/icon.svg",
+      logo: origin + "/light-512.png",
       email: CONTACT_EMAIL,
     },
     {

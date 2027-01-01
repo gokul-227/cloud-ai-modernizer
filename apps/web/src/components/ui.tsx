@@ -18,7 +18,7 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
     "action max-w-full transition-colors duration-100 ease-out disabled:cursor-not-allowed disabled:opacity-50",
     size === "sm" && "sm:min-h-8 px-3 text-xs",
     size === "lg" && "sm:min-h-11 px-5 text-[17px]",
-    variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-400",
+    variant === "primary" && "bg-brand-600 text-white hover:bg-brand-700",
     variant === "secondary" && "bg-pressed text-fg hover:brightness-95 dark:hover:brightness-125",
     variant === "soft" && "soft hover:brightness-95 dark:hover:brightness-125",
     (variant === "tertiary" || variant === "ghost") && "text-link hover:bg-hover",

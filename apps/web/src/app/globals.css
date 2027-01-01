@@ -2,17 +2,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* v4 design system — see docs/design-v4/DESIGN_SYSTEM.md.
-   Primitive scales are remapped so existing utility classes follow the v4 palette:
-   brand-* is the deep-teal brand scale, slate-* is the neutral scale. Semantic tokens
-   (app, surface, hover, pressed, input, divider, fg, fg-muted) switch with the theme. */
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 13px; --text-xs--line-height: 16px;
   --text-sm: 15px; --text-sm--line-height: 20px;
   --text-base: 15px; --text-base--line-height: 20px;
-  --text-lg: 17px; --text-lg--line-height: 22px;
+  --text-lg: 17px; --text-lg--line-height: 20px;
   --text-xl: 20px; --text-xl--line-height: 24px;
   --text-2xl: 24px; --text-2xl--line-height: 28px;
   --text-3xl: 28px; --text-3xl--line-height: 32px;
@@ -20,18 +16,18 @@
   --text-5xl: 32px; --text-5xl--line-height: 36px;
   --text-micro: 12px; --text-micro--line-height: 16px;
   --radius-md: 6px; --radius-lg: 8px; --radius-xl: 8px; --radius-2xl: 12px;
-  --color-brand-50: #e3f3f1;
-  --color-brand-100: #c3e6e2;
-  --color-brand-200: #93d1c9;
-  --color-brand-300: #5fb8ae;
-  --color-brand-400: #2c9d92;
-  --color-brand-500: #138a81;
-  --color-brand-600: #0e7c74;
-  --color-brand-700: #0b6861;
-  --color-brand-800: #08524d;
-  --color-brand-900: #063f3b;
+  --color-brand-50: #ebf5ff;
+  --color-brand-100: #d9eaff;
+  --color-brand-200: #aacfff;
+  --color-brand-300: #82bbff;
+  --color-brand-400: #5aa7ff;
+  --color-brand-500: #0866ff;
+  --color-brand-600: #0866ff;
+  --color-brand-700: #0055dc;
+  --color-brand-800: #0045ad;
+  --color-brand-900: #00377f;
   --color-slate-50: #f0f2f5;
-  --color-slate-100: #e4e6eb;
+  --color-slate-100: #e2e5e9;
   --color-slate-200: #ced0d4;
   --color-slate-300: #bcc0c4;
   --color-slate-400: #b0b3b8;
@@ -40,7 +36,7 @@
   --color-slate-700: #3e4042;
   --color-slate-800: #3a3b3c;
   --color-slate-900: #080809;
-  --color-slate-950: #18191a;
+  --color-slate-950: #1c1c1d;
   --color-success: #31a24c;
   --color-warning: #f7b928;
   --color-danger: #e41e3f;
@@ -63,18 +59,18 @@
 }
 :root {
   color-scheme: light;
-  --brand: #0e7c74; --brand-hover: #0b6861; --brand-tint: #e3f3f1;
-  --bg-app: #f0f2f5; --bg-surface: #ffffff; --bg-hover: #f2f2f2; --bg-pressed: #e4e6eb; --bg-input: #f0f2f5;
+  --brand: #0866ff; --brand-hover: #0055dc; --brand-tint: #ebf5ff;
+  --bg-app: #f0f2f5; --bg-surface: #ffffff; --bg-hover: #f2f2f2; --bg-pressed: #e2e5e9; --bg-input: #f0f2f5;
   --text-primary: #080809; --text-secondary: #65686c; --text-disabled: #bcc0c4; --divider: #ced0d4;
-  --link: #0b6861;
+  --link: #0064d1;
   --danger-text: #b3132f; --danger-tint: #fdecee;
 }
 .dark {
   color-scheme: dark;
-  --brand: #2c9d92; --brand-hover: #5fb8ae; --brand-tint: rgb(19 138 129 / 22%);
-  --bg-app: #18191a; --bg-surface: #242526; --bg-hover: #3a3b3c; --bg-pressed: #4e4f50; --bg-input: #3a3b3c;
-  --text-primary: #e4e6eb; --text-secondary: #b0b3b8; --text-disabled: #6b6e72; --divider: #3e4042;
-  --link: #6fd0c5;
+  --brand: #5aa7ff; --brand-hover: #82bbff; --brand-tint: rgb(45 136 255 / 20%);
+  --bg-app: #1c1c1d; --bg-surface: #252728; --bg-hover: #3a3b3c; --bg-pressed: #333334; --bg-input: #333334;
+  --text-primary: #e2e5e9; --text-secondary: #b0b3b8; --text-disabled: #6b6e72; --divider: #3a3b3c;
+  --link: #5aa7ff;
   --danger-text: #ff8a99; --danger-tint: rgb(228 30 63 / 18%);
   --color-slate-500: #b0b3b8;
   --color-slate-600: #b0b3b8;
@@ -112,7 +108,7 @@
 @media (width >= 1100px) { .public-layout { grid-template-columns: 240px minmax(0,1fr); } .public-layout > .public-rail:first-child { display: block; } }
 .public-content > section.panel h2:first-child { margin-bottom: .25rem; }
 @utility action {
-  @apply inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-2 rounded-md px-3.5 py-1.5 text-sm font-semibold sm:min-h-9;
+  @apply inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold sm:min-h-9;
 }
 /* Main column plus a context column. Panels keep their natural height so none ends in a blank area. */
 @utility page-grid {

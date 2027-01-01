@@ -5,6 +5,12 @@ import { Providers } from "./providers";
 import { BRAND as brand } from "@/components/Brand";
 
 export const metadata: Metadata = {
+  icons: {
+    icon: ["light", "dark"].flatMap(theme => [32, 48].map(size => ({
+      url: `/${theme}-${size}.png`, sizes: `${size}x${size}`, media: `(prefers-color-scheme: ${theme})`,
+    }))),
+    apple: "/light-180.png",
+  },
   title: { default: brand, template: `%s · ${brand}` },
   robots: { index: false, follow: false },
   referrer: "no-referrer",
