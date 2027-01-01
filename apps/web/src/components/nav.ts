@@ -17,11 +17,11 @@ export const NAV: NavGroup[] = [
   {
     label: "Intelligence",
     items: [
-      { label: "Integrations hub", href: "/app/integrations/" },
+      { label: "Integrations", href: "/app/integrations/" },
       { label: "Repository explorer", phase: 3 },
       { label: "Repository intelligence", phase: 3 },
       { label: "Architecture explorer", phase: 4 },
-      { label: "Product reviews", href: "/app/reviews/" }, // spec: modernization assessment
+      { label: "Reviews", href: "/app/reviews/" }, // spec: modernization assessment
       { label: "Cloud inventory", phase: 4 },
       { label: "Architecture comparison", phase: 5 },
       { label: "Cost intelligence", phase: 5 },
@@ -47,7 +47,7 @@ export const NAV: NavGroup[] = [
     label: "Organization",
     items: [
       { label: "Members & roles", href: "/app/members/" },
-      { label: "API keys", href: "/app/api-keys/" },
+      { label: "API keys & MCP", href: "/app/api-keys/" },
       { label: "Audit log", href: "/app/audit/" },
       { label: "Settings", href: "/app/settings/" },
       { label: "Your account", href: "/app/settings/account/" },
@@ -62,33 +62,39 @@ export function searchPages(query: string) {
   return NAV.flatMap(group => group.items).filter(item => item.href && item.label.toLowerCase().includes(term));
 }
 
-// v4 shell: five top-level sections. Each section's left rail lists only its own pages, so the rail
-// never repeats the top tabs. `match` decides which section owns the current address.
-export type Section = { key: string; label: string; href: string; match: string[]; items: { label: string; href: string; permission?: string }[] };
+// Five places (owner decision 2027-01-01): Home, Projects, Reviews, Connections, Team. Settings is not a tab: it opens
+// from the gear and the account menu. Each section's left rail lists only its own pages. `match` decides which
+// section owns the current address.
+export type Section = { key: string; label: string; href: string; match: string[]; /** False: reached from the top bar, not a tab. */ tab?: false; items: { label: string; href: string; permission?: string }[] };
 
 export const SECTIONS: Section[] = [
   { key: "home", label: "Home", href: "/app/dashboard/", match: ["/app/dashboard/", "/app/get-started/", "/app/explore/"],
-    items: [{ label: "Dashboard", href: "/app/dashboard/" }, { label: "Get started", href: "/app/get-started/" }, { label: "Explore everything", href: "/app/explore/" }] },
+    items: [{ label: "Dashboard", href: "/app/dashboard/" }, { label: "Start a review", href: "/app/get-started/" }, { label: "Explore everything", href: "/app/explore/" }] },
   { key: "projects", label: "Projects", href: "/app/projects/", match: ["/app/projects/", "/app/workspaces/"],
     items: [{ label: "All projects", href: "/app/projects/" }, { label: "Workspaces", href: "/app/workspaces/" }] },
   { key: "reviews", label: "Reviews", href: "/app/reviews/", match: ["/app/reviews/"],
     items: [{ label: "All reviews", href: "/app/reviews/" }] },
-  { key: "people", label: "People", href: "/app/members/", match: ["/app/members/"],
-    items: [{ label: "Members & roles", href: "/app/members/" }] },
-  { key: "settings", label: "Settings", href: "/app/settings/",
-    match: ["/app/integrations/", "/app/link-slack/", "/app/api-keys/", "/app/audit/", "/app/settings/"],
+  { key: "connections", label: "Connections", href: "/app/integrations/",
+    match: ["/app/integrations/", "/app/link-slack/", "/app/api-keys/", "/app/settings/ai-provider/"],
     items: [
-      { label: "Integrations hub", href: "/app/integrations/" },
-      { label: "Link your Slack account", href: "/app/link-slack/" },
-      { label: "API keys & MCP", href: "/app/api-keys/", permission: "apikeys:manage" },
-      { label: "Audit log", href: "/app/audit/", permission: "audit:read" },
-      { label: "Organization settings", href: "/app/settings/" },
+      { label: "Integrations", href: "/app/integrations/" },
       { label: "AI provider", href: "/app/settings/ai-provider/" },
+      { label: "Your Slack account", href: "/app/link-slack/" },
+      { label: "API keys & MCP", href: "/app/api-keys/", permission: "apikeys:manage" },
+    ] },
+  { key: "people", label: "Team", href: "/app/members/", match: ["/app/members/", "/app/audit/"],
+    items: [{ label: "Members & roles", href: "/app/members/" }, { label: "Audit log", href: "/app/audit/", permission: "audit:read" }] },
+  { key: "settings", label: "Settings", href: "/app/settings/", tab: false, match: ["/app/settings/"],
+    items: [
+      { label: "Organization", href: "/app/settings/" },
+      { label: "Your account", href: "/app/settings/account/" },
       { label: "Usage", href: "/app/settings/usage/" },
       { label: "Plan", href: "/app/settings/plan/" },
-      { label: "Your account", href: "/app/settings/account/" },
     ] },
 ];
+
+/** The places shown as tabs in the top bar (bottom bar on phones). */
+export const TABS = SECTIONS.filter(section => section.tab !== false);
 
 /** The section that owns `pathname`; the most specific match wins. */
 export function sectionFor(pathname: string): Section | undefined {

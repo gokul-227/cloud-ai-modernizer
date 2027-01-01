@@ -170,5 +170,5 @@ it("keeps projects and integrations accessible from home shortcuts", async () =>
   await screen.findByText("Private workspace");
   expect(screen.getByText("Your shortcuts")).toBeTruthy();
   fireEvent.click(screen.getByText("See more"));
-  expect(screen.getByText("Integrations hub").closest("a")?.getAttribute("href")).toMatch(/^\/app\/integrations\/?$/);
+  expect(screen.getByRole("link", { name: "Integrations" }).closest("a")?.getAttribute("href")).toMatch(/^\/app\/integrations\/?$/);
 });

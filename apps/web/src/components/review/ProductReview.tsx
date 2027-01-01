@@ -129,7 +129,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
         {tab === "github" && (
           githubs.isLoading ? <Loading /> : githubs.error ? <ErrorNotice error={githubs.error} /> : !githubs.data?.length ? (
             <p className="text-sm text-fg-muted">
-              Connect GitHub in the <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link> to review private repositories.
+              Connect GitHub in the <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link> to review private repositories.
             </p>
           ) : (
             <form className="space-y-3" onSubmit={(e) => (e.preventDefault(), addGh.mutate())}>

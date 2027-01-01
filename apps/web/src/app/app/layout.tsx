@@ -12,11 +12,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SECTIONS, activeItem, searchPages, sectionFor } from "@/components/nav";
+import { SECTIONS, TABS, activeItem, searchPages, sectionFor } from "@/components/nav";
 import { Dialog } from "@/components/Dialog";
 import { Avatar } from "@/components/Avatar";
 import { Mark, BRAND } from "@/components/Brand";
 import { Menu, MenuDivider, MenuItem } from "@/components/Menu";
+import { UpdatesMenu } from "@/components/UpdatesMenu";
 import { Button, ErrorNotice, Input, Loading } from "@/components/ui";
 import { AccountSuspended, isUserSuspended } from "@/components/AccountSuspended";
 import { api, session, type Page, type Project } from "@/lib/api";
@@ -35,7 +36,7 @@ const icons: Record<string, LucideIcon> = {
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings, "/app/settings/ai-provider/": Sparkles,
   "/app/settings/usage/": Activity, "/app/settings/plan/": Gauge, "/app/settings/account/": UserRound,
 };
-const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, people: Users, settings: Settings };
+const sectionIcons: Record<string, LucideIcon> = { home: House, projects: Folder, reviews: FileSearch, connections: Plug, people: Users, settings: Settings };
 // Pages the API only answers for holders of a permission.
 const needs: Record<string, string> = { "/app/api-keys/": "apikeys:manage", "/app/audit/": "audit:read" };
 
@@ -222,7 +223,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </Dialog>
         </div>
         <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 flex h-14 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,.15)] lg:static lg:h-14 lg:w-[610px] lg:gap-1 lg:pb-0 lg:shadow-none">
-          {SECTIONS.map(({ key, label, href }) => {
+          {TABS.map(({ key, label, href }) => {
             const Icon = sectionIcons[key];
             const on = isActive(key);
             return <Link key={key} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
@@ -253,6 +254,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Menu width="sm:w-[360px]" label="Create" trigger={({ open, toggle, id }) => (
             <button type="button" className="round-control" aria-label="Create" title="Create" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}><Plus size={20} /></button>
           )}>{createItems}</Menu>
+          {!access.suspended && <UpdatesMenu key={membership.organization.id} org={membership.organization.id} />}
+          <Link href="/app/settings/" className="round-control max-lg:hidden" aria-label="Settings" title="Settings" aria-current={isActive("settings") ? "page" : undefined}><Settings size={20} aria-hidden /></Link>
           <Menu width="sm:w-[360px]" label="Account" trigger={({ open, toggle, id }) => (
             <button type="button" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}
               className="relative rounded-full" aria-label={`Account, ${name}, ${membership.role_name}`} title={`${name} · ${membership.role_name}`}>
@@ -298,7 +301,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               {SECTIONS.filter(group => group.key === "people").map(group => sectionLinks(group))}
               <details>
                 <summary className="min-h-11 rounded-lg px-2 py-3 font-medium hover:bg-hover">See more</summary>
-                {SECTIONS.filter(group => group.key === "settings").map(group => sectionLinks(group))}
+                {SECTIONS.filter(group => ["connections", "settings"].includes(group.key)).map(group => sectionLinks(group))}
               </details>
               <h3 className="mt-2 border-t border-divider px-2 pt-3 text-lg font-semibold text-fg-muted">Your shortcuts</h3>
               {SECTIONS.filter(group => ["projects", "reviews"].includes(group.key)).map(group => sectionLinks(group))}

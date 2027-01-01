@@ -12,7 +12,7 @@ import { useAccess } from "@/lib/access";
 import { TONE_CHIP, TONE_SOLID, type Tone } from "@/lib/palette";
 
 const SECTION_LOOK: Record<string, [LucideIcon, Tone]> = {
-  home: [Home, "orange"], projects: [Folder, "teal"], reviews: [FileSearch, "coral"], people: [Users, "plum"], settings: [Settings, "gold"],
+  home: [Home, "orange"], projects: [Folder, "teal"], reviews: [FileSearch, "coral"], people: [Users, "plum"], connections: [Plug, "gold"], settings: [Settings, "ink"],
 };
 
 const ITEM_LOOK: Record<string, [LucideIcon, string]> = {
@@ -48,7 +48,7 @@ export default function Explore() {
         {[
           <><Link className="text-link underline" href="/app/get-started/">Start a project</Link> and upload an archive or connect a repository.</>,
           <>Run a review, then open <Link className="text-link underline" href="/app/reviews/">your reviews</Link> to inspect findings and plan changes.</>,
-          <>Use the <Link className="text-link underline" href="/app/integrations/">integrations hub</Link> to connect your team’s tools.</>,
+          <>Use the <Link className="text-link underline" href="/app/integrations/">Connections</Link> page to connect your team’s tools.</>,
         ].map((step, index) => <li key={index} className="flex gap-3 rounded-lg bg-app p-3">
           <span className="brand-gradient grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold">{index + 1}</span>
           <p className="text-sm">{step}</p>

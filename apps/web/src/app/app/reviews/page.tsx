@@ -32,7 +32,7 @@ export default function Reviews() {
 
   return (
     <>
-      <PageHeader scene="reviews" title="Product reviews" description="Each review checks one project and gives it a score, a list of findings and a plan."
+      <PageHeader scene="reviews" title="Reviews" description="Each review checks one project and gives it a score, a list of findings and a plan."
         actions={canReview && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
       <StatTiles items={[
         { icon: FileSearch, tone: "blue", label: "Reviews", value: figure((s) => s.total) },

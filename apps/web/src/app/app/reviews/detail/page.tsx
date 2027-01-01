@@ -314,7 +314,7 @@ function Report() {
   return (
     <>
       <PageHeader scene="reviews"
-        crumbs={[["Product reviews", "/app/reviews/"]]}
+        crumbs={[["Reviews", "/app/reviews/"]]}
         title={project.data ? `${project.data.name} review` : "Product review"}
         description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
         actions={project.data && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>}

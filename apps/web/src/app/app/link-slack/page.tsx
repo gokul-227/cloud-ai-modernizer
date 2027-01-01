@@ -116,7 +116,7 @@ export default function LinkSlackPage() {
   const role = roles.data?.find((r) => r.key === membership?.role_key);
   return (
     <>
-      <PageHeader scene="integrations" crumbs={[["Integrations hub", "/app/integrations/"]]} title="Link your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
+      <PageHeader scene="integrations" crumbs={[["Integrations", "/app/integrations/"]]} title="Your Slack account" description="Ask about projects and start reviews from Slack, with your own permissions." />
       <div className="page-grid">
         <div>
           <Card>

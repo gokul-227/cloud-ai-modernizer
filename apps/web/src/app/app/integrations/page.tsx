@@ -111,7 +111,7 @@ export default function IntegrationsHub() {
   return (
     <>
       <PageHeader scene="integrations"
-        title="Integrations hub"
+        title="Integrations"
         description="Connect where your product lives. Every connection is read-only by default; anything that changes your systems needs an approval."
       />
       <div className="space-y-3">

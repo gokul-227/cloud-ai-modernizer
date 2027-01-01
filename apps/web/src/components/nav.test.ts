@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NAV, searchPages, SECTIONS, sectionFor } from "./nav";
+import { NAV, searchPages, SECTIONS, TABS, sectionFor } from "./nav";
 
 describe("navigation model", () => {
   const items = NAV.flatMap((g) => g.items);
@@ -18,10 +18,13 @@ it("finds working pages on mobile and excludes unavailable tools", () => {
   expect(searchPages("")).toHaveLength(NAV.flatMap(group => group.items).filter(item => item.href).length);
 });
 
-it("keeps all section links reachable from the five primary tabs", () => {
-  expect(SECTIONS.map(s => s.label)).toEqual(["Home", "Projects", "Reviews", "People", "Settings"]);
+it("gives every page one section: five tabs, and settings behind the gear", () => {
+  expect(TABS.map(s => s.label)).toEqual(["Home", "Projects", "Reviews", "Connections", "Team"]);
+  expect(SECTIONS.filter(s => !TABS.includes(s)).map(s => s.label)).toEqual(["Settings"]);
   for (const section of SECTIONS) {
     for (const item of section.items) expect(sectionFor(item.href)).toBe(section);
   }
-  expect(sectionFor("/app/integrations/")?.label).toBe("Settings");
+  expect(sectionFor("/app/integrations/")?.label).toBe("Connections");
+  expect(sectionFor("/app/settings/ai-provider/")?.label).toBe("Connections");
+  expect(sectionFor("/app/settings/usage/")?.label).toBe("Settings");
 });

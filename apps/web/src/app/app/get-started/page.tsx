@@ -169,7 +169,7 @@ export default function GetStarted() {
   }
 
   const header = (
-    <PageHeader scene="scan" title="Start a product review" description="Pick or name a project, share its code or requirements, and get a report. Your code is read, never run."
+    <PageHeader scene="scan" title="Start a review" description="Pick or name a project, share its code or requirements, and get a report. Your code is read, never run."
       actions={<Link href="/app/projects/" className="action bg-pressed">Go to projects</Link>} />
   );
   if (!workspaces.error && !workspaces.isLoading && !projects.isLoading && !access.loading && !usable.length && !canAddWorkspace)
@@ -299,7 +299,7 @@ export default function GetStarted() {
                 ) : githubs.error ? <ErrorNotice error={githubs.error} onRetry={() => githubs.refetch()} /> : !githubs.data?.length ? (
                   <p className="text-sm text-fg-muted">
                     GitHub is not connected yet. Connect it in the{" "}
-                    <Link className="text-link hover:underline" href="/app/integrations/">Integrations hub</Link>, or choose another option.
+                    <Link className="text-link hover:underline" href="/app/integrations/">Integrations</Link>, or choose another option.
                   </p>
                 ) : (
                   <>
