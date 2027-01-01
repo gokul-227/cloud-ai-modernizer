@@ -14,6 +14,7 @@ import smtplib
 import ssl
 import uuid
 from email.message import EmailMessage
+from html import escape
 from typing import Any
 
 import httpx
@@ -40,7 +41,7 @@ def enabled(settings: Settings | None = None) -> bool:
 def _footer(settings: Settings) -> str:
     return (
         f"\n\n--\n{settings.brand_name}\n"
-        f"Manage email preferences: {settings.public_base_url.rstrip('/')}/app/settings/account/\n"
+        f"Manage email preferences or Unsubscribe: {settings.public_base_url.rstrip('/')}/app/settings/account/\n"
         f"Questions: {settings.email_from}\n"
     )
 
@@ -58,6 +59,20 @@ async def enqueue(session: AsyncSession, *, org_id: uuid.UUID, kind: str, to: st
     return True
 
 
+def _html(settings: Settings, body: str) -> str:
+    base = settings.public_base_url.rstrip("/")
+    lines = []
+    for line in body.splitlines():
+        safe = escape(line)
+        if line.startswith((base + "/accept/#token=", base + "/app/reviews/detail/?id=")):
+            safe = f'<a href="{safe}">{safe}</a>'
+        elif line.endswith(base + "/app/settings/account/"):
+            href = escape(base + "/app/settings/account/")
+            safe = f'<a href="{href}">Manage email preferences or unsubscribe</a>'
+        lines.append(safe)
+    return "<p>" + "<br>".join(lines) + "</p>"
+
+
 async def _brevo(settings: Settings, row: Any, transport: httpx.AsyncBaseTransport | None) -> None:
     assert settings.brevo_api_key is not None
     async with httpx.AsyncClient(timeout=20, transport=transport) as client:
@@ -69,6 +84,7 @@ async def _brevo(settings: Settings, row: Any, transport: httpx.AsyncBaseTranspo
                 "to": [{"email": row.to_email}],
                 "subject": row.subject,
                 "textContent": row.body_text,
+                "htmlContent": _html(settings, row.body_text),
             },
         )
     if not r.is_success:
@@ -81,6 +97,7 @@ def _smtp_send(settings: Settings, row: Any) -> None:
     msg["To"] = row.to_email
     msg["Subject"] = row.subject
     msg.set_content(row.body_text)
+    msg.add_alternative(_html(settings, row.body_text), subtype="html")
     with smtplib.SMTP(settings.smtp_host or "", settings.smtp_port, timeout=20) as smtp:
         smtp.starttls(context=ssl.create_default_context())
         if settings.smtp_username and settings.smtp_password:

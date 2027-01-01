@@ -140,7 +140,7 @@ export default function Members() {
         <div id="invite" className="scroll-mt-20">
         {canInvite && <div>
         <Card title="Invite a teammate">
-          <p className="mb-3 text-sm">Create a private link for one email address. Send it yourself to the teammate who will sign in with that address.</p>
+          <p className="mb-3 text-sm">Create a private link for one email address. After creating it, check whether you need to send it yourself.</p>
           <form
             className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
             onSubmit={(e) => {
@@ -177,8 +177,8 @@ export default function Members() {
           {inviteLink && (
             <div className="mt-4 space-y-1 text-xs">
               <SuccessNotice>Invitation created for {created?.email}.</SuccessNotice>
-              {created?.emailed && <p>We also emailed the invitation to {created.email}. You can share the link yourself as well.</p>}
-              <p className="font-medium">Share this link with {created?.email}. It is shown only once and expires {current && fmtDate(current.expires_at)}.</p>
+              {created?.emailed ? <p>Invitation queued for email delivery.</p> : <p>Email delivery is off.</p>}
+              <p className="font-medium">{created?.emailed ? "You can also share" : "Share"} this link with {created?.email}. It is shown only once and expires {current && fmtDate(current.expires_at)}.</p>
               <code className="block break-all rounded bg-slate-100 p-2 dark:bg-slate-800">{inviteLink}</code>
               <Button onClick={async () => {
                 try {

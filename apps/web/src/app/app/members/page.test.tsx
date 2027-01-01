@@ -47,7 +47,7 @@ it("offers managers a scoped copyable link and paginated acceptance history", as
     if (url.endsWith("/roles")) return Response.json(roles);
     if (url.endsWith("/invitations?cursor=more")) return Response.json({ items: [{ ...entry, accepted_at: new Date().toISOString() }] });
     if (url.endsWith("/invitations")) {
-      if (init?.method === "POST") return Response.json({ ...entry, accept_token: token });
+      if (init?.method === "POST") return Response.json({ ...entry, accept_token: token, emailed: true });
       return Response.json({ items: [{ ...entry, id: "expired", expires_at: "2000-01-01" }], next_cursor: "more" });
     }
     return Response.json([]);
@@ -58,6 +58,7 @@ it("offers managers a scoped copyable link and paginated acceptance history", as
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: entry.email } });
   fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
   fireEvent.click(await screen.findByText("Copy invitation link"));
+  expect(screen.getByText(/queued for email/i)).toBeTruthy();
   await screen.findByText("Invitation link copied.");
   expect(writeText).toHaveBeenCalledWith(location.origin + "/accept/#token=" + token);
   expect(screen.queryByText("Revoke")).toBeNull();

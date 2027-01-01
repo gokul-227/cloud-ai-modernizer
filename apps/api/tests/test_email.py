@@ -69,6 +69,7 @@ async def test_invitation_is_mailed_then_scrubbed(client, make_user, owner_db, a
     assert mail["to"] == [{"email": invitee.email}] and mail["sender"]["email"] == "contact@ai-software-modernizer.com"
     assert "Mail Org" in mail["subject"] and f"/accept/#token={token}" in mail["textContent"]
     assert "Manage email preferences" in mail["textContent"]
+    assert f"/accept/#token={token}" in mail["htmlContent"] and "<a href=" in mail["htmlContent"]
     (row,) = await _outbox(owner_db, owner.org)
     assert row["status"] == "sent" and row["to_email"] is None and row["body_text"] == ""
     assert await email.drain_once(transport=brevo["transport"]) == 0  # never sent twice
@@ -116,6 +117,7 @@ async def test_review_ready_goes_only_to_members_who_opted_in(client, make_user,
         await asyncio.sleep(0.05)
     assert [(r["kind"], r["to_email"]) for r in rows] == [("review_ready", owner.email)]
     assert rv["id"] in rows[0]["body_text"] and "Shop" in rows[0]["subject"]
+    assert "Unsubscribe" in rows[0]["body_text"]
 
 
 async def test_tenants_cannot_queue_mail_for_another_org(make_user, app_db):
