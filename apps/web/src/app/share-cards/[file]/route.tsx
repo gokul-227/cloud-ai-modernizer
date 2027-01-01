@@ -27,7 +27,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
         <div style={{ marginTop: 60, fontSize: 27, color: "#daeaff" }}>ai-software-modernizer.com</div>
       </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders embedded bytes */}
-      <img alt="" width="340" height="340" src={`data:image/png;base64,${(await readFile("public/light-512.png")).toString("base64")}`} />
+      <img alt="" width={340} height={340} style={{ flexShrink: 0 }} src={`data:image/png;base64,${(await readFile("public/light-512.png")).toString("base64")}`} />
     </div>,
     { width: 1200, height: 630 },
   );
