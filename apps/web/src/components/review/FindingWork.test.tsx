@@ -25,6 +25,9 @@ it("assigns, sets a due date and posts a comment rendered as text", async () => 
   });
   mount(<FindingWork f={F} members={MEMBERS} canTriage />);
   expect(await screen.findByText("<b>rotate</b>")).toBeTruthy(); // escaped, not markup
+  const thread = screen.getByLabelText("Assignment and comments");
+  expect(thread.className).not.toContain("rounded-md border"); // a divider, not a card inside the finding
+  expect(screen.getByText("<b>rotate</b>").closest("li")?.textContent).toContain("Ana");
   expect(screen.getByRole("option", { name: "bo@example.com" })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Assignee"), { target: { value: "u1" } });
   await waitFor(() => expect(api).toHaveBeenCalledWith("/api/v1/findings/f1", { method: "PATCH", body: { assignee_id: "u1" } }));

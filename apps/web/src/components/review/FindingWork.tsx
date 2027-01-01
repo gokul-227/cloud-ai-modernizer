@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Finding, type FindingComment, type Member } from "@/lib/api";
+import { Avatar } from "@/components/Avatar";
 import { Badge, Button, ErrorNotice, Input, Select, Textarea, fmtDate } from "@/components/ui";
 
 /** Local calendar day as YYYY-MM-DD, to compare with a finding's due date. */
@@ -51,7 +52,7 @@ export function FindingWork({ f, members, canTriage }: { f: Finding; members?: M
   });
   const assignee = memberName(members, f.assignee_id);
   return (
-    <div className="space-y-2 rounded-md border border-divider p-3" aria-label="Assignment and comments">
+    <div className="space-y-2 border-t border-divider pt-3" aria-label="Assignment and comments">
       {canTriage ? (
         <div className="flex flex-wrap items-center gap-2">
           <Select
@@ -86,10 +87,15 @@ export function FindingWork({ f, members, canTriage }: { f: Finding; members?: M
         {comments.error ? <ErrorNotice error={comments.error} onRetry={() => comments.refetch()} /> : comments.data && comments.data.length > 0 ? (
           <ul className="mt-1 space-y-2">
             {comments.data.map((c) => (
-              <li key={c.id} className="w-fit max-w-full rounded-[18px] bg-field px-3 py-2 text-sm">
-                <span className="font-medium">{c.author_name ?? "Former member"}</span>
-                <span className="ml-2 text-xs text-fg-muted">{fmtDate(c.created_at)}</span>
-                <p className="whitespace-pre-wrap break-words text-fg-muted">{c.body}</p>
+              <li key={c.id} className="flex items-start gap-2">
+                <Avatar size="sm" name={c.author_name ?? "Former member"} id={c.author_id ?? c.id} />
+                <div className="min-w-0">
+                  <div className="w-fit max-w-full rounded-[18px] bg-field px-3 py-2 text-sm">
+                    <span className="block font-semibold">{c.author_name ?? "Former member"}</span>
+                    <p className="whitespace-pre-wrap break-words">{c.body}</p>
+                  </div>
+                  <span className="ml-3 text-xs text-fg-muted">{fmtDate(c.created_at)}</span>
+                </div>
               </li>
             ))}
           </ul>
