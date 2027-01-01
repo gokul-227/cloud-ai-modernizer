@@ -1,6 +1,7 @@
 **/node_modules
 **/.next
 apps/web/out
+apps/web/csp
 **/.venv
 **/var
 .env*

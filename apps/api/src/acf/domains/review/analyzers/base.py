@@ -9,6 +9,7 @@ import posixpath
 import re
 import stat
 import zipfile
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 
@@ -189,15 +190,25 @@ def _safe_name(name: str) -> str | None:
 
 def load_zip(data: bytes, source_id: str = "") -> Snapshot:
     """Read a zip archive without extracting it to disk."""
+    if not data:
+        raise ArchiveError("The file is empty. Compress your project folder as a .zip file and upload it again.")
     try:
         zf = zipfile.ZipFile(io.BytesIO(data))
-    except zipfile.BadZipFile as exc:
-        raise ArchiveError("Not a valid zip archive") from exc
+    except (zipfile.BadZipFile, ValueError, OSError) as exc:
+        raise ArchiveError(
+            "This file is not a valid ZIP archive. Compress your project folder as a .zip file and upload it again."
+        ) from exc
     infos = [i for i in zf.infolist() if not i.is_dir()]
     if len(infos) > MAX_MEMBERS:
-        raise ArchiveError(f"Archive has more than {MAX_MEMBERS} files")
+        raise ArchiveError(
+            f"The archive has more than {MAX_MEMBERS} files. Leave out dependencies and build output "
+            "(for example node_modules, vendor, dist) and try again."
+        )
     if sum(i.file_size for i in infos) > MAX_TOTAL_UNCOMPRESSED:
-        raise ArchiveError("Archive is too large when uncompressed")
+        raise ArchiveError(
+            "The archive is too large when unpacked. Leave out dependencies, build output and media files and try again."
+        )
+    encrypted = 0
     names = [n for i in infos if (n := _safe_name(i.filename))]
     # GitHub/GitLab zips wrap everything in one top-level folder; strip it.
     tops = {n.split("/", 1)[0] for n in names}
@@ -214,17 +225,27 @@ def load_zip(data: bytes, source_id: str = "") -> Snapshot:
         if any(p in SKIP_DIRS for p in parts[:-1]):
             snap.skipped += 1
             continue
+        if info.flag_bits & 0x1:  # password-protected member: never prompt, never guess
+            encrypted += 1
+            snap.skipped += 1
+            continue
         text: str | None = None
         if info.file_size <= MAX_FILE_BYTES and (
             info.compress_size == 0 or info.file_size / max(info.compress_size, 1) <= MAX_RATIO
         ):
-            raw = zf.read(info)
+            try:
+                raw = zf.read(info)
+            except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError):
+                snap.skipped += 1  # damaged member or unsupported compression: skip it, keep the rest
+                continue
             if b"\x00" not in raw[:8000]:
                 try:
                     text = raw.decode("utf-8")
                 except UnicodeDecodeError:
                     text = raw.decode("latin-1") if raw.isascii() else None
         snap.files[name] = FileEntry(name, info.file_size, text, source_id)
+    if encrypted and not any(snap.text_files()):
+        raise ArchiveError("The archive is password-protected. Create the .zip again without a password and upload it.")
     return snap
 
 

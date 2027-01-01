@@ -17,6 +17,7 @@ import { useMemberNames } from "@/components/RecentChanges";
 import { useAccess } from "@/lib/access";
 import { providerName } from "@/lib/providers";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
+import { SampleReviewButton } from "@/components/review/SampleReview";
 
 /** One figure in the summary strip. Values come from the API; "–" means it could not be loaded. */
 function Stat({ label, value, href }: { label: string; value: string; href: string }) {
@@ -104,7 +105,7 @@ export default function Dashboard() {
           <Card title="Latest reviews" actions={<Link className="font-semibold text-link" href="/app/reviews/">View all</Link>}>
             {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !latest.length ? (
               <div className="py-6 text-center">
-                <IllustratedEmpty title="Review your first product" tone="purple" scene="reviews"><p>{canReview ? "Create a project, add requirements or code, and get a report on risks, architecture, cloud and cost." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link href="/app/get-started/" className="action soft mt-3">Get started</Link>}</IllustratedEmpty>
+                <IllustratedEmpty title="Review your first product" tone="purple" scene="reviews"><p>{canReview ? "Create a project, add requirements or code, and get a report on risks, architecture, cloud and cost." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link href="/app/get-started/" className="action soft mt-3">Get started</Link>}<SampleReviewButton /></IllustratedEmpty>
               </div>
             ) : (
               <ul className="-mx-2 divide-y divide-divider">{latest.map((r) => <ReviewRow key={r.id} review={r} name={r.project_name ?? "Project"} />)}</ul>

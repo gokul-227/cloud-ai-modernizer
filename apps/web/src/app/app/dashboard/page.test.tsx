@@ -4,6 +4,8 @@ import { Providers } from "../../providers";
 import { session } from "@/lib/api";
 import Dashboard from "./page";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
 
 it("links from empty activity and workspace panels to useful next steps", async () => {

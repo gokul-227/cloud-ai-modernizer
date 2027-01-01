@@ -6,6 +6,11 @@ export const absoluteApiUrl = (path: string, base: string = API_URL) =>
   new URL(path, base || (typeof window === "undefined" ? "http://localhost" : window.location.origin)).href;
 const TOKEN_KEY = "acf.token";
 const ORG_KEY = "acf.org";
+// Set when the session can be renewed. The refresh token itself is an HttpOnly cookie that page scripts
+// never see (docs/security/session-storage.md); older sessions may still hold the token here until their
+// first renewal moves it into the cookie.
+const REFRESH_KEY = "acf.refresh";
+const IN_COOKIE = "cookie";
 
 export class ApiError extends Error {
   constructor(
@@ -22,20 +27,22 @@ export class ApiError extends Error {
 export const session = {
   token: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
   setToken(t: string | null) {
-    localStorage.removeItem("acf.refresh");
+    localStorage.removeItem(REFRESH_KEY);
     if (t) localStorage.setItem(TOKEN_KEY, t);
     else localStorage.removeItem(TOKEN_KEY);
   },
   save(pair: TokenPair) {
     session.setToken(pair.access_token);
-    localStorage.setItem("acf.refresh", pair.refresh_token);
+    localStorage.setItem(REFRESH_KEY, IN_COOKIE);
   },
   async logout() {
     try {
-      if (localStorage.getItem("acf.refresh")) {
-        const token = await freshToken();
-        if (token) await fetch(API_URL + "/api/v1/auth/workos/logout", {
-          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true, signal: AbortSignal.timeout(5000),
+      if (localStorage.getItem(REFRESH_KEY)) {
+        // Called even when renewal fails: the answer removes the refresh cookie either way.
+        const token = await freshToken().catch(() => null);
+        await fetch(API_URL + "/api/v1/auth/workos/logout", {
+          method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, credentials: "include",
+          keepalive: true, signal: AbortSignal.timeout(5000),
         });
       }
     } catch { /* Local sign-out must also work offline. */ }
@@ -45,11 +52,12 @@ export const session = {
   setOrg: (o: string | null) => (o ? localStorage.setItem(ORG_KEY, o) : localStorage.removeItem(ORG_KEY)),
 };
 
-export type TokenPair = { access_token: string; refresh_token: string; new_org?: string | null };
+/** The refresh token arrives as an HttpOnly cookie; the body field stays null. */
+export type TokenPair = { access_token: string; refresh_token?: string | null; new_org?: string | null };
 
 export function refreshDelay() {
   const part = session.token()?.split(".")[1];
-  if (!part || !localStorage.getItem("acf.refresh")) return null;
+  if (!part || !localStorage.getItem(REFRESH_KEY)) return null;
   try {
     const { exp } = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
     return Number.isFinite(exp) ? exp * 1000 - Date.now() - 60000 : null;
@@ -61,14 +69,15 @@ export async function freshToken(): Promise<string | null> {
   const delay = refreshDelay();
   if (delay === null || delay > 0) return session.token();
   async function rotate() {
-    const refresh_token = localStorage.getItem("acf.refresh");
-    if (refresh_token && (refreshDelay() ?? 1) <= 0) {
-      const pair = await api<TokenPair>("/api/v1/auth/workos/refresh", { body: { refresh_token }, org: false });
-      if (localStorage.getItem("acf.refresh") === refresh_token) session.save(pair);
+    const stored = localStorage.getItem(REFRESH_KEY);
+    if (stored && (refreshDelay() ?? 1) <= 0) {
+      const body = stored === IN_COOKIE ? {} : { refresh_token: stored };
+      const pair = await api<TokenPair>("/api/v1/auth/workos/refresh", { body, org: false });
+      if (localStorage.getItem(REFRESH_KEY) === stored) session.save(pair);
     }
     return session.token();
   }
-  refreshing ??= (navigator.locks ? navigator.locks.request("acf.refresh", rotate).then(value => value) : rotate())
+  refreshing ??= (navigator.locks ? navigator.locks.request(REFRESH_KEY, rotate).then(value => value) : rotate())
     .finally(() => { refreshing = undefined; });
   return refreshing;
 }
@@ -85,7 +94,7 @@ export function responseError(res: Response, data: unknown): ApiError {
   );
 }
 
-type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean };
+type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean; signal?: AbortSignal };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -100,13 +109,14 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   if (opts.org !== false && org) headers["X-Organization-Id"] = org;
   if (opts.body !== undefined && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
-  const signal = authRequest ? AbortSignal.timeout(30000) : undefined;
+  const signal = opts.signal ?? (authRequest ? AbortSignal.timeout(30000) : undefined);
   function checkTimeout() {
     if (signal?.aborted) throw new Error("Sign-in request timed out. Please try again.");
   }
   const res = await fetch(`${API_URL}${path}`, {
     method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
-    headers, signal,
+    // Sign-in answers set and read the refresh cookie, also when the API is on another local port.
+    headers, signal, credentials: authRequest ? "include" : undefined,
     body: opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body),
   }).catch((error) => {
     checkTimeout();
@@ -359,10 +369,30 @@ export type Finding = {
 export type FindingComment = { id: string; finding_id: string; author_id: string | null; author_name: string | null; body: string; created_at: string };
 
 /** Let fetch supply the multipart boundary while sharing auth and tenant checks. */
+export const UPLOAD_TIMEOUT_MS = 15 * 60_000;
+const SMALLER = "Leave out dependencies, build output and media files, or import the repository from GitHub instead.";
+
+/** Upload a code archive. Every failure ends in a message that says what to do next. */
 export async function uploadArchive(projectId: string, file: File, expectedOrg = session.org()): Promise<Source> {
+  if (file.size === 0) throw new ApiError(422, "invalid_archive", "The file is empty", "The file is empty. Choose the .zip of your project and upload it again.");
   const form = new FormData();
   form.append("file", file);
-  return api<Source>(`/api/v1/projects/${projectId}/sources/archive`, { body: form, expectedOrg });
+  const signal = AbortSignal.timeout(UPLOAD_TIMEOUT_MS);
+  try {
+    return await api<Source>(`/api/v1/projects/${projectId}/sources/archive`, { body: form, expectedOrg, signal });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      // A proxy in front of the API may refuse a large body before the API can explain it.
+      if (error.status === 413 && !error.detail?.includes("GitHub")) {
+        const why = error.detail ? `${error.detail.replace(/\.?$/, ".")}` : "The archive is too large to upload.";
+        throw new ApiError(413, "too_large", "The archive is too large to upload", `${why} ${SMALLER}`);
+      }
+      throw error;
+    }
+    if (signal.aborted) throw new ApiError(408, "upload_timeout", "The upload took too long", `The upload took too long. Check your connection and try again. ${SMALLER}`);
+    if (error instanceof TypeError) throw new ApiError(0, "network_error", "The upload did not reach the server", "The upload did not reach the server. Check your connection and try again.");
+    throw error;
+  }
 }
 
 // ---- Integrations

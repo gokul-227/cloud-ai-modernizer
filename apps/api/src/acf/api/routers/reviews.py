@@ -24,7 +24,7 @@ from acf.db import sessionmaker
 from acf.domains.audit.service import record
 from acf.domains.billing import entitlements
 from acf.domains.identity.models import User
-from acf.domains.review import engine, fetch
+from acf.domains.review import engine, fetch, sample
 from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
 from acf.domains.review.models import AREAS, SEVERITIES, Finding, FindingComment, ProductSource, Review
@@ -32,7 +32,7 @@ from acf.domains.review.postprocess import DEP_ROLLUP, NEEDS_VERIFICATION
 from acf.domains.review.provider_settings import scoped_settings
 from acf.domains.tenancy.models import Membership
 from acf.domains.tenancy.retention import archive_days
-from acf.domains.workspace.models import Project
+from acf.domains.workspace.models import Project, Workspace
 from acf.errors import NotFound, ProblemError
 from acf.rbac import P
 
@@ -66,9 +66,22 @@ async def _store_archive(
     try:
         snap = await asyncio.to_thread(load_zip, data)
     except ArchiveError as exc:
-        raise ProblemError(422, "invalid_archive", str(exc)) from exc
+        raise ProblemError(422, "invalid_archive", "Invalid archive", str(exc)) from exc
     if not snap.files:
-        raise ProblemError(422, "invalid_archive", "The archive contains no readable files")
+        raise ProblemError(
+            422,
+            "invalid_archive",
+            "Invalid archive",
+            "The archive is empty. Upload a .zip that contains your source code.",
+        )
+    if not any(snap.text_files()):
+        raise ProblemError(
+            422,
+            "no_source_code",
+            "No source code",
+            "The archive has no source code or text files, only images or other binary files. "
+            "Upload a .zip of your source code.",
+        )
     digest = hashlib.sha256(data).hexdigest()
     key = f"sources/{uuid.uuid4()}.zip"
     path = engine.blob_path(settings, ctx.org_id, key)
@@ -157,7 +170,13 @@ async def upload_archive(
     cap = min(settings.max_upload_bytes, plan_mb * 1_000_000)
     data = await file.read(cap + 1)
     if len(data) > cap:
-        raise ProblemError(413, "too_large", f"Archives are limited to {cap // 1_000_000} MB")
+        raise ProblemError(
+            413,
+            "too_large",
+            "Archive too large",
+            f"Archives are limited to {cap // 1_000_000} MB. Leave out dependencies, build output and media "
+            "files, or import the repository from GitHub instead.",
+        )
     return await _store_archive(ctx, settings, p, name or file.filename or "upload.zip", data, None, "archive")
 
 
@@ -206,8 +225,8 @@ async def run_git_import(settings: SettingsDep, org_id: uuid.UUID, source_id: uu
     try:
         data, method = await fetch.fetch_snapshot(ref, settings.max_upload_bytes)
         snap = await asyncio.to_thread(load_zip, data)
-        if not snap.files:
-            raise fetch.FetchError(422, "invalid_archive", "The repository contains no readable files")
+        if not any(snap.text_files()):
+            raise fetch.FetchError(422, "no_source_code", "The repository has no readable source code or text files")
     except (fetch.FetchError, ArchiveError) as exc:
         code = exc.code if isinstance(exc, fetch.FetchError) else "invalid_archive"
         await _finish_import(org_id, source_id, {"status": "failed", "error": str(exc)[:300], "error_code": code})
@@ -465,6 +484,68 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
     else:
         engine.schedule(ctx.org_id, rv.id)  # waits until this transaction has committed
     return ReviewOut.model_validate(rv)
+
+
+@router.post("/sample-review", response_model=ReviewOut)
+async def open_sample_review(ctx: OrgDep, settings: SettingsDep) -> ReviewOut:
+    """First run: the organization's review of a small made-up project, created on first request and
+    reused afterwards. Nothing is uploaded by the member; the review never uses AI (see engine)."""
+    ctx.require(P.WORKSPACE_CREATE)
+    ctx.require(P.REPO_ANALYZE)
+    # One sample per organization, even when two tabs ask at once.
+    await ctx.session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"sample:{ctx.org_id}"}
+    )
+    project = (
+        (
+            await ctx.session.execute(
+                select(Project).where(Project.settings["sample"].as_boolean().is_(True)).order_by(Project.created_at)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if project is not None:
+        latest = (
+            await ctx.session.execute(
+                select(Review).where(Review.project_id == project.id).order_by(Review.created_at.desc()).limit(1)
+            )
+        ).scalar_one_or_none()
+        if latest is not None and latest.status != "failed":
+            return ReviewOut.model_validate(latest)
+    else:
+        suffix = uuid.uuid4().hex[:8]
+        ws = Workspace(
+            organization_id=ctx.org_id,
+            name="Sample",
+            slug=f"sample-{suffix}",
+            description="A made-up project to show what a review looks like.",
+            settings={"sample": True},
+        )
+        ctx.session.add(ws)
+        await ctx.session.flush()
+        project = Project(
+            organization_id=ctx.org_id,
+            workspace_id=ws.id,
+            name=sample.SAMPLE_NAME,
+            slug=f"sample-orders-{suffix}",
+            description="Sample only: made-up code, not your project.",
+            settings={"sample": True},
+        )
+        ctx.session.add(project)
+        await ctx.session.flush()
+        await record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor=ctx.actor,
+            action="project.created",
+            resource_type="project",
+            resource_id=project.id,
+            details={"name": project.name, "slug": project.slug, "workspace_id": str(ws.id), "sample": True},
+            ip_address=ctx.ip,
+        )
+        await _store_archive(ctx, settings, project, sample.SAMPLE_ARCHIVE, sample.archive(), None, "archive")
+    return await start_review(project.id, ReviewIn(product_stage="early", target_cloud="aws"), ctx)
 
 
 SEVERITY_KEYS = ("critical", "high", "medium", "low", "info")

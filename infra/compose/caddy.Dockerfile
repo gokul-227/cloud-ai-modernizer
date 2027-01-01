@@ -10,3 +10,4 @@ RUN npm run build
 FROM caddy:2-alpine
 COPY infra/compose/Caddyfile /etc/caddy/Caddyfile
 COPY --from=web /web/out /srv
+COPY --from=web /web/csp /etc/caddy/csp

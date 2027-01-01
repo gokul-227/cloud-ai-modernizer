@@ -14,11 +14,18 @@
 	header Referrer-Policy strict-origin-when-cross-origin
 	# The app is never meant to be framed (clickjacking on sign-in and settings), nor to use device APIs.
 	header X-Frame-Options DENY
-	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+	# script-src: no inline script runs unless its hash is listed for that page (map below, F078).
+	header Content-Security-Policy "default-src 'self'; script-src {acf_script_src}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 	header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 }
 :80 {
 	encode gzip
+	# Per-page inline script hashes, written at build time by apps/web/scripts/csp-hashes.mjs and copied
+	# into the image. Pages not listed (and the local header check, which has none) allow no inline script.
+	map {path} {acf_script_src} {
+		import /etc/caddy/csp/*.caddy
+		default "'self' https://static.cloudflareinsights.com"
+	}
 	# Every response, API included: browsers must only ever use HTTPS (Cloudflare terminates TLS).
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	@www host www.ai-software-modernizer.com
@@ -78,25 +85,46 @@ Disallow: /
 	handle {
 		root * /srv
 		try_files {path} {path}/index.html
-		# Hashed build assets never change; pages must be revalidated so a deploy is seen at once
-		# (without a Cache-Control header browsers cached HTML heuristically and showed old pages).
-		@immutable path /_next/static/*
+		# Hashed build assets never change. Public pages are the same for every visitor (the export holds
+		# no session data), so a shared cache may keep them briefly: browsers always revalidate
+		# (max-age=0), Cloudflare keeps them 5 minutes and may serve a stale copy while it refetches.
+		# The deploy script purges the edge after a release. App, staff, sign-in and invitation pages
+		# and everything on the staff host are never stored anywhere. See docs/deploy/edge-cache.md.
+		@immutable {
+			path /_next/static/*
+			not host admin.ai-software-modernizer.com
+		}
 		header @immutable Cache-Control "public, max-age=31536000, immutable"
-		@pages not path /_next/static/*
-		header @pages Cache-Control "no-cache"
+		@publicPages {
+			not path /_next/static/* /app /app/* /staff /staff/* /admin /admin/* /accept /accept/* /login /login/* /select /select/* /onboarding /onboarding/*
+			not host admin.ai-software-modernizer.com
+		}
+		header @publicPages Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=86400"
+		@privatePages {
+			not path /_next/static/*
+			path /app /app/* /staff /staff/* /admin /admin/* /accept /accept/* /login /login/* /select /select/* /onboarding /onboarding/*
+		}
+		header @privatePages Cache-Control "private, no-store"
+		@staffHost host admin.ai-software-modernizer.com
+		header @staffHost Cache-Control "private, no-store"
 		file_server
 		import page_headers
 	}
 	# Unknown pages get the exported not-found page with a real 404 status.
 	handle_errors 404 {
-		header X-Robots-Tag "noindex, nofollow"
 		root * /srv
-		rewrite * /404.html
-		file_server
-		import page_headers
+		# In written order, so the page's script hashes are looked up for /404.html, not the missing path.
+		route {
+			rewrite * /404.html
+			header X-Robots-Tag "noindex, nofollow"
+			header Cache-Control "no-store"
+			import page_headers
+			file_server
+		}
 	}
 	handle_errors {
 		header X-Robots-Tag "noindex, nofollow"
+		header Cache-Control "no-store"
 		respond "{err.status_text}" {err.status_code}
 	}
 }

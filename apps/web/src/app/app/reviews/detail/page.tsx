@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleNotice, isSample } from "@/components/review/SampleReview";
 import { Priorities } from "@/components/review/Priorities";
 import { InviteTeam } from "@/components/InviteTeam";
 
@@ -303,6 +304,7 @@ function Report() {
         description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
         actions={project.data && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>}
       />
+      {isSample(project.data) && <SampleNotice />}
       <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
         <div className="flex flex-wrap items-center gap-4 p-4">
           <ScoreRing score={done ? r.overall_score : null} size={64} />

@@ -407,14 +407,20 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
     extra: dict[str, object] = {}
     cloud_retry: object = None
     narrative_retry = review_retry = False
-    settings = await _ai_settings(org_id, settings, review_id)
-    if providers(settings) and (snap is not None or reqs):
+    # The first-run sample (project settings "sample") never uses AI: it must not spend a free AI review.
+    sample = bool((project_settings or {}).get("sample"))
+    if not sample:
+        settings = await _ai_settings(org_id, settings, review_id)
+    ai_status: dict[str, Any]
+    if sample:
+        ai_status = {"used": False, "reason": SAMPLE_NO_AI}
+    elif providers(settings) and (snap is not None or reqs):
         await _set(org_id, review_id, stage="AI architecture, product and cost review")
         try:
             ai_findings, extra, model = await ai.review(settings, snap, reqs, profile, found, stage, cloud, mapping)
             found += ai_findings
             analysed |= ai_areas(snap is not None, ai_findings, bool(reqs))
-            ai_status: dict[str, Any] = {
+            ai_status = {
                 "used": True,
                 "model": model,
                 "models": extra.pop("models", None) or {"summary": model},
@@ -452,8 +458,12 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
             if snap or reqs
             else "no sources",
         }
-    if settings._trial_exhausted:
-        ai_status = {"used": False, "reason": "not analysed — add your AI key"}
+    if settings._trial_exhausted and not sample:
+        ai_status = {
+            "used": False,
+            "reason": "The free AI reviews are used up, so the AI sections were skipped. "
+            "An admin can add your own AI key in Settings and run the review again to include them.",
+        }
     coverage["ai"] = ai_status
     coverage["not_analysed"] = [a for a in AREAS if a not in analysed]
     coverage["files_analysed"] = len(snap.files) if snap else 0
@@ -952,6 +962,33 @@ async def _narrative_attempts(org_id: uuid.UUID, review_id: uuid.UUID) -> int | 
         rv = (await s.execute(select(Review).where(Review.id == review_id))).scalar_one_or_none()
         retry = _pending(rv.coverage if rv is not None else None, "narrative_retry")
     return int(retry.get("attempts") or 0) if retry else None
+
+
+SAMPLE_NO_AI = "This is a sample review, so the AI sections are not run and your free AI reviews are kept."
+RESTARTED = "The review stopped because the service restarted. Nothing in your project was changed. Run it again."
+
+
+async def fail_interrupted_reviews() -> int:
+    """In-process mode only (the API runs reviews itself, one API process): on startup every queued or
+    running review lost its task with the previous process, so it would otherwise wait for ever. Mark
+    each failed with a message that says what to do. Worker mode re-queues through job leases instead."""
+    async with sessionmaker()() as s, s.begin():
+        await _bind(s, org=None, user=None, principal="system:review")
+        rows = (await s.execute(sql_text("SELECT id, organization_id FROM acf.interrupted_reviews()"))).all()
+    failed = 0
+    for review_id, org_id in rows:
+        async with sessionmaker()() as s, s.begin():
+            await _bind(s, org=org_id, user=None, principal="system:review")
+            changed = await s.scalar(
+                update(Review)
+                .where(Review.id == review_id, Review.status.in_(("queued", "running")))
+                .values(status="failed", stage=None, error=RESTARTED, finished_at=datetime.now(UTC))
+                .returning(Review.id)
+            )
+            if changed:
+                await finish_trial(s, org_id, review_id, False)
+                failed += 1
+    return failed
 
 
 async def resume_cloud_retries() -> int:

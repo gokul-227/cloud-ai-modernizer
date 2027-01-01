@@ -275,7 +275,7 @@ async def delete_assignment(assignment_id: uuid.UUID, ctx: OrgDep) -> None:
 
 
 # ------------------------------------------------------------------ projects
-PUBLIC_PROJECT_SETTINGS = ("github", "slack", "cloud")
+PUBLIC_PROJECT_SETTINGS = ("github", "slack", "cloud", "sample")
 
 
 class ProjectIn(BaseModel):
@@ -331,7 +331,14 @@ async def create_project(body: ProjectIn, request: Request, ctx: OrgDep) -> JSON
     await ctx.require_scoped(P.PROJECT_CREATE, workspace_id=body.workspace_id)
     await _workspace(ctx, body.workspace_id)
     await entitlements.require(
-        ctx.session, ctx.org_id, "projects", await ctx.session.scalar(select(func.count()).select_from(Project)) or 0
+        ctx.session,
+        ctx.org_id,
+        "projects",
+        # The first-run sample project never counts against a plan limit.
+        await ctx.session.scalar(
+            select(func.count()).select_from(Project).where(Project.settings["sample"].as_boolean().is_not(True))
+        )
+        or 0,
     )
 
     async def handler() -> tuple[int, ProjectOut]:
