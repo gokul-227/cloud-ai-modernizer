@@ -10,6 +10,7 @@ KEEP_SECRETS="${ACF_KEEP_VM_SECRETS:-0}"
 if [ "$KEEP_SECRETS" = "1" ]; then PROJECT_ID=""; else PROJECT_ID="${INFISICAL_PROJECT_ID:?set INFISICAL_PROJECT_ID}"; fi
 ENV_NAME="${INFISICAL_ENV:-prod}"
 REMOTE=/home/opc/acf
+REPO=gokul-227/cloud-ai-modernizer
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SSH=(ssh -i "$KEY" -o ConnectTimeout=15 "$VM")
 COMPOSE="docker compose -p acf -f $REMOTE/repo/infra/compose/compose.vm.yml --env-file $REMOTE/secrets.env --env-file $REMOTE/public.env"
@@ -20,7 +21,7 @@ SHA=$(git -C "$ROOT" rev-parse HEAD)
 # Ship only a commit whose GitHub CI run (api, web, e2e, terraform) passed. ACF_SKIP_CI_CHECK=1 overrides
 # (an emergency fix while GitHub is down); say why in the release notes.
 if [ "${ACF_SKIP_CI_CHECK:-0}" != "1" ]; then
-  CI=$(gh run list -R gokul-227/cloud-ai-modernizer -w CI --commit "$SHA" --json conclusion,status \
+  CI=$(gh run list -R "$REPO" -w CI --commit "$SHA" --json conclusion,status \
     -q '[.[] | select(.status == "completed")][0].conclusion' 2>/dev/null || true)
   [ "$CI" = "success" ] || { echo "CI has not passed for $SHA (got: ${CI:-no completed run}); push and wait, or ACF_SKIP_CI_CHECK=1" >&2; exit 1; }
 fi
@@ -51,14 +52,26 @@ fi
 echo "==> keep the running images as :previous (rollback target)"
 "${SSH[@]}" "for i in acf-api acf-caddy; do docker image inspect \$i:local >/dev/null 2>&1 && docker tag \$i:local \$i:previous; done; true"
 
-echo "==> build (arm64, low priority)"
-"${SSH[@]}" "nice -n 19 $COMPOSE build"
+if [ "${ACF_BUILD_ON_VM:-0}" = "1" ]; then
+  # Emergency only: a build takes most of the VM's two CPUs and slows all three live apps for minutes.
+  echo "==> build on the VM (ACF_BUILD_ON_VM=1)"
+  "${SSH[@]}" "nice -n 19 $COMPOSE build"
+else
+  echo "==> images built by CI for $SHA"
+  RUN=$(gh run list -R "$REPO" -w CI --commit "$SHA" --branch main --json databaseId,conclusion,event \
+    -q '[.[] | select(.conclusion == "success" and .event != "pull_request")][0].databaseId // empty')
+  [ -n "$RUN" ] || { echo "no successful CI run on main for $SHA; ACF_BUILD_ON_VM=1 builds on the VM instead" >&2; exit 1; }
+  IMAGES=$(mktemp -d); trap 'rm -rf "$IMAGES"' EXIT
+  gh run download "$RUN" -R "$REPO" -n vm-images -D "$IMAGES"
+  gzip -t "$IMAGES/images.tar.gz"
+  "${SSH[@]}" "nice -n 19 docker load" < "$IMAGES/images.tar.gz"
+fi
 
 echo "==> encrypted off-site backup before migrations"
 "${SSH[@]}" "sudo systemctl start acf-backup.service"
 
 echo "==> migrate + start"
-"${SSH[@]}" "$COMPOSE up -d --remove-orphans"
+"${SSH[@]}" "$COMPOSE up -d --no-build --remove-orphans"
 
 echo "==> public URL"
 # Named tunnel (ACF_TUNNEL_TOKEN in Infisical): fixed domain. Without a token: quick tunnel, random URL.

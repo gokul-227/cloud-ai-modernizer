@@ -49,7 +49,7 @@ Verify that the API receives the client address from a trusted proxy. Email send
 
 ## Deploy / redeploy
 ```bash
-./scripts/deploy-vm.sh   # rsync repo, export secrets, build on VM (nice 19), migrate, up, detect URL, restart api if URL changed
+./scripts/deploy-vm.sh   # rsync repo, export secrets, load the images CI built for this commit, migrate, up, detect URL, restart api if URL changed
 ```
 Needs local SSH (key in `$ACF_VM_KEY`) access and a logged-in `infisical` CLI. Nothing secret is printed.
 The script refuses a commit whose GitHub CI run (api, web, e2e, terraform) has not passed;
