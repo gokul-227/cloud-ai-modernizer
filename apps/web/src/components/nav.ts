@@ -67,8 +67,8 @@ export function searchPages(query: string) {
 export type Section = { key: string; label: string; href: string; match: string[]; items: { label: string; href: string; permission?: string }[] };
 
 export const SECTIONS: Section[] = [
-  { key: "home", label: "Home", href: "/app/dashboard/", match: ["/app/dashboard/", "/app/get-started/"],
-    items: [{ label: "Dashboard", href: "/app/dashboard/" }, { label: "Get started", href: "/app/get-started/" }] },
+  { key: "home", label: "Home", href: "/app/dashboard/", match: ["/app/dashboard/", "/app/get-started/", "/app/explore/"],
+    items: [{ label: "Dashboard", href: "/app/dashboard/" }, { label: "Get started", href: "/app/get-started/" }, { label: "Explore everything", href: "/app/explore/" }] },
   { key: "projects", label: "Projects", href: "/app/projects/", match: ["/app/projects/", "/app/workspaces/"],
     items: [{ label: "All projects", href: "/app/projects/" }, { label: "Workspaces", href: "/app/workspaces/" }] },
   { key: "reviews", label: "Reviews", href: "/app/reviews/", match: ["/app/reviews/"],
