@@ -305,10 +305,10 @@ export const publicPageEntries = [
   },
   {
     path: "/guides/on-premises-to-cloud/",
-    title: "On-premises to cloud migration basics",
-    description: "Plan a first cloud move around dependencies, network paths, recovery targets and a rollback drill. Compare rehosting with changing the platform.",
+    title: "Cloud migration assessment for AWS, Azure and Google Cloud",
+    description: "Review an on-premises architecture, compare AWS, Azure and Google Cloud costs, check access boundaries and rehearse rollback before moving a workload.",
     absoluteTitle: true,
-    lastModified: "2026-12-20",
+    lastModified: "2027-01-01",
     changeFrequency: "monthly",
     priority: 0.8,
   },

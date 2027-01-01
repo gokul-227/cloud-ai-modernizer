@@ -130,6 +130,8 @@ def test_yaml_ordinary_anchors_still_parse():
         "  Q2:\n    Type: AWS::SQS::Queue\n    Properties: *p\n"
     )
     assert {r.name for r in arch_iac.parse(_snap({"template.yaml": text}))} >= {"Q", "Q2"}
+    assert list(yamlsafe.load_all("")) == []
+    assert list(yamlsafe.load_all("---\n---\na: 1")) == [None, {"a": 1}]
     assert list(yamlsafe.load_all("a: 1\n---\nb: &x [1]\nc: *x\n")) == [{"a": 1}, {"b": [1], "c": [1]}]
 
 

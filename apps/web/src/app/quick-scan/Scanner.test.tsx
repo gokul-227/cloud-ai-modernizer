@@ -137,3 +137,19 @@ it("recognizes pip extras without counting invalid version prefixes", () => {
   expect(scan("Django[argon2]==2.1 ; python_version < '3.10'", "requirements.txt")).toHaveLength(1);
   expect(scan("Django==2oops", "requirements.txt")).toHaveLength(0);
 });
+
+it("scans an editable example only when the input is empty", async () => {
+  render(<Scanner />);
+  const example = () => screen.queryByRole("button", { name: /Scan Python example/ });
+  fireEvent.click(example()!);
+  expect(await screen.findByText(/Modernisation report · 1 signal$/)).toBeTruthy();
+  const snippet = screen.getByLabelText(/Paste code/) as HTMLTextAreaElement;
+  expect(snippet.value).toContain("print item");
+  expect(example()).toBeNull();
+  fireEvent.change(snippet, { target: { value: "my code" } });
+  expect(example()).toBeNull();
+  fireEvent.click(screen.getByText("Clear"));
+  expect(example()).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/choose local/), { target: { files: [new File(["x"], "x.py")] } });
+  expect(example()).toBeNull();
+});
