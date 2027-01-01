@@ -9,7 +9,7 @@ export function FindingPicker({ items, selected, select }: {
     <ul className="max-h-[max(432px,65dvh)] overflow-y-auto" aria-label="Findings">
       {items.map(item => (
         <li key={item.id}>
-          <button type="button" aria-pressed={selected === item.id} title={item.title}
+          <button id={`finding-row-${item.id}`} type="button" aria-pressed={selected === item.id} title={item.title}
             className="flex h-11 w-full items-center gap-2 rounded-md px-2 text-left -outline-offset-2 hover:bg-hover aria-pressed:bg-tint aria-pressed:text-link min-[1100px]:h-9"
             onClick={() => select(item.id)}>
             <span className="w-12 shrink-0 text-xs font-semibold capitalize">{item.severity}</span>

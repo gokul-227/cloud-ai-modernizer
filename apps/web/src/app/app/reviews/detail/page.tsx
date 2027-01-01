@@ -28,7 +28,7 @@ import { FindingWork, FindingWorkBadges } from "@/components/review/FindingWork"
 import { ApiEndpoints, type EndpointInventory } from "@/components/review/ApiEndpoints";
 import { ModuleGraph, type ModuleGraphData } from "@/components/review/ModuleGraph";
 import { useMe } from "@/lib/hooks";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
 import {
@@ -280,6 +280,7 @@ function Report() {
   const grouped = useMemo(() => groupFindings(shown), [shown]);
   const [picked, setPicked] = useState<string>();
   const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
+  const selectedGroup = groups.items?.find(group => group.finding.id === picked);
   const tab = useHashTab(REPORT_TABS, "overview");
 
   if (review.isLoading) return <Loading />;
@@ -305,7 +306,7 @@ function Report() {
       />
       {isSample(project.data) && <SampleNotice />}
       <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
-        <div className="flex flex-wrap items-center gap-4 p-4">
+        {tab !== "findings" && <div className="flex flex-wrap items-center gap-4 p-4">
           <ScoreRing score={done ? r.overall_score : null} size={64} />
           <div className="min-w-0 flex-1">
             <p className="text-[17px] font-semibold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</p>
@@ -321,7 +322,7 @@ function Report() {
             <div><dt className="text-xs text-fg-muted">Open findings</dt><dd className="text-xl font-bold tabular-nums">{findings.data ? findings.data.filter((f) => f.status === "open").length : findings.error ? "–" : "…"}</dd></div>
             <div><dt className="text-xs text-fg-muted">Areas checked</dt><dd className="text-xl font-bold tabular-nums">{r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} of ${r.coverage.score_coverage.total}` : "–"}</dd></div>
           </dl>}
-        </div>
+        </div>}
         {done && <TabBar label="Report sections" active={tab} items={REPORT_TABS.filter((t) => t.key !== "pipelines" || r.profile.pipelines).map((t) => t.key === "findings" ? { ...t, count: findings.data?.filter((f) => f.status === "open").length } : t)} />}
       </section>
       {done && tab === "overview" && (findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : <Priorities rows={findings.data ?? []} canTriage={canTriage} />)}
@@ -499,6 +500,7 @@ function Report() {
           </>}
 
           {tab === "findings" && <div id="review-findings" className="grid items-start gap-3 min-[1100px]:grid-cols-[360px_minmax(0,1fr)]"><Card
+            className={selectedGroup ? "max-[1100px]:hidden" : undefined}
             title={grouped.length === shown.length ? `Findings (${shown.length})` : `Findings (${grouped.length} · ${shown.length - grouped.length} grouped)`}
             actions={
               <div className="flex flex-wrap gap-2">
@@ -524,29 +526,37 @@ function Report() {
             {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
               <FindingPicker items={(groups.items ?? []).map(group => group.finding)} selected={picked} select={id => {
                 setPicked(id);
-                requestAnimationFrame(() => document.getElementById("finding-detail")?.focus());
+                requestAnimationFrame(() => {
+                  const panel = document.getElementById("finding-detail");
+                  panel?.focus({ preventScroll: true });
+                  if (window.innerWidth < 1100) panel?.scrollIntoView({ block: "start" });
+                });
               }} />
 
             )}
             <ListFooter {...groups.footer} />
             <ErrorNotice error={integrations.error ?? tickets.error} onRetry={integrations.error ? () => integrations.refetch() : () => tickets.refetch()} />
           </Card>
-          <section id="finding-detail" tabIndex={-1} aria-label="Finding detail" className="panel scroll-mt-20">
-            {groups.items?.some(group => group.finding.id === picked) ?
-              <ul>{groups.items.filter(group => group.finding.id === picked).map(({ finding: f, children }) => (
+          <section id="finding-detail" tabIndex={-1} aria-label="Finding detail" className={clsx("panel scroll-mt-16", !selectedGroup && "max-[1100px]:hidden")}>
+            {selectedGroup ? <>
+              <button type="button" className="action text-link min-[1100px]:hidden" onClick={() => {
+                setPicked(undefined);
+                requestAnimationFrame(() => document.getElementById(`finding-row-${picked}`)?.focus());
+              }}><ArrowLeft size={18} aria-hidden />Back to findings</button>
+              <ul>
                 <FindingCard
-                  key={f.id}
+                  key={selectedGroup.finding.id}
                   expanded
-                  f={f}
+                  f={selectedGroup.finding}
                   canTriage={canTriage}
                   members={members.data}
                   meId={meId}
                   trackers={trackers}
-                  tickets={(tickets.data ?? []).filter((t) => t.finding_id === f.id)}
-                  subFindings={children}
+                  tickets={(tickets.data ?? []).filter((t) => t.finding_id === selectedGroup.finding.id)}
+                  subFindings={selectedGroup.children}
                   allTickets={tickets.data ?? []}
                 />
-              ))}</ul> : <p className="p-4 text-fg-muted">Select a finding to see evidence and comments.</p>}
+              </ul></> : <p className="p-4 text-fg-muted">Select a finding to see evidence and comments.</p>}
           </section></div>}
         </div>
       )}
