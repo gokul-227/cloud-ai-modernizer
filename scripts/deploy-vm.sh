@@ -71,7 +71,11 @@ echo "==> encrypted off-site backup before migrations"
 "${SSH[@]}" "sudo systemctl start acf-backup.service"
 
 echo "==> migrate + start"
-"${SSH[@]}" "$COMPOSE up -d --no-build --remove-orphans"
+# Migrate while the old version still serves visitors; a failed migration leaves it running. Only then swap
+# the app containers, so visitors see a restart instead of waiting for the migration.
+"${SSH[@]}" "$COMPOSE up -d --no-build postgres redis && $COMPOSE up -d --no-build --no-deps --force-recreate migrate \
+  && [ \"\$(docker wait acf-migrate)\" = 0 ]" || { echo "migration failed; the previous version is still live" >&2; exit 1; }
+"${SSH[@]}" "$COMPOSE up -d --no-build --no-deps --remove-orphans api caddy cloudflared"
 
 echo "==> public URL"
 # Named tunnel (ACF_TUNNEL_TOKEN in Infisical): fixed domain. Without a token: quick tunnel, random URL.
