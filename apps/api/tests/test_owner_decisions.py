@@ -105,3 +105,18 @@ async def test_an_email_of_another_sign_in_is_still_refused(app_db):
     assert first == await app_db.fetchval("SELECT acf.resolve_user($1, $2, 'A')", subject, email)
     with pytest.raises(asyncpg.UniqueViolationError):
         await app_db.fetchval("SELECT acf.resolve_user($1, $2, 'B')", f"dev|{uuid.uuid4().hex}", email)
+
+
+async def test_parallel_page_reads_do_not_lock_recent_login(app_db, owner_db):
+    import uuid
+
+    subject = f"dev|{uuid.uuid4().hex}"
+    email = f"{uuid.uuid4().hex}@example.com"
+    resolve = "SELECT acf.resolve_user($1, $2, 'A')"
+    uid = await app_db.fetchval(resolve, subject, email)
+    async with owner_db.transaction():
+        await owner_db.execute("SELECT id FROM users WHERE id = $1 FOR UPDATE", uid)
+        assert await app_db.fetchval(resolve, subject, email, timeout=0.5) == uid
+    await owner_db.execute("UPDATE users SET last_login_at = now() - interval '1 day' WHERE id = $1", uid)
+    assert await app_db.fetchval(resolve, subject, email) == uid
+    assert await owner_db.fetchval("SELECT last_login_at > now() - interval '1 minute' FROM users WHERE id = $1", uid)
