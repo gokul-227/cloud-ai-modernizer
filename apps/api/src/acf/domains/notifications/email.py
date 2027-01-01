@@ -62,22 +62,37 @@ async def enqueue(session: AsyncSession, *, org_id: uuid.UUID, kind: str, to: st
 def _html(settings: Settings, body: str) -> str:
     base = settings.public_base_url.rstrip("/")
     lines = []
+    link = "color:#a14121;font-weight:600"
     for line in body.splitlines():
         safe = escape(line)
         if line.startswith((base + "/accept/#token=", base + "/app/reviews/detail/?id=")):
-            safe = f'<a href="{safe}">{safe}</a>'
+            # The main action is a button; the address stays visible below it for clients that strip styles.
+            safe = (
+                f'<a href="{safe}" style="display:inline-block;margin:8px 0;padding:10px 16px;border-radius:6px;'
+                f'background:#983e20;background-image:{_BRAND_GRADIENT};color:#ffffff;font-weight:600;text-decoration:none">'
+                f"{'Accept the invitation' if '/accept/' in line else 'Open the review'}</a>"
+                f'<br><a href="{safe}" style="{link};font-weight:400;font-size:13px">{safe}</a>'
+            )
         elif line.endswith(base + "/app/settings/account/"):
             href = escape(base + "/app/settings/account/")
-            safe = f'<a href="{href}">Manage email preferences or unsubscribe</a>'
+            safe = f'<a href="{href}" style="{link}">Manage email preferences or unsubscribe</a>'
         lines.append(safe)
     origin = escape(base)
+    brand = escape(settings.brand_name)
     return (
         '<div style="background:#f0f2f5;padding:16px;color:#080809;font:15px/20px system-ui,Arial,sans-serif">'
-        '<div style="max-width:560px;margin:auto;background:#fff;padding:16px;border-radius:8px">'
+        '<div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;overflow:hidden">'
+        # Header band on the text-safe brand gradient (white reaches 4.5:1 at every stop; solid fallback first).
+        f'<div style="background:#983e20;background-image:{_BRAND_GRADIENT};padding:14px 16px;color:#ffffff">'
         f'<picture><source media="(prefers-color-scheme: dark)" srcset="{origin}/dark-80.png">'
-        f'<img src="{origin}/light-80.png" width="40" height="40" alt="{escape(settings.brand_name)}"></picture>'
-        '<p style="overflow-wrap:anywhere">' + "<br>".join(lines) + "</p></div></div>"
+        f'<img src="{origin}/light-80.png" width="40" height="40" alt="{brand}" '
+        'style="vertical-align:middle;border-radius:8px"></picture>'
+        f'<span style="margin-left:10px;font-weight:700;font-size:17px;vertical-align:middle">{brand}</span></div>'
+        '<p style="overflow-wrap:anywhere;padding:16px;margin:0">' + "<br>".join(lines) + "</p></div></div>"
     )
+
+
+_BRAND_GRADIENT = "linear-gradient(135deg,#b5512f 0%,#983e20 55%,#8a5a00 100%)"
 
 
 async def _brevo(settings: Settings, row: Any, transport: httpx.AsyncBaseTransport | None) -> None:
