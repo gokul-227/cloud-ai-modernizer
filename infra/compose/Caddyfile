@@ -78,18 +78,35 @@ Disallow: /
 	handle {
 		root * /srv
 		try_files {path} {path}/index.html
-		# Hashed build assets never change; pages must be revalidated so a deploy is seen at once
-		# (without a Cache-Control header browsers cached HTML heuristically and showed old pages).
-		@immutable path /_next/static/*
+		# Hashed build assets never change. Public pages are the same for every visitor (the export holds
+		# no session data), so a shared cache may keep them briefly: browsers always revalidate
+		# (max-age=0), Cloudflare keeps them 5 minutes and may serve a stale copy while it refetches.
+		# The deploy script purges the edge after a release. App, staff, sign-in and invitation pages
+		# and everything on the staff host are never stored anywhere. See docs/deploy/edge-cache.md.
+		@immutable {
+			path /_next/static/*
+			not host admin.ai-software-modernizer.com
+		}
 		header @immutable Cache-Control "public, max-age=31536000, immutable"
-		@pages not path /_next/static/*
-		header @pages Cache-Control "no-cache"
+		@publicPages {
+			not path /_next/static/* /app /app/* /staff /staff/* /admin /admin/* /accept /accept/* /login /login/* /select /select/* /onboarding /onboarding/*
+			not host admin.ai-software-modernizer.com
+		}
+		header @publicPages Cache-Control "public, max-age=0, s-maxage=300, stale-while-revalidate=86400"
+		@privatePages {
+			not path /_next/static/*
+			path /app /app/* /staff /staff/* /admin /admin/* /accept /accept/* /login /login/* /select /select/* /onboarding /onboarding/*
+		}
+		header @privatePages Cache-Control "private, no-store"
+		@staffHost host admin.ai-software-modernizer.com
+		header @staffHost Cache-Control "private, no-store"
 		file_server
 		import page_headers
 	}
 	# Unknown pages get the exported not-found page with a real 404 status.
 	handle_errors 404 {
 		header X-Robots-Tag "noindex, nofollow"
+		header Cache-Control "no-store"
 		root * /srv
 		rewrite * /404.html
 		file_server
@@ -97,6 +114,7 @@ Disallow: /
 	}
 	handle_errors {
 		header X-Robots-Tag "noindex, nofollow"
+		header Cache-Control "no-store"
 		respond "{err.status_text}" {err.status_code}
 	}
 }

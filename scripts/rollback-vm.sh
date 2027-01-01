@@ -10,5 +10,5 @@ ssh -i "$KEY" -o ConnectTimeout=15 "$VM" "set -e
   for i in acf-api acf-caddy; do docker image inspect \$i:previous >/dev/null && docker tag \$i:previous \$i:local; done
   $COMPOSE up -d --no-build api caddy
   echo rolled-back > $REMOTE/deployed.sha"
-for _ in $(seq 1 30); do curl -fsS "${ACF_PUBLIC_DOMAIN:-https://ai-software-modernizer.com}/health/ready" >/dev/null && { echo healthy; exit 0; }; sleep 3; done
+for _ in $(seq 1 30); do curl -fsS "${ACF_PUBLIC_DOMAIN:-https://ai-software-modernizer.com}/health/ready" >/dev/null && { "$(dirname "$0")/purge-edge.sh"; echo healthy; exit 0; }; sleep 3; done
 echo "not healthy after rollback" >&2; exit 1

@@ -88,4 +88,5 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 "${SSH[@]}" "echo $SHA > $REMOTE/deployed.sha"
+"$ROOT/scripts/purge-edge.sh"
 echo "==> healthy, deployed $SHA"

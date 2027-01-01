@@ -47,6 +47,19 @@ from acf.ratelimit import RateLimiter
 
 log = logging.getLogger("acf.http")
 
+_SHARED_CACHE_DIRECTIVES = ("public", "s-maxage", "immutable", "stale-while-revalidate", "stale-if-error")
+
+
+def _private_cache_control(value: str | None) -> str:
+    """Every API answer may depend on who asks, so no shared cache (Cloudflare) may ever keep one.
+    A route may choose a stricter private value; anything a shared cache would store becomes no-store."""
+    if not value:
+        return "no-store"
+    directives = {d.strip().split("=", 1)[0].lower() for d in value.split(",")}
+    if directives & set(_SHARED_CACHE_DIRECTIVES) or not directives & {"no-store", "private"}:
+        return "private, no-store"
+    return value
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -120,7 +133,7 @@ def create_app() -> FastAPI:
         response = limited if limited is not None else await call_next(request)
         response.headers["X-Request-ID"] = rid
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = response.headers.get("Cache-Control", "no-store")
+        response.headers["Cache-Control"] = _private_cache_control(response.headers.get("Cache-Control"))
         log.info(
             "request",
             extra={
