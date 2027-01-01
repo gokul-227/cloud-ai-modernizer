@@ -27,3 +27,9 @@
   .tm-roles label:hover { transform: translateY(-2px); }
 }
 @keyframes tm-in { from { transform: translateY(12px); } }
+@media (width < 640px) {
+  .tm-roles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tm-roles label { min-height: 60px; padding: 10px 12px; border-radius: 16px; }
+  .tm-roles label b { font-size: .9375rem; line-height: 1.25; }
+  .tm-roles label span { font-size: .8125rem; }
+}

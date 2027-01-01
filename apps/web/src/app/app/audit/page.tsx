@@ -31,9 +31,9 @@ function Tally({ rows, format, label, active, onPick }: {
     <ul className="-mx-2">
       {rows.map(([value, count]) => (
         <li key={value}>
-          <button type="button" aria-pressed={active === value} aria-label={`${label} ${format(value)}, ${count}`} onClick={() => onPick(active === value ? "" : value)}
+          <button type="button" aria-pressed={active === value} onClick={() => onPick(active === value ? "" : value)}
             className="flex min-h-9 w-full items-center justify-between gap-3 rounded-md px-2 text-left hover:bg-slate-50 aria-pressed:soft dark:hover:bg-slate-800">
-            <span>{format(value)}</span><span className="font-semibold tabular-nums">{count}</span>
+            <span><span className="sr-only">{label} </span>{format(value)}<span className="sr-only">,</span></span><span className="font-semibold tabular-nums">{count}</span>
           </button>
         </li>
       ))}
