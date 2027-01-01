@@ -63,7 +63,10 @@ Release safety (2026-12-24): the script refuses uncommitted changes, keeps the r
 ```bash
 ACF_VM=opc@<vm> ACF_VM_KEY=<key> ./scripts/rollback-vm.sh   # previous images back, api + caddy restarted
 ```
-Code only. If the bad release ran a migration the old code cannot use, restore the pre-deploy backup
+Code only: the migration step is skipped on purpose, because the older image does not know the newer database
+version and would refuse to start. Drill on 2027-01-01, across a release with a migration: back in 10 s,
+forward again in 8 s, a few seconds of 502 during each switch. Repeat it after changing these scripts.
+If the bad release ran a migration the old code cannot use, restore the pre-deploy backup
 (docs/deploy/backups.md).
 
 ## Get the URL

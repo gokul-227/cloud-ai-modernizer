@@ -83,7 +83,7 @@ ok=0
 for _ in $(seq 1 30); do curl -fsS "$URL/health/ready" >/dev/null 2>&1 && { ok=1; break; }; sleep 3; done
 if [ "$ok" != 1 ]; then
   echo "==> health gate FAILED: rolling back to the previous images" >&2
-  "${SSH[@]}" "for i in acf-api acf-caddy; do docker image inspect \$i:previous >/dev/null 2>&1 && docker tag \$i:previous \$i:local; done; $COMPOSE up -d --no-build api caddy"
+  "${SSH[@]}" "for i in acf-api acf-caddy; do docker image inspect \$i:previous >/dev/null 2>&1 && docker tag \$i:previous \$i:local; done; $COMPOSE up -d --no-build --no-deps --force-recreate api caddy"
   echo "Rolled back. The database is NOT rolled back: if a migration ran, restore from the pre-deploy backup (docs/deploy/backups.md)." >&2
   exit 1
 fi
