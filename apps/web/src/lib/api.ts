@@ -290,6 +290,7 @@ export type Review = {
   started_at: string | null;
   finished_at: string | null;
   finding_counts: FindingCounts;
+  open_findings?: number;
   project_name?: string | null;
 };
 /** Figures over all reviews. Scores and findings come from each project's latest completed review. */

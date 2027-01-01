@@ -1,5 +1,6 @@
 "use client";
 
+import { History } from "./History";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, GitBranch, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
@@ -239,7 +240,9 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
             <Empty title="No reviews yet" />
           ) : (
             <>
+            <History rows={reviews.items} />
             <ul className="space-y-2 text-sm">
+
               {reviews.items.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                   <Link className="text-link hover:underline" href={`/app/reviews/detail/?id=${r.id}`}>

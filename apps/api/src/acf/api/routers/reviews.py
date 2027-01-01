@@ -381,6 +381,7 @@ class ReviewOut(BaseModel):
     created_at: datetime
     started_at: datetime | None
     finished_at: datetime | None
+    open_findings: int = 0
     finding_counts: dict[str, int] = {}
     project_name: str | None = None
 
@@ -523,6 +524,14 @@ async def _counts_many(ctx: OrgDep, reviews: list[Review]) -> dict[uuid.UUID, di
 
 async def _with_counts(ctx: OrgDep, reviews: list[Review]) -> list[ReviewOut]:
     counts = await _counts_many(ctx, reviews)
+    opened = {
+        rid: n
+        for rid, n in await ctx.session.execute(
+            select(Finding.review_id, func.count())
+            .where(Finding.review_id.in_([r.id for r in reviews]), Finding.status == "open")
+            .group_by(Finding.review_id)
+        )
+    }
     names: dict[uuid.UUID, str] = {
         pid: name
         for pid, name in await ctx.session.execute(
@@ -533,6 +542,7 @@ async def _with_counts(ctx: OrgDep, reviews: list[Review]) -> list[ReviewOut]:
     for r in reviews:
         o = ReviewOut.model_validate(r)
         o.finding_counts = counts[r.id]
+        o.open_findings = opened.get(r.id, 0)
         o.project_name = names.get(r.project_id)
         outs.append(o)
     return outs

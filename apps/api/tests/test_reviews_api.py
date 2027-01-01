@@ -74,6 +74,8 @@ async def test_review_end_to_end(client, make_user):
     assert no_reason.status_code == 422
     ok = await client.patch(f"/api/v1/findings/{fid}", json={"status": "accepted"}, headers=u.h())
     assert ok.json()["status"] == "accepted"
+    refreshed = (await client.get(f"/api/v1/reviews/{rv['id']}", headers=u.h())).json()
+    assert refreshed["open_findings"] == len(findings) - 1
     audit = (await client.get("/api/v1/audit-events", headers=u.h())).json()["items"]
     assert {"review.started", "source.added", "finding.accepted"} <= {e["action"] for e in audit}
 
