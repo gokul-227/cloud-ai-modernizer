@@ -3,9 +3,10 @@
 import { InviteTeam, useInviteAccess } from "@/components/InviteTeam";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Check, ChevronRight, Loader2, UserRoundX, FileCode2, FileSearch, Folder, KeyRound, Plug, Upload, GitBranch, FolderGit2, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { Activity, Check, ChevronRight, Loader2, UserRoundX, FileCode2, FileSearch, Folder, KeyRound, Plug, Upload, GitBranch, FolderGit2, Sparkles, TriangleAlert, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { IconTile, type Tone as StatTone } from "@/components/StatTiles";
 import { ReviewResult, cloudLabel, stageLabel } from "@/components/review/ReviewRow";
 import { Badge, Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
 import { api, type AuditEvent, type Finding, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
@@ -22,11 +23,15 @@ import { SampleReviewButton } from "@/components/review/SampleReview";
 import { SEV_TONE, groupFindings } from "@/lib/reviewDetails";
 
 /** One figure in the summary strip. Values come from the API; "–" means it could not be loaded. */
-function Stat({ label, value, href }: { label: string; value: string; href: string }) {
+function Stat({ label, value, href, icon, tone }: { label: string; value: string; href: string; icon: LucideIcon; tone: StatTone }) {
   return (
-    <Link href={href} className="flex min-w-0 flex-col justify-start px-4 py-3 hover:bg-hover">
-      <span className="text-2xl font-bold leading-7 tabular-nums">{value}</span>
-      <span className="text-xs text-fg-muted">{label}</span>
+    <Link href={href} className="flex min-w-0 items-center gap-3 px-4 py-3 hover:bg-hover">
+      {/* A status colour on a zero figure would signal a problem that is not there. */}
+      <IconTile icon={icon} tone={value === "0" && (tone === "red" || tone === "amber") ? "slate" : tone} />
+      <span className="flex min-w-0 flex-col">
+        <span className="text-2xl font-bold leading-7 tabular-nums">{value}</span>
+        <span className="text-xs text-fg-muted">{label}</span>
+      </span>
     </Link>
   );
 }
@@ -161,10 +166,10 @@ export default function Dashboard() {
       {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} className="shrink-0 text-link" aria-hidden />{trialMessage(capabilities.data, canSetProvider)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
 
           <section aria-label="Summary" className="panel grid grid-cols-2 divide-divider overflow-hidden max-sm:[&>:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x [&>*]:border-divider">
-            <Stat label="Projects" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
-            <Stat label="Reviews" value={figure((s) => s.total)} href="/app/reviews/" />
-            <Stat label="Critical + high, latest" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
-            <Stat label="Members" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
+            <Stat label="Projects" icon={Folder} tone="blue" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
+            <Stat label="Reviews" icon={FileSearch} tone="teal" value={figure((s) => s.total)} href="/app/reviews/" />
+            <Stat label="Critical + high, latest" icon={TriangleAlert} tone="red" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
+            <Stat label="Members" icon={Users} tone="purple" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
           </section>
           <section aria-label="Latest reviews" className="space-y-2">
             <div className="flex items-center justify-between">

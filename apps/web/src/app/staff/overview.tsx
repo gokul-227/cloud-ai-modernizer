@@ -7,8 +7,8 @@ import type { Row } from "./actions";
 import { IconTile } from "@/components/StatTiles";
 
 const tiles = [
-  ["organizations", "Organizations", Building2, "amber", "organizations"], ["users", "Users", Users, "purple", "users"],
-  ["projects", "Projects", Folder, "green", null], ["reviews", "Reviews", Activity, "blue", "jobs"],
+  ["organizations", "Organizations", Building2, "teal", "organizations"], ["users", "Users", Users, "purple", "users"],
+  ["projects", "Projects", Folder, "blue", null], ["reviews", "Reviews", Activity, "gold", "jobs"],
   ["failures_24h", "Failures in 24 hours", TriangleAlert, "amber", "jobs"], ["failures_30d", "Failures in 30 days", TriangleAlert, "red", "jobs"],
 ] as const;
 const feeds = [

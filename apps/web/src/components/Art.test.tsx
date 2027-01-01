@@ -36,3 +36,15 @@ it("draws the file chooser as a drop zone and names the chosen file", async () =
   expect(screen.getByText("orders.zip")).toBeTruthy();
   expect(onChange).toHaveBeenCalled();
 });
+
+it("celebrates a finished job once per browser", async () => {
+  const { Celebrate } = await import("./Celebrate");
+  localStorage.clear();
+  const first = render(<Celebrate id="r1" />);
+  await vi.waitFor(() => expect(first.container.querySelector("[data-celebrate]")).toBeTruthy());
+  first.unmount();
+  const again = render(<Celebrate id="r1" />);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  expect(again.container.querySelector("[data-celebrate]")).toBeNull();
+  localStorage.clear();
+});

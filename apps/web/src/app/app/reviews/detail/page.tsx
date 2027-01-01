@@ -1,5 +1,6 @@
 "use client";
 
+import { Celebrate } from "@/components/Celebrate";
 import { SampleNotice, isSample } from "@/components/review/SampleReview";
 import { Priorities } from "@/components/review/Priorities";
 import { InviteTeam } from "@/components/InviteTeam";
@@ -321,6 +322,7 @@ function Report() {
       <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
         {tab !== "findings" && <div className="flex flex-wrap items-center gap-4 p-4">
           <ScoreRing score={done ? r.overall_score : null} size={64} />
+          {done && <Celebrate id={r.id} />}
           <div className="min-w-0 flex-1">
             <p className="text-[17px] font-semibold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</p>
             <p className="text-sm text-fg-muted">{done ? "Start with the highest risks. Every finding shows the file and line it came from." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p>

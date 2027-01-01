@@ -1,9 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-// v4: one quiet icon treatment. Only status tones (red, amber, green) keep a colour of their own.
+// Subject tones come from the category palette; status tones (red, amber, green) keep their meaning.
 const TONES = {
-  blue: "bg-pressed text-fg-muted", purple: "bg-pressed text-fg-muted", slate: "bg-pressed text-fg-muted",
+  blue: "bg-cat-orange-soft text-cat-orange", purple: "bg-cat-plum-soft text-cat-plum", teal: "bg-cat-teal-soft text-cat-teal",
+  gold: "bg-cat-gold-soft text-cat-gold", slate: "bg-pressed text-fg-muted",
   green: "bg-[#e6f4ea] text-[#1e6b33] dark:bg-[#1f3a26] dark:text-[#8fd6a2]",
   amber: "bg-[#fef4d6] text-[#7a5300] dark:bg-[#3d3216] dark:text-[#f5cf6b]",
   red: "bg-[#fde7eb] text-[#b0122e] dark:bg-[#4a1a23] dark:text-[#ff9aab]",
@@ -11,7 +12,7 @@ const TONES = {
 export type Tone = keyof typeof TONES;
 
 export function IconTile({ icon: Icon, tone }: { icon: LucideIcon; tone: Tone }) {
-  return <span className={`grid size-9 shrink-0 place-items-center rounded-full ${TONES[tone]}`}><Icon size={18} aria-hidden /></span>;
+  return <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${TONES[tone]}`}><Icon size={18} aria-hidden /></span>;
 }
 
 /** A row of figures read from the API. Pass "–" for a value that could not be loaded. */

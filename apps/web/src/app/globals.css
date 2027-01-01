@@ -76,7 +76,7 @@
   --gradient-brand: linear-gradient(135deg, #b5512f 0%, #983e20 55%, #8a5a00 100%);
   --gradient-head: linear-gradient(115deg, #fff1ea 0%, #fff8f1 48%, #fdf0dc 100%);
   --glow-head: radial-gradient(55% 140% at 88% 0%, rgb(233 162 59 / 30%), transparent 70%), radial-gradient(40% 120% at 60% 110%, rgb(217 119 87 / 18%), transparent 70%);
-  --head-muted: #4f5256; --head-link: #8a3b1c;
+  --head-muted: #4f5256; --head-link: #8a3b1c; --on-brand: #ffffff;
   --art-paper: #ffffff; --art-line: #eadfd6; --art-ink: #1f1b16;
   --raise: 0 10px 28px rgb(31 27 22 / 12%), 0 2px 6px rgb(31 27 22 / 8%);
   --cat-orange: #8a3b1c; --cat-orange-soft: #fff1ea; --cat-orange-grad: linear-gradient(135deg, #d97757, #e9a23b);
@@ -95,7 +95,7 @@
   --danger-text: #ff8a99; --danger-tint: rgb(228 30 63 / 18%);
   --gradient-head: linear-gradient(115deg, #3a2a22 0%, #2a2624 50%, #33291a 100%);
   --glow-head: radial-gradient(55% 140% at 88% 0%, rgb(233 162 59 / 18%), transparent 70%), radial-gradient(40% 120% at 60% 110%, rgb(217 119 87 / 14%), transparent 70%);
-  --head-muted: #c3c6cb; --head-link: #ffb594;
+  --head-muted: #c3c6cb; --head-link: #ffb594; --on-brand: #1c1c1d;
   --art-paper: #2f2b29; --art-line: #4a403a; --art-ink: #f3ede8;
   --raise: 0 10px 28px rgb(0 0 0 / 45%), 0 2px 6px rgb(0 0 0 / 30%);
   --cat-orange: #ffb594; --cat-orange-soft: rgb(217 119 87 / 20%);
@@ -125,6 +125,20 @@
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   details[open] > summary::before { rotate: 90deg; }
+  /* Drawn checkboxes and radios in the brand colour (switches style themselves). */
+  input:is([type=checkbox]:not([role=switch]), [type=radio]) {
+    appearance: none; display: inline-grid; place-content: center; flex: none; width: 1.125rem; height: 1.125rem; margin: 0;
+    border: 2px solid var(--text-secondary); border-radius: 4px; background: var(--bg-surface); vertical-align: -.2em; cursor: pointer;
+    transition: background-color .1s, border-color .1s;
+  }
+  input[type=radio] { border-radius: 50%; }
+  input:is([type=checkbox]:not([role=switch]), [type=radio]):checked { background: var(--brand); border-color: var(--brand); }
+  input[type=checkbox]:not([role=switch]):checked::before {
+    content: ""; width: .75rem; height: .75rem; background: var(--on-brand);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  input[type=radio]:checked { box-shadow: inset 0 0 0 3px var(--bg-surface); }
+  input:is([type=checkbox], [type=radio]):disabled { opacity: .5; cursor: not-allowed; }
   button, select, input:not([type=checkbox]), summary, a { min-height: 24px; }
   a { display: inline-block; }
   /* Links inside running text stay inline so a sentence does not break around them (WCAG 2.5.8 inline exception). */

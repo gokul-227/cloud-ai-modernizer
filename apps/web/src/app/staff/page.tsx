@@ -1,5 +1,6 @@
 "use client";
 
+import { Art } from "@/components/Art";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Building2, ChartColumn, TrendingUp, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Users, X } from "lucide-react";
 import Link from "next/link";
@@ -313,9 +314,10 @@ export default function StaffPage() {
     <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
       <aside className="sticky top-[4.75rem] hidden h-[calc(100dvh-6rem)] w-[320px] shrink-0 overflow-auto rounded-lg bg-surface p-2 shadow-card lg:block">{rail()}</aside>
       <main className="flex min-h-[calc(100dvh-6rem)] flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+        <div data-page-head className="head-surface flex items-center justify-between gap-4 overflow-hidden rounded-lg px-4 py-4 shadow-card sm:px-5">
           <div><p className="text-xs font-semibold text-fg-muted">Platform operations</p><h1 className="text-2xl font-bold">{title}</h1>
             <p className="mt-1 max-w-3xl text-sm text-fg-muted">{view === "overview" ? "Platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit." : notes[view]}</p></div>
+          <Art scene={view === "overview" || view === "growth" ? "overview" : view === "audit" ? "audit" : view === "users" || view === "operators" ? "members" : view === "organizations" ? "workspaces" : "security"} size={150} className="-my-3 hidden shrink-0 md:block" />
         </div>
         {view === "overview" ? <Overview actor={actor.id}/> : view === "growth" ? <GrowthView actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "min-w-0"}>
           <div><Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} /></div>
