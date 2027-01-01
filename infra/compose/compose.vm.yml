@@ -55,6 +55,12 @@ x-api-env: &api-env
   ACF_SMTP_HOST: ${ACF_SMTP_HOST:-}
   ACF_SMTP_USERNAME: ${ACF_SMTP_USERNAME:-}
   ACF_SMTP_PASSWORD: ${ACF_SMTP_PASSWORD:-}
+  # GitHub App (read-only, docs/integrations/github-app.md); empty -> the connector shows "needs setup".
+  # The private key is stored on one line with \n for line breaks (config.py restores them).
+  ACF_GITHUB_APP_ID: ${ACF_GITHUB_APP_ID:-}
+  ACF_GITHUB_APP_SLUG: ${ACF_GITHUB_APP_SLUG:-}
+  ACF_GITHUB_PRIVATE_KEY: ${ACF_GITHUB_PRIVATE_KEY:-}
+  ACF_GITHUB_WEBHOOK_SECRET: ${ACF_GITHUB_WEBHOOK_SECRET:-}
 services:
   postgres:
     <<: *guard
