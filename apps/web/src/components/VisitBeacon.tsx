@@ -14,7 +14,7 @@ export function VisitBeacon() {
   const pathname = usePathname() ?? "/";
   useEffect(() => {
     captureAttribution();
-    if (!pathname.startsWith("/app") && !pathname.startsWith("/staff")) {
+    if (!pathname.startsWith("/app") && !pathname.startsWith("/staff") && !pathname.startsWith("/accept")) {
       trackOnce("landing", "landing_viewed", {
         page: pageCategory(pathname), referrer: referrerType(document.referrer, location.host),
       });

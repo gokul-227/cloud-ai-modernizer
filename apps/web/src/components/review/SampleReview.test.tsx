@@ -6,7 +6,7 @@ import { session } from "@/lib/api";
 import { SampleNotice, SampleReviewButton, isSample } from "./SampleReview";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push }), usePathname: () => "/app/dashboard/" }));
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); push.mockReset(); localStorage.clear(); });
 

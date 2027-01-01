@@ -4,7 +4,7 @@ import { Providers } from "../../../providers";
 import Account from "./page";
 
 const replace = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }), usePathname: () => "/app/settings/account/" }));
 
 const me = {
   id: "user-1", email: "person@example.com", display_name: "Sam Example",

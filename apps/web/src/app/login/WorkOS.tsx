@@ -8,7 +8,7 @@ import { attributionHeader, clearAttribution } from "@/lib/attribution";
 const base = "/api/v1/auth/workos/";
 const LABELS: Record<string, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
 const request = <T,>(path: string, body: unknown, headers?: Record<string, string>) =>
-  api<T>(base + path, { body, org: false, headers });
+  api<T>(base + path, { body, org: false, ...(headers && Object.keys(headers).length ? { headers } : {}) });
 // First-touch attribution rides only on the requests that may create the account.
 
 function finish(pair: TokenPair) {
