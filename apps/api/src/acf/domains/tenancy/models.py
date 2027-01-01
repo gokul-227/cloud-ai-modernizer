@@ -23,8 +23,9 @@ class Organization(TimestampMixin, Base):
 
     @property
     def archive_days(self) -> int:
-        value = self.settings.get("archive_days", 30)
-        return value if isinstance(value, int) and value in (0, 7, 30, 90) else 30
+        """Days until a newly uploaded archive is removed; 0 keeps it until someone deletes it."""
+        value = self.settings.get("archive_days", 0)
+        return value if isinstance(value, int) and value in (0, 7, 30, 90) else 0
 
     @archive_days.setter
     def archive_days(self, value: int) -> None:

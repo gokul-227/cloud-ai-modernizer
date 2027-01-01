@@ -101,8 +101,8 @@ Never touch non-`acf-` containers, networks or volumes.
 
 ## Source archive retention
 
-New uploads and imports inherit the organization setting at storage time. The default is 30 days.
-Choose 7, 30 or 90 days or indefinite storage in organization settings. The daily task removes expired
+New uploads and imports inherit the organization setting at storage time. By default archives
+are kept until someone deletes them. An organization can choose 7, 30 or 90 days in its settings. The daily task removes expired
 archives and indexes, records a `source.archive_expired` audit event and preserves reports.
 Existing unmarked archives stay untouched. Keep the legacy `ACF_ARCHIVE_RETENTION_DAYS` at zero
 during rollout so older API processes do not expire archives independently.

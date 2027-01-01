@@ -38,10 +38,12 @@ async def test_unmarked_legacy_archive_is_never_removed(client, make_user, owner
     assert await owner_db.fetchval("SELECT storage_key FROM product_sources WHERE id=$1", UUID(sid))
 
 
-async def test_old_archives_are_removed_audited_and_labelled(client, make_user, owner_db, monkeypatch):
-    monkeypatch.setattr(get_settings(), "archive_retention_days", 30)
+async def test_old_archives_are_removed_audited_and_labelled(client, make_user, owner_db):
     u = await make_user("arcon")
     pid = await setup_project(u)
+    url = "/api/v1/organizations/current"
+    name = (await client.get(url, headers=u.h())).json()["name"]
+    await client.patch(url, headers=u.h(), json={"name": name, "archive_days": 30})
     old, fresh = await _upload(client, u, pid), await _upload(client, u, pid)
     key = await owner_db.fetchval("SELECT storage_key FROM product_sources WHERE id=$1", UUID(old))
     path = engine.blob_path(get_settings(), UUID(u.org), key)
@@ -89,5 +91,5 @@ async def test_retention_snapshots_policy(client, make_user, owner_db):
         ) == str(days)
     assert (
         await owner_db.fetchval("SELECT stats->>'retention_days' FROM product_sources WHERE id=$1", UUID(original))
-        == "30"
+        == "0"  # kept until deleted unless the organization chooses a period
     )

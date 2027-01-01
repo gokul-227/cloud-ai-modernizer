@@ -26,7 +26,7 @@ it("discloses product analytics without content and the own-provider rule", () =
 it("states how long audit records are kept", () => {
   render(<Privacy />);
   const text = document.body.textContent!;
-  expect(text).toContain("expire after 30 days by default");
+  expect(text).toContain("are kept until you delete them");
   expect(text).toContain("deleted automatically one year after they happen");
   expect(text).toContain("Organizations keep their audit history for one year (see above)");
 });

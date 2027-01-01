@@ -41,12 +41,12 @@ function Settings({ onGone }: { onGone: () => void }) {
 function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }) {
   const qc = useQueryClient();
   const [name, setName] = useState(current.name);
-  const [days, setDays] = useState(current.archive_days ?? 30);
+  const [days, setDays] = useState(current.archive_days ?? 0);
   const [submitted, setSubmitted] = useState(false);
   const [confirm, setConfirm] = useState("");
 
   const save = useMutation({
-    mutationFn: () => api<Org>("/api/v1/organizations/current", { method: "PATCH", body: { name, ...(days !== (current.archive_days ?? 30) ? { archive_days: days } : {}) } }),
+    mutationFn: () => api<Org>("/api/v1/organizations/current", { method: "PATCH", body: { name, ...(days !== (current.archive_days ?? 0) ? { archive_days: days } : {}) } }),
     onSuccess: () => ["org", "me"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
   });
   const remove = useMutation({
@@ -113,7 +113,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
             <Field label="Short name (slug)">
               <Input value={current.slug} disabled />
             </Field>
-            {canEdit && <Button type="submit" disabled={save.isPending || (name.trim() === current.name && days === (current.archive_days ?? 30))} loading={save.isPending}>
+            {canEdit && <Button type="submit" disabled={save.isPending || (name.trim() === current.name && days === (current.archive_days ?? 0))} loading={save.isPending}>
               Save
             </Button>}
           </form>
