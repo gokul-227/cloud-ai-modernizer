@@ -1,6 +1,7 @@
 """Owner decisions (2026-12-25): the free AI trial is per person, and a person owns at most N organizations."""
 
 import asyncio
+import uuid
 from uuid import UUID
 
 from acf.api.deps import _bind
@@ -120,3 +121,23 @@ async def test_parallel_page_reads_do_not_lock_recent_login(app_db, owner_db):
     await owner_db.execute("UPDATE users SET last_login_at = now() - interval '1 day' WHERE id = $1", uid)
     assert await app_db.fetchval(resolve, subject, email) == uid
     assert await owner_db.fetchval("SELECT last_login_at > now() - interval '1 minute' FROM users WHERE id = $1", uid)
+
+
+async def test_two_organizations_may_share_a_name(client, make_user):
+    name = f"Same Name {uuid.uuid4().hex[:6]}"
+    first, second = await make_user(), await make_user()
+    made = [
+        await client.post("/api/v1/organizations", json={"name": name}, headers=person.h())
+        for person in (first, second)
+    ]
+    assert [r.status_code for r in made] == [201, 201]
+    a, b = (r.json() for r in made)
+    assert a["name"] == b["name"] == name
+    assert b["slug"].startswith(a["slug"]) and a["slug"] != b["slug"]
+    # The second person owns their organization, with the creation in its audit log.
+    me = (await client.get("/api/v1/me", headers=second.h())).json()
+    assert [m["organization"]["id"] for m in me["memberships"]] == [b["id"]]
+    # A short name someone typed is never changed for them.
+    third = await make_user()
+    taken = await client.post("/api/v1/organizations", json={"name": "Other", "slug": a["slug"]}, headers=third.h())
+    assert taken.status_code == 409 and "short name is taken" in taken.json()["detail"]

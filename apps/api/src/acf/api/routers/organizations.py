@@ -181,18 +181,19 @@ async def create_owned_org(
             "or ask another owner to take it over, before creating a new one.",
             limit=limit,
         )
-    org = Organization(
-        id=org_id,
-        name=body.name,
-        slug=body.slug or slugify(body.name),
-        settings={},
-        created_by=identity.user_id,
-    )
-    session.add(org)
-    try:
-        await session.flush()
-    except IntegrityError as exc:
-        raise Conflict("An organization with this slug already exists") from exc
+    derived = slugify(body.name)
+    # Two organizations may share a name. A short name we derived gets a suffix when it is taken; one the
+    # person chose is theirs to change.
+    tries = [body.slug] if body.slug else [derived, f"{derived[:56].rstrip('-')}-{org_id.hex[:6]}"]
+    for n, slug in enumerate(tries, start=1):
+        org = Organization(id=org_id, name=body.name, slug=slug, settings={}, created_by=identity.user_id)
+        try:
+            async with session.begin_nested():
+                session.add(org)
+            break
+        except IntegrityError as exc:
+            if n == len(tries):
+                raise Conflict("This short name is taken. Choose another one.") from exc
     session.add(Membership(organization_id=org_id, user_id=identity.user_id, role_key="org_owner"))
     await record(
         session,

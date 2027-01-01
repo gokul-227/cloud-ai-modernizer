@@ -89,9 +89,9 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
           <p className="st-name">{current.name}</p>
           <ul className="st-orgs">
             <li>Your role · <b>{membership?.role_name ?? "–"}</b></li>
-            <li><b>{members.data?.length ?? "–"}</b> members</li>
-            <li><b>{total(workspaces.data)}</b> workspaces</li>
-            <li><b>{total(projects.data)}</b> projects</li>
+            <li><b>{members.data?.length ?? "–"}</b> {members.data?.length === 1 ? "member" : "members"}</li>
+            <li><b>{total(workspaces.data)}</b> {total(workspaces.data) === 1 ? "workspace" : "workspaces"}</li>
+            <li><b>{total(projects.data)}</b> {total(projects.data) === 1 ? "project" : "projects"}</li>
             <li>Created {fmtDate(current.created_at)}</li>
           </ul>
           <details className="st-fold"><summary>Organization ID</summary><code className="text-sm break-all">{current.id}</code></details>
