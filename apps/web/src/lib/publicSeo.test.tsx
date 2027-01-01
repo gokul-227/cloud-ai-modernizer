@@ -260,3 +260,12 @@ describe("home and pricing structured data", () => {
     expect(types).toEqual(expect.arrayContaining(["SoftwareApplication", "BreadcrumbList"]));
   });
 });
+
+it("explains AI routing and the scope of COBOL analysis", async () => {
+  const { default: Security } = await import("@/app/security/page");
+  render(<Security />);
+  const flows = document.querySelector("#data-flows")?.textContent;
+  for (const name of ["Cloudflare", "Groq", "Ollama", "OpenRouter", "custom", "Quick scan"])
+    expect(flows).toContain(name);
+  expect(getGuide("cobol-modernisation").howProductHelps.intro).toContain("does not parse copybooks");
+});

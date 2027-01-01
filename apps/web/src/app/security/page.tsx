@@ -99,10 +99,18 @@ export default function SecurityPage() {
             package name and resolved version are sent to <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">api.osv.dev</code> — never source code.
           </li>
           <li>
-            <strong>AI providers:</strong> Code excerpts, requirements or indexed metadata may be
-            sent to the AI provider configured by your organization. Organizations without their own
-            provider may use the platform&apos;s providers for the 3-review trial; an organization with its own
-            provider is never failed over to the platform&apos;s providers.
+            <strong>When code leaves the service.</strong> Quick scan runs in your browser and sends no
+            files to AI providers. AI-assisted reviews, summaries, cloud recommendations and repository
+            questions can send selected code, file paths, findings, requirements or questions to a model.
+            The chat request contains text, never the ZIP attachment. Remove sensitive material before uploading.
+          </li>
+          <li>
+            <strong>Who receives it.</strong> Check the endpoint and provider order in organization settings.
+            Presets include OpenAI, Azure OpenAI, Gemini, Groq, OpenRouter, Together, Mistral and Ollama.
+            You can also use a custom OpenAI-compatible endpoint. If a request fails, another configured
+            provider may receive it. With an organization provider configured, the gateway never falls back
+            to platform providers. Otherwise, eligible trial requests may use Groq, Cloudflare Workers AI
+            or a configured Ollama server.
           </li>
           <li>
             <strong>Connector maturity:</strong> GitHub App, Slack, Jira, Linear, AWS, Azure and GCP

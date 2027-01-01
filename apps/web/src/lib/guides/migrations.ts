@@ -107,7 +107,7 @@ const migrations: Migration[] = [
     ],
     risk: "A character conversion applied to a whole file can corrupt packed decimals. Decode by field according to the copybook. Test rounding at intermediate steps, since compensating differences may disappear from the final total.",
     checklist: ["Have an operator confirm the calendar and file handoffs.", "Explain every record-level difference, including missing and duplicate keys.", "Restart after a partial write and prove that only one output is released."],
-    help: "Quick scan identifies common COBOL markers. Your team still needs to interpret copybooks and validate job behaviour on the actual platform.",
+    help: "Quick scan looks for division headers, PROGRAM-ID and COMP-3 in .cob, .cbl, .cpy and .cobol files. The repository inventory labels .cob and .cbl files by extension. It does not parse copybooks, trace JCL steps or run batch jobs. Validate layouts and results on your platform.",
     points: ["Capture dependencies and acceptance criteria in a project brief.", "Use migration planning to record manual reconciliation checks and ownership."],
     related: ["modernising-etl-data-pipelines", "strangler-fig-migration"],
     faq: [
