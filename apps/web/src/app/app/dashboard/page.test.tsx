@@ -104,3 +104,15 @@ it("says once that the person just joined through an invitation, then not again"
   expect(await screen.findByText(/You joined Team as Developer/)).toBeTruthy();
   expect(sessionStorage.getItem("acf.joined")).toBeNull();
 });
+
+it("leads with what needs you today", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.includes("/reviews/summary")) return Response.json({ total: 3, completed: 3, findings: { critical: 1, high: 1 } });
+    if (url.includes("/integrations") || url.includes("/members")) return Response.json([]);
+    return Response.json({ items: [], next_cursor: null });
+  });
+  render(<Providers><Dashboard /></Providers>);
+  expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeTruthy();
+  expect(await screen.findByText("2 critical or high findings to fix first")).toBeTruthy();
+});

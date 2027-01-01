@@ -1,5 +1,7 @@
 "use client";
 
+import "./dashboard.css";
+
 import { InviteTeam, useInviteAccess } from "@/components/InviteTeam";
 
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +11,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { IconTile, type Tone as StatTone } from "@/components/StatTiles";
 import { ReviewResult, cloudLabel, stageLabel } from "@/components/review/ReviewRow";
-import { Badge, Card, ErrorNotice, Loading, PageHeader, SuccessNotice, fmtDate, sentence } from "@/components/ui";
+import { Badge, Card, ErrorNotice, Loading, SuccessNotice, fmtDate, sentence } from "@/components/ui";
 import { DrawnCheck } from "@/components/motion/Motion";
 import { takeJoined } from "@/lib/invitations";
 import { api, type AuditEvent, type Finding, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
@@ -28,14 +30,14 @@ import { SEV_TONE, groupFindings } from "@/lib/reviewDetails";
 /** One figure in the summary strip. Values come from the API; "–" means it could not be loaded. */
 function Stat({ label, value, href, icon, tone }: { label: string; value: string; href: string; icon: LucideIcon; tone: StatTone }) {
   return (
-    <Link href={href} data-stat={value === "0" && (tone === "red" || tone === "amber") ? "slate" : tone} className="lift flex min-w-0 items-center gap-3 px-4 py-3">
+    <li><Link href={href} data-stat={value === "0" && (tone === "red" || tone === "amber") ? "slate" : tone} className="db-stat">
       {/* A status colour on a zero figure would signal a problem that is not there. */}
       <IconTile icon={icon} tone={value === "0" && (tone === "red" || tone === "amber") ? "slate" : tone} />
       <span className="flex min-w-0 flex-col">
-        <span className="text-2xl font-bold leading-7 tabular-nums">{value}</span>
-        <span className="text-xs text-fg-muted">{label}</span>
+        <span className="db-stat-value">{value}</span>
+        <span className="db-stat-label">{label}</span>
       </span>
-    </Link>
+    </Link></li>
   );
 }
 
@@ -142,6 +144,13 @@ export default function Dashboard() {
   const latest = reviews.data?.items ?? [];
   const figure = (value: (s: ReviewSummary) => number) => (summary.data ? String(value(summary.data)) : summary.error ? "–" : "…");
   const urgent = (summary.data?.findings?.critical ?? 0) + (summary.data?.findings?.high ?? 0);
+  const running = latest.filter(isActive).length;
+  const failed = latest.filter((r) => r.status === "failed").length;
+  const today = urgent ? `${urgent} critical or high ${urgent === 1 ? "finding" : "findings"} to fix first`
+    : failed ? `${failed} ${failed === 1 ? "review" : "reviews"} did not finish`
+    : running ? `${running} ${running === 1 ? "review is" : "reviews are"} running`
+    : summary.data && !summary.data.total ? "Start with your first review"
+    : summary.data ? "All clear today" : "Loading your day";
   const connected = integrations.data?.filter((i) => i.status === "active") ?? [];
   const setup = firstRunChecklist({
     projects: projects.data?.items.length ?? 0,
@@ -152,22 +161,34 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader scene="overview" title={membership?.organization.name ?? "Dashboard"} description={urgent ? `${urgent} critical or high ${urgent === 1 ? "finding" : "findings"} to fix first, from your latest reviews.` : "Reviews, risks and recent changes across your projects."}
-        actions={<>{urgent > 0 && <Link href="/app/reviews/" className="action">Open findings</Link>}{canReview && <Link href="/app/get-started/" className="action">Start a review</Link>}</>} />
+      <section className="db-hero" aria-labelledby="db-title">
+        <div className="db-hero-text">
+          <p className="db-eyebrow">{membership?.organization.name ?? "Your organization"}</p>
+          <h1 id="db-title">Dashboard</h1>
+          <p className="db-today">{today}</p>
+          <div className="db-actions">
+            {urgent > 0 && <Link href="/app/reviews/" className="action db-main">Open findings</Link>}
+            {canReview && <Link href="/app/get-started/" className={urgent > 0 ? "action db-soft" : "action db-main"}>Start a review</Link>}
+          </div>
+        </div>
+        <ul className="db-stats" aria-label="Summary">
+          <Stat label="Projects" icon={Folder} tone="blue" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
+          <Stat label="Reviews" icon={FileSearch} tone="teal" value={figure((s) => s.total)} href="/app/reviews/" />
+          <Stat label="Critical + high, latest" icon={TriangleAlert} tone="red" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
+          <Stat label="Members" icon={Users} tone="purple" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
+        </ul>
+      </section>
       {joined && joined === membership?.organization.id && <div className="mb-3 flex items-center gap-2"><SuccessNotice>
         <DrawnCheck size={16} className="mr-1 inline align-[-3px]" />You joined {membership.organization.name} as {membership.role_name}. Its projects and reviews are below.
       </SuccessNotice></div>}
       <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,680px)_minmax(240px,360px)] min-[1100px]:justify-center">
         <div className="flex flex-col gap-3">
-          {canReview && <section aria-label="New review" className="panel p-3">
-            <div className="flex items-center gap-2">
-              <Avatar name={me.data?.display_name || "Account"} id={me.data?.id ?? "account"} size="lg" />
-              <Link href="/app/get-started/" className="flex min-h-10 flex-1 items-center rounded-full bg-field px-4 text-lg text-fg-muted hover:bg-pressed">Start a review</Link>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-3">
+          {canReview && <section aria-labelledby="db-new-title" className="db-new">
+            <h2 id="db-new-title">Start a review</h2>
+            <div className="db-sources">
               {([["ZIP", "archive", Upload], ["Git link", "git", GitBranch], ["GitHub", "github", FolderGit2]] as const).map(([label, kind, Icon]) => (
-                <Link key={kind} href={`/app/get-started/?source=${kind}`} data-source={kind} className="lift flex min-h-20 flex-wrap items-center justify-center gap-2 font-semibold">
-                  <span className="source-icon grid size-10 place-items-center"><Icon size={20} aria-hidden /></span>{label}
+                <Link key={kind} href={`/app/get-started/?source=${kind}`} data-source={kind}>
+                  <Icon aria-hidden />{label}
                 </Link>
               ))}
             </div>
@@ -175,11 +196,9 @@ export default function Dashboard() {
       {(dismissed || !setup.some(item => item.id === "teammate")) && <InviteTeam />}
       {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} className="shrink-0 text-link" aria-hidden />{trialMessage(capabilities.data, canSetProvider)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
 
-          <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat label="Projects" icon={Folder} tone="blue" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
-            <Stat label="Reviews" icon={FileSearch} tone="teal" value={figure((s) => s.total)} href="/app/reviews/" />
-            <Stat label="Critical + high, latest" icon={TriangleAlert} tone="red" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
-            <Stat label="Members" icon={Users} tone="purple" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
+          <section className="db-needs" aria-labelledby="db-needs-title">
+            <h2 id="db-needs-title">Needs you today</h2>
+            <ul>{latest.filter(review => review.status === "completed").slice(0, 3).map(review => <NeedsOwner key={`owner-${review.id}`} review={review} />)}</ul>
           </section>
           <section aria-label="Latest reviews" className="space-y-2">
             <div className="flex items-center justify-between">
@@ -209,7 +228,6 @@ export default function Dashboard() {
                   </div>
                 </li>;
               })}
-              {latest.filter(review => review.status === "completed").slice(0, 3).map(review => <NeedsOwner key={`owner-${review.id}`} review={review} />)}
               </ul>
             )}
           </section>
