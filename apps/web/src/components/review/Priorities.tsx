@@ -33,7 +33,7 @@ function Actions({ finding }: { finding: Finding }) {
 export function Priorities({ rows, canTriage }: { rows: Finding[]; canTriage: boolean }) {
   const top = priorities(rows);
   if (!top.length) return <p className="mb-4">No open findings.</p>;
-  return <Card title="Do these three things first">
+  return <Card title={top.length === 1 ? "Do this first" : `Do these ${["", "", "two", "three"][top.length] ?? top.length} things first`}>
     <ol className="divide-y divide-border text-sm">
       {top.map(f => {
         const file = f.evidence.find(e => e?.path);

@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
 import { FindingPicker } from "@/components/review/FindingPicker";
 import { TabBar, useHashTab } from "@/components/Tabs";
 import { ScoreRing, SeverityBadges } from "@/components/review/Score";
@@ -215,6 +215,14 @@ function FindingCard({
   );
 }
 
+const WIDE = "(min-width: 1100px)";
+function subscribeWide(change: () => void) {
+  const query = window.matchMedia?.(WIDE);
+  if (!query) return () => {};
+  query.addEventListener("change", change);
+  return () => query.removeEventListener("change", change);
+}
+
 const REPORT_TABS = [
   { key: "overview", label: "Overview" }, { key: "findings", label: "Findings" }, { key: "architecture", label: "Architecture" },
   { key: "pipelines", label: "Data pipelines" }, { key: "cloud", label: "Cloud options" }, { key: "cost", label: "Cost" }, { key: "export", label: "Export and share" },
@@ -282,7 +290,10 @@ function Report() {
   // Links from Home open one finding with ?finding=<id>.
   const [picked, setPicked] = useState<string | undefined>(() => params.get("finding") ?? undefined);
   const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
-  const selectedGroup = groups.items?.find(group => group.finding.id === picked);
+  // Wide screens show the list and the detail side by side, so open the first finding instead of an empty pane.
+  const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia?.(WIDE).matches ?? false, () => false);
+  const current = picked ?? (wide ? groups.items?.[0]?.finding.id : undefined);
+  const selectedGroup = groups.items?.find(group => group.finding.id === current);
   const tab = useHashTab(REPORT_TABS, "overview");
 
   if (review.isLoading) return <Loading />;
@@ -526,7 +537,7 @@ function Report() {
             }
           >
             {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
-              <FindingPicker items={(groups.items ?? []).map(group => group.finding)} selected={picked} select={id => {
+              <FindingPicker items={(groups.items ?? []).map(group => group.finding)} selected={current} select={id => {
                 setPicked(id);
                 requestAnimationFrame(() => {
                   const panel = document.getElementById("finding-detail");

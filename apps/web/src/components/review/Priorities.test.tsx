@@ -38,3 +38,9 @@ it.each([
   expect(options?.method).toBe("PATCH");
   expect(JSON.parse(String(options?.body))).toEqual({ status, reason });
 });
+
+it.each([[1, "Do this first"], [2, "Do these two things first"], [3, "Do these three things first"]])(
+  "titles the list by how many findings it shows (%i)", (count, title) => {
+    const rows = Array.from({ length: count }, (_, i) => ({ id: String(i), status: "open", severity: "low", confidence: 1, evidence: [], title: "Check" } as unknown as Finding));
+    expect(renderToStaticMarkup(<Priorities rows={rows} canTriage={false} />)).toContain(title);
+  });
