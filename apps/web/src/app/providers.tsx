@@ -1,5 +1,6 @@
 "use client";
 
+import { followDisplay } from "@/lib/display";
 import { watchErrors } from "@/lib/browser-errors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
@@ -7,6 +8,7 @@ import { freshToken, refreshDelay, ApiError } from "@/lib/api";
 import { VisitBeacon } from "@/components/VisitBeacon";
 
 export function Providers({ children }: { children: ReactNode }) {
+  useEffect(followDisplay, []);
   useEffect(() => watchErrors(), []);
   useEffect(() => {
     const timer = setInterval(() => {

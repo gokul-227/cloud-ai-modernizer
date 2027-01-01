@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 // Marketing pages start in light mode; an explicit saved choice still wins.
-const themeScript = `try{const t=localStorage.getItem('acf.theme');const p=location.pathname;const appArea=p.startsWith('/app')||p.startsWith('/staff');if(t==='dark'||(!t&&appArea&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
+const themeScript = `try{const t=localStorage.getItem('acf.theme');const p=location.pathname;const appArea=p.startsWith('/app')||p.startsWith('/staff');if(t==='dark'||((t==='auto'||(!t&&appArea))&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { setDisplay } from "@/lib/display";
 import { chooseOrganization } from "@/lib/organization";
 
 import clsx from "clsx";
@@ -99,11 +100,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   if (signedIn && !isLoading && me && !membership && accountPage) return <BareAccountFrame hasOrganizations={me.memberships.length > 0}>{children}</BareAccountFrame>;
   if (!signedIn || isLoading || !me || !membership) return <Loading label="Loading your workspace" />;
 
-  const toggleTheme = () => {
-    const next = !document.documentElement.classList.contains("dark");
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("acf.theme", next ? "dark" : "light");
-  };
   const signOut = async () => {
     await session.logout();
     session.setOrg(null);
@@ -164,7 +160,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <div className="flex flex-wrap gap-2 px-2">
-        <Button variant="secondary" onClick={() => { close(); toggleTheme(); }}><Moon size={18} aria-hidden />Switch theme</Button>
+        {(["light", "dark", "auto"] as const).map(mode =>
+          <Button key={mode} variant="secondary" onClick={() => { close(); setDisplay(mode); }}>Display: {mode}</Button>)}
         <Button variant="secondary" onClick={() => { close(); void signOut(); }}><LogOut size={18} aria-hidden />Sign out</Button>
       </div>
       {legal}
@@ -274,7 +271,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
               <MenuItem close={close} href="/app/settings/" icon={<Settings size={18} aria-hidden />}>Organization settings</MenuItem>
               <MenuItem close={close} href="/app/settings/ai-provider/" icon={<Sparkles size={18} aria-hidden />}>AI provider</MenuItem>
               <MenuItem close={close} href={`mailto:${SUPPORT}`} external hint={SUPPORT} icon={<CircleHelp size={18} aria-hidden />}>Help and support</MenuItem>
-              <MenuItem close={close} onSelect={toggleTheme} hint="Light or dark" icon={<Moon size={18} aria-hidden />}>Switch colour theme</MenuItem>
+              <MenuDivider />
+              <p className="px-2 pt-2 font-semibold">Display</p>
+              {(["light", "dark", "auto"] as const).map(mode =>
+                <MenuItem key={mode} close={close} onSelect={() => setDisplay(mode)} icon={<Moon size={18} aria-hidden />}>
+                  {mode === "auto" ? "Use system theme" : mode === "dark" ? "Dark" : "Light"}
+                </MenuItem>)}
               <MenuItem close={close} onSelect={() => void signOut()} icon={<LogOut size={18} aria-hidden />}>Sign out</MenuItem>
               <div className="mt-1 border-t border-divider pt-2">{legal}</div>
             </>}
