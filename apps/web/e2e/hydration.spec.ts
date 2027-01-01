@@ -52,3 +52,19 @@ for (const path of ["/contact/", "/login/"]) {
     expect(small).toEqual([]);
   });
 }
+
+test("missing page offers two rows of mobile recovery links", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/404.html");
+  const links = page.getByRole("navigation", { name: "Popular pages" }).getByRole("link");
+  await expect(links).toHaveCount(4);
+  const boxes = await links.evaluateAll((items) => items.map((item) => {
+    const { top, height } = item.getBoundingClientRect();
+    return { top, height, path: item.getAttribute("href") };
+  }));
+  expect(boxes.map(({ path }) => path)).toEqual(["/", "/product/", "/guides/", "/login/"]);
+  expect(boxes.every(({ height }) => height >= 44)).toBe(true);
+  expect(boxes[0].top).toBe(boxes[1].top);
+  expect(boxes[2].top).toBe(boxes[3].top);
+  expect(boxes[2].top).toBeGreaterThan(boxes[0].top);
+});
