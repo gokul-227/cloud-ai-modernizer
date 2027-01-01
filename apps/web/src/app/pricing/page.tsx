@@ -105,11 +105,11 @@ export default function Page() {
 
         <div className="grid gap-3 md:grid-cols-3">
           {[
-            { href: "/product/bring-your-own-ai-key/", icon: KeyRound, title: "How your AI key is protected", tile: "from-pink-500 to-fuchsia-500" },
-            { href: "/product/code-review/", icon: Workflow, title: "How code review works", tile: "from-amber-500 to-orange-400" },
-            { href: "/product/migration-plans/", icon: Network, title: "What a migration plan includes", tile: "from-sky-500 to-blue-500" },
-          ].map(({ href, icon: Icon, title}) => (
-            <Link key={href} href={href} className="panel flex items-center gap-3 p-4 font-semibold hover:bg-hover"><span className={`grid size-10 shrink-0 place-items-center rounded-full bg-tint text-link`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
+            { href: "/product/bring-your-own-ai-key/", icon: KeyRound, title: "How your AI key is protected", tile: "plum" as Tone },
+            { href: "/product/code-review/", icon: Workflow, title: "How code review works", tile: "orange" as Tone },
+            { href: "/product/migration-plans/", icon: Network, title: "What a migration plan includes", tile: "teal" as Tone },
+          ].map(({ href, icon: Icon, title, tile }) => (
+            <Link key={href} href={href} className="panel lift flex items-center gap-3 p-4 font-semibold hover:bg-hover"><span className={`grid size-10 shrink-0 place-items-center rounded-xl text-white ${TONE_SOLID[tile]}`}><Icon size={19} aria-hidden /></span><span className="flex-1">{title}</span><ArrowRight size={18} className="text-link" aria-hidden /></Link>
           ))}
         </div>
       </div>

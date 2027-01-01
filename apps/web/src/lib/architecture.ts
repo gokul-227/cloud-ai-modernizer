@@ -151,22 +151,29 @@ export const STRATEGY_LABEL: Record<string, string> = {
 /** Visual style per component kind; colours are shared by the table badges and the Mermaid classes. */
 export type KindStyle = { label: string; fill: string; stroke: string; badge: string };
 const STYLE = (label: string, fill: string, stroke: string, badge: string): KindStyle => ({ label, fill, stroke, badge });
+// Palette categories: compute orange, frontend coral, data teal, messaging and external gold, AI plum, identity ink.
+const ORANGE = ["#fff1ea", "#b5512f", "bg-cat-orange-soft text-cat-orange"] as const;
+const CORAL = ["#fbe9e1", "#9f3f22", "bg-cat-coral-soft text-cat-coral"] as const;
+const TEAL = ["#e3f4f1", "#0f766e", "bg-cat-teal-soft text-cat-teal"] as const;
+const GOLD = ["#fdf3e1", "#8a5a00", "bg-cat-gold-soft text-cat-gold"] as const;
+const PLUM = ["#f5eaf6", "#7e3a83", "bg-cat-plum-soft text-cat-plum"] as const;
+const INK = ["#ece9e4", "#1f1b16", "bg-cat-ink-soft text-cat-ink"] as const;
 export const KIND_STYLE: Record<string, KindStyle> = {
-  service: STYLE("Service", "#e0f2fe", "#0284c7", "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200"),
-  frontend: STYLE("Frontend", "#e0e7ff", "#4f46e5", "bg-indigo-50 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"),
-  worker: STYLE("Worker", "#e0f2fe", "#0369a1", "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200"),
-  function: STYLE("Function", "#e0f2fe", "#0369a1", "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200"),
-  cron: STYLE("Scheduled", "#e0f2fe", "#0369a1", "bg-sky-50 text-sky-800 dark:bg-sky-950 dark:text-sky-200"),
-  database: STYLE("Database", "#dcfce7", "#16a34a", "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"),
-  cache: STYLE("Cache", "#dcfce7", "#15803d", "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"),
-  storage: STYLE("Storage", "#dcfce7", "#15803d", "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"),
-  search: STYLE("Search", "#dcfce7", "#15803d", "bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"),
-  queue: STYLE("Queue", "#ffedd5", "#ea580c", "bg-orange-50 text-orange-800 dark:bg-orange-950 dark:text-orange-200"),
-  ai: STYLE("AI model", "#f3e8ff", "#9333ea", "bg-purple-50 text-purple-800 dark:bg-purple-950 dark:text-purple-200"),
-  identity: STYLE("Identity", "#fce7f3", "#db2777", "bg-pink-50 text-pink-800 dark:bg-pink-950 dark:text-pink-200"),
+  service: STYLE("Service", ...ORANGE),
+  frontend: STYLE("Frontend", ...CORAL),
+  worker: STYLE("Worker", ...ORANGE),
+  function: STYLE("Function", ...ORANGE),
+  cron: STYLE("Scheduled", ...ORANGE),
+  database: STYLE("Database", ...TEAL),
+  cache: STYLE("Cache", ...TEAL),
+  storage: STYLE("Storage", ...TEAL),
+  search: STYLE("Search", ...TEAL),
+  queue: STYLE("Queue", ...GOLD),
+  ai: STYLE("AI model", ...PLUM),
+  identity: STYLE("Identity", ...INK),
   config: STYLE("Config", "#f1f5f9", "#64748b", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"),
-  network: STYLE("Network", "#ccfbf1", "#0d9488", "bg-teal-50 text-teal-800 dark:bg-teal-950 dark:text-teal-200"),
-  external: STYLE("External", "#fef9c3", "#ca8a04", "bg-yellow-50 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-200"),
+  network: STYLE("Network", ...TEAL),
+  external: STYLE("External", ...GOLD),
 };
 const DEFAULT_STYLE = STYLE("Other", "#f8fafc", "#94a3b8", "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300");
 export function kindStyle(kind: string): KindStyle {

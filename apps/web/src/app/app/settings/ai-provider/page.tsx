@@ -205,7 +205,7 @@ export default function AIProviders() {
               <ol className="mb-4 grid gap-3 md:grid-cols-3">
                 {STEPS.map(([title, text], i) => (
                   <li key={title} className="rounded-lg bg-slate-50 p-3 dark:bg-slate-800">
-                    <span className={`grid size-8 place-items-center rounded-full font-bold bg-pressed text-fg`} aria-hidden>{i + 1}</span>
+                    <span className="brand-gradient grid size-8 place-items-center rounded-full font-bold" aria-hidden>{i + 1}</span>
                     <p className="mt-2 font-semibold">{title}</p>
                     <p className="mt-1 text-xs text-fg-muted">{text}</p>
                   </li>
