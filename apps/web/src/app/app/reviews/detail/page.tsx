@@ -12,7 +12,6 @@ import Link from "next/link";
 import { Suspense, useMemo, useState, useSyncExternalStore } from "react";
 import { FindingPicker } from "@/components/review/FindingPicker";
 import { TabBar, useHashTab } from "@/components/Tabs";
-import { ScoreRing, SeverityBadges } from "@/components/review/Score";
 import { cloudLabel, stageLabel } from "@/components/review/ReviewRow";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
@@ -31,9 +30,12 @@ import { ModuleGraph, type ModuleGraphData } from "@/components/review/ModuleGra
 import { useMe } from "@/lib/hooks";
 import { AiNudge } from "@/components/review/AiNudge";
 import { Pipeline } from "./Pipeline";
+import { ReportHero, verdict } from "@/components/review/ReportHero";
+import { AreaCards } from "@/components/review/AreaCards";
+import "./report.css";
 import { ArrowLeft } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
-import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, Select, fmtDate, sentence } from "@/components/ui";
 import {
   AREAS,
   AREA_LABEL,
@@ -52,7 +54,7 @@ import { architectureView } from "@/lib/architecture";
 import { cloudView } from "@/lib/cloudOptions";
 import { costView } from "@/lib/costView";
 import { pullRequestOf, visibleAreas } from "@/lib/github";
-import { highRisk, anyRetryPending, findingMeta, groupFindings, SEV_TONE, countsSummary } from "@/lib/reviewDetails";
+import { anyRetryPending, findingMeta, groupFindings, SEV_TONE, countsSummary } from "@/lib/reviewDetails";
 
 
 function scoreColor(v: number) {
@@ -320,37 +322,25 @@ function Report() {
   const pr = pullRequestOf(r.profile);
   const archView = architectureView(prof);
   const areas = visibleAreas(AREAS, r);
+  const openRows = findings.data?.filter((f) => f.status === "open");
+  const criticalOpen = openRows ? openRows.some((f) => f.severity === "critical") : !!r.finding_counts?.critical;
 
   return (
     <>
-      <PageHeader scene="reviews"
+      <ReportHero
+        compact={done && tab !== "overview"}
         crumbs={[["Reviews", "/app/reviews/"]]}
         title={project.data ? `${project.data.name} review` : "Product review"}
-        description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
-        actions={project.data && <><Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>{r.status==="completed" && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}#migration`}>Migration plan</Link>}</>}
-      />
+        headline={done ? (findings.data || findings.error ? verdict(openRows, r) : undefined) : running ? "Your review is running" : "This review did not finish"}
+        meta={`${fmtDate(r.finished_at ?? r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}
+        status={<Badge tone={statusTone(r.status)}>{sentence(r.status)}</Badge>}
+        score={done ? r.overall_score : undefined}
+        warn={criticalOpen}
+        checked={r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} of ${r.coverage.score_coverage.total}` : undefined}
+        actions={project.data && <><Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}`}>Open project</Link>{done && <Link className="action soft" href={`/app/projects/detail/?id=${r.project_id}#migration`}>Migration plan</Link>}</>}
+      >{done && <Celebrate id={r.id} />}</ReportHero>
       {isSample(project.data) && <SampleNotice />}
-      <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
-        {tab !== "findings" && <div className="flex flex-wrap items-center gap-4 p-4">
-          <ScoreRing score={done ? r.overall_score : null} size={88} />
-          {done && <Celebrate id={r.id} />}
-          <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold">{done ? "Overall health" : running ? "Your review is running" : "This review did not finish"}</p>
-            <p className="text-sm text-fg-muted">{done ? "Select an area to see its findings." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge tone={statusTone(r.status)}>{sentence(r.status)}</Badge>
-              {r.finished_at && <span className="text-xs text-fg-muted">{done ? "Finished" : "Stopped"} {fmtDate(r.finished_at)}</span>}
-              {done && <SeverityBadges counts={r.finding_counts} empty="No findings" />}
-            </div>
-          </div>
-          {done && <dl className="grid grid-cols-3 gap-x-6 gap-y-1 text-sm">
-            <div><dt className="text-xs text-fg-muted">Critical + high</dt><dd className="text-xl font-bold tabular-nums">{highRisk(r)}</dd></div>
-            <div><dt className="text-xs text-fg-muted">Open findings</dt><dd className="text-xl font-bold tabular-nums">{findings.data ? findings.data.filter((f) => f.status === "open").length : findings.error ? "–" : "…"}</dd></div>
-            <div><dt className="text-xs text-fg-muted">Areas checked</dt><dd className="text-xl font-bold tabular-nums">{r.coverage.score_coverage ? `${r.coverage.score_coverage.analysed} of ${r.coverage.score_coverage.total}` : "–"}</dd></div>
-          </dl>}
-        </div>}
-        {done && <TabBar label="Report sections" active={tab} items={REPORT_TABS.filter((t) => t.key !== "pipelines" || r.profile.pipelines).map((t) => t.key === "findings" ? { ...t, count: findings.data?.filter((f) => f.status === "open").length } : t)} />}
-      </section>
+      {done && <div className="panel rv-tabs mb-4 overflow-hidden"><TabBar label="Report sections" active={tab} items={REPORT_TABS.filter((t) => t.key !== "pipelines" || r.profile.pipelines).map((t) => t.key === "findings" ? { ...t, count: openRows?.length } : t)} /></div>}
       {done && tab === "overview" && (findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : <Priorities rows={findings.data ?? []} canTriage={canTriage} />)}
       
       {pr && (
@@ -408,36 +398,15 @@ function Report() {
       {done && (
         <div className="space-y-3">
           {tab === "overview" && <>
-          <div id="review-scores" className="scroll-mt-20"><Card title="Scores by area">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              {areas.map((a) => {
-                const v = r.scores[a];
-                return (
-                  <button
-                    key={a}
-                    onClick={() => {
-                      setArea(area === a ? "all" : a);
-                      if (area !== a) location.hash = "findings";
-                    }}
-                    data-score={v == null ? "none" : v >= 90 ? "good" : v >= 60 ? "fair" : "poor"}
-                    title={`Show ${AREA_LABEL[a]} findings`}
-                    aria-pressed={area === a}
-                    className={clsx("flex flex-col justify-start rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
-                  >
-                    <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
-                    <div className={"score-value text-2xl font-bold"}>{v ?? "—"}</div>
-                    {v == null && <div className="text-xs text-slate-500">Not checked</div>}
-                  </button>
-                );
-              })}
-            </div>
-          </Card></div>
+          <AreaCards areas={areas} scores={r.scores} picked={area} addHref={isSample(project.data) ? undefined : `/app/projects/detail/?id=${r.project_id}#repository`}
+            onPick={(a) => { setArea(a); location.hash = "findings"; }} />
+          {!r.coverage.ai?.used && r.coverage.ai?.reason && r.coverage.ai.reason !== "no sources" && <AiNudge reason={r.coverage.ai.reason} />}
 
           <details id="review-explanation">
-            <summary className="cursor-pointer p-3 font-semibold">Summary, scoring and coverage</summary>
+            <summary className="rv-more">Summary, scoring and coverage</summary>
           <div className="grid items-start gap-3 xl:grid-cols-3">
             <div id="review-health" className="scroll-mt-20"><Card title="Overall health">
-              <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>
+              <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(criticalOpen ? Math.min(r.overall_score, 79) : r.overall_score))}>
                 {r.overall_score != null ? Math.round(r.overall_score) : "—"}
                 <span className="text-lg text-slate-500">/100</span>
               </div>
@@ -472,13 +441,12 @@ function Report() {
                 </p>
               )}
               {r.coverage.ai?.partial && !cloudOptionsPending(r) && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis partial: {r.coverage.ai.partial_reason}</p>}
-              {!r.coverage.ai?.used && r.coverage.ai?.reason && r.coverage.ai.reason !== "no sources" && <AiNudge reason={r.coverage.ai.reason} />}
               {r.coverage.dependencies?.error && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{r.coverage.dependencies.error}</p>}
             </Card>
           </div>
 
-          </details>
           <CoveragePanel coverage={r.coverage} />
+          </details>
 
           {!!ai?.requirements_refined?.length && (
             <Card title={ai.requirements_basis === "inferred_from_code" ? "Inferred product capabilities" : "Refined requirements"}>
