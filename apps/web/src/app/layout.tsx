@@ -1,5 +1,6 @@
 import { brandColors } from "@/lib/brandColors";
 import type { Metadata, Viewport } from "next";
+import { ViewTransition } from "react";
 import "./globals.css";
 import { Providers } from "./providers";
 
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="font-sans">
-        <Providers>{children}</Providers>
+        <Providers><ViewTransition>{children}</ViewTransition></Providers>
       </body>
     </html>
   );

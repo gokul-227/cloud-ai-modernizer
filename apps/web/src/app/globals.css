@@ -85,6 +85,13 @@
   --cat-teal: #0f5e58; --cat-teal-soft: #e3f4f1; --cat-teal-grad: linear-gradient(135deg, #0f766e, #2dd4bf);
   --cat-plum: #6b2f70; --cat-plum-soft: #f5eaf6; --cat-plum-grad: linear-gradient(135deg, #7e3a83, #c084fc);
   --cat-ink: #1f1b16; --cat-ink-soft: #ece9e4; --cat-ink-grad: linear-gradient(135deg, #1f1b16, #57534e);
+  /* Motion: four durations and two easings shared by every animation. */
+  --dur-1: 120ms; --dur-2: 200ms; --dur-3: 400ms; --dur-4: 700ms;
+  --ease-calm: cubic-bezier(.2, .8, .2, 1); --ease-pop: cubic-bezier(.34, 1.56, .64, 1);
+  /* Orange-gold mesh for hero areas; only its position moves. Dark text on it stays above 4.5:1. */
+  --mesh: radial-gradient(40% 55% at 12% 18%, rgb(233 162 59 / 42%), transparent 70%), radial-gradient(45% 60% at 86% 12%, rgb(217 119 87 / 40%), transparent 70%),
+    radial-gradient(50% 60% at 70% 92%, rgb(245 196 107 / 38%), transparent 70%), radial-gradient(35% 45% at 30% 88%, rgb(181 81 47 / 22%), transparent 70%), #fff6ef;
+  --deep: #1f1b16; --deep-2: #2b231d;
 }
 .dark {
   color-scheme: dark;
@@ -104,6 +111,9 @@
   --cat-teal: #5eead4; --cat-teal-soft: rgb(20 184 166 / 16%);
   --cat-plum: #e8a8ef; --cat-plum-soft: rgb(192 132 252 / 16%);
   --cat-ink: #e2e5e9; --cat-ink-soft: rgb(255 255 255 / 9%); --cat-ink-grad: linear-gradient(135deg, #57534e, #a8a29e);
+  --mesh: radial-gradient(40% 55% at 12% 18%, rgb(233 162 59 / 22%), transparent 70%), radial-gradient(45% 60% at 86% 12%, rgb(217 119 87 / 26%), transparent 70%),
+    radial-gradient(50% 60% at 70% 92%, rgb(245 196 107 / 16%), transparent 70%), radial-gradient(35% 45% at 30% 88%, rgb(181 81 47 / 20%), transparent 70%), #211c19;
+  --deep: #141110; --deep-2: #1f1915;
   --color-slate-500: #b0b3b8;
   --color-slate-600: #b0b3b8;
   --color-slate-700: #c8cbcf;
@@ -181,10 +191,65 @@
 @utility hero-gradient {
   background: var(--gradient-hero);
 }
-/* Cards that lead somewhere rise a little on hover. */
+/* Cards that lead somewhere rise a little on hover; their picture zooms and a gradient rim glows. */
 @utility lift {
   @apply transition-[box-shadow,translate] duration-150 hover:-translate-y-0.5 hover:shadow-raise motion-reduce:hover:translate-y-0;
 }
+@utility glow {
+  position: relative; isolation: isolate;
+  &::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; pointer-events: none;
+    background: var(--gradient-hero); opacity: 0; transition: opacity var(--dur-2) var(--ease-calm);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  &:is(:hover, :focus-within)::after { opacity: 1; }
+  & :is(.zoom) { transition: transform var(--dur-3) var(--ease-calm); }
+  &:hover :is(.zoom) { transform: scale(1.05); }
+}
+/* Buttons press in a little. */
+@utility press {
+  transition: transform var(--dur-1) var(--ease-calm), filter var(--dur-1);
+  &:active { transform: scale(.97); }
+}
+/* Hero mesh; the moving layer is the background position only. */
+@utility mesh {
+  background: var(--mesh); background-size: 160% 160%; background-position: 0% 0%;
+  --text-secondary: var(--head-muted); --link: var(--head-link);
+}
+/* Dark contrast band for depth. Tokens inside are re-pointed so text stays readable. */
+@utility deep {
+  background: radial-gradient(60% 80% at 85% 0%, rgb(217 119 87 / 30%), transparent 70%), radial-gradient(50% 70% at 0% 100%, rgb(233 162 59 / 16%), transparent 70%), linear-gradient(160deg, var(--deep), var(--deep-2));
+  color: #f3ede8; --text-primary: #f3ede8; --text-secondary: #cfc6bf; --link: #ffb594; --bg-surface: rgb(255 255 255 / 7%); --divider: rgb(255 255 255 / 14%);
+}
+@keyframes aurora { 0% { background-position: 0% 0% } 50% { background-position: 100% 40% } 100% { background-position: 30% 100% } }
+@keyframes float { 0%, 100% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(0, -8px, 0) } }
+@keyframes reveal { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none } }
+@keyframes draw { from { stroke-dashoffset: var(--len, 200) } to { stroke-dashoffset: 0 } }
+@keyframes beam { 0% { transform: translate3d(0, -100%, 0); opacity: 0 } 15%, 85% { opacity: 1 } 100% { transform: translate3d(0, 900%, 0); opacity: 0 } }
+@keyframes check { from { stroke-dashoffset: 24 } to { stroke-dashoffset: 0 } }
+@keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+/* All motion lives behind no-preference: with reduced motion nothing moves and everything is visible. */
+@media (prefers-reduced-motion: no-preference) {
+  .mesh[data-motion="on"] { animation: aurora 26s ease-in-out infinite alternate; }
+  [data-motion="on"] .float { animation: float 6s ease-in-out infinite; }
+  [data-motion="on"] .float:nth-of-type(2n) { animation-duration: 7.5s; animation-delay: -2s; }
+  [data-motion="on"] .float:nth-of-type(3n) { animation-duration: 9s; animation-delay: -4s; }
+  [data-motion="on"] .beam { animation: beam 2.6s var(--ease-calm) infinite; }
+  .rise { animation: rise var(--dur-3) var(--ease-calm) both; }
+  .draw { stroke-dasharray: var(--len, 200); animation: draw var(--dur-4) var(--ease-calm) both; }
+  .grow { transform-origin: left; animation: grow var(--dur-4) var(--ease-calm) both; }
+  .check-draw { stroke-dasharray: 24; animation: check var(--dur-3) var(--ease-calm) both; }
+  .parallax { transition: transform var(--dur-3) var(--ease-calm); transform: translate3d(calc(var(--px, 0) * var(--depth, 10px)), calc(var(--py, 0) * var(--depth, 10px)), 0); }
+  /* Sections and cards reveal once as they scroll in. Content is in the page and visible without this. */
+  @supports (animation-timeline: view()) {
+    .reveal, .reveal-each > * { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+    .reveal-each > :nth-child(3n+2) { animation-range: entry 8% entry 68%; }
+    .reveal-each > :nth-child(3n+3) { animation-range: entry 16% entry 76%; }
+  }
+  ::view-transition-old(root) { animation: var(--dur-2) var(--ease-calm) both rise reverse; }
+  ::view-transition-new(root) { animation: var(--dur-3) var(--ease-calm) both rise; }
+}
+[data-motion="paused"] *, [data-motion="paused"] { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 @keyframes pop-in { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
 @keyframes confetti { 0% { transform: translate(0,0) rotate(0); opacity: 1 } 100% { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0 } }
 @utility action {
