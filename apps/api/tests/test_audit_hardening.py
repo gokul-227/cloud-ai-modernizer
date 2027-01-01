@@ -142,7 +142,7 @@ async def test_repository_answers_on_shared_ai_keys_are_capped_per_day(client, m
 
     calls = []
 
-    async def complete(settings, system, user, max_tokens):
+    async def complete(settings, system, user, max_tokens, question):
         calls.append(1)
         return {"claims": [{"id": 0, "text": "It serves the API."}]}, "platform:test"
 

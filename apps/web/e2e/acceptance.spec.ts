@@ -74,7 +74,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   await page.getByText("Upload code (.zip)").click();
   await page.getByLabel("Code archive").setInputFiles({ name: "orders.zip", mimeType: "application/zip", buffer: FIXTURE });
   await expect(page.getByText("Selected: orders.zip")).toBeVisible();
-  await expect(page.getByText(/archives and indexes expire after 30 days/)).toBeVisible();
+  await expect(page.getByText(/archives and indexes are kept until deleted/)).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByLabel("Product stage")).toBeVisible();
   await page.getByLabel("Preferred cloud").selectOption("aws");

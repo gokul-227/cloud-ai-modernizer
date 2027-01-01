@@ -7,7 +7,9 @@ from acf.ratelimit import RateLimiter
 
 
 @pytest.mark.parametrize("path", ["projects/id/reviews", "auth/demo-token", "repo/ask", "repo/wiki", "mcp"])
-async def test_local_budget(path, caplog):
+async def test_local_budget(path, monkeypatch):
+    warning = Mock()
+    monkeypatch.setattr("acf.ratelimit.log.warning", warning)
     limiter = RateLimiter("redis://localhost", 600, auth_per_minute=5)
     limiter._redis = Mock()
     limiter._redis.pipeline.side_effect = OSError()
@@ -20,4 +22,4 @@ async def test_local_budget(path, caplog):
     response = await limiter.check(request(path))
     assert response and response.status_code == 429
     assert await limiter.check(request("projects")) is None
-    assert len(caplog.records) == 1
+    warning.assert_called_once()
