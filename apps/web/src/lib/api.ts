@@ -6,6 +6,11 @@ export const absoluteApiUrl = (path: string, base: string = API_URL) =>
   new URL(path, base || (typeof window === "undefined" ? "http://localhost" : window.location.origin)).href;
 const TOKEN_KEY = "acf.token";
 const ORG_KEY = "acf.org";
+// Set when the session can be renewed. The refresh token itself is an HttpOnly cookie that page scripts
+// never see (docs/security/session-storage.md); older sessions may still hold the token here until their
+// first renewal moves it into the cookie.
+const REFRESH_KEY = "acf.refresh";
+const IN_COOKIE = "cookie";
 
 export class ApiError extends Error {
   constructor(
@@ -22,20 +27,22 @@ export class ApiError extends Error {
 export const session = {
   token: () => (typeof window === "undefined" ? null : localStorage.getItem(TOKEN_KEY)),
   setToken(t: string | null) {
-    localStorage.removeItem("acf.refresh");
+    localStorage.removeItem(REFRESH_KEY);
     if (t) localStorage.setItem(TOKEN_KEY, t);
     else localStorage.removeItem(TOKEN_KEY);
   },
   save(pair: TokenPair) {
     session.setToken(pair.access_token);
-    localStorage.setItem("acf.refresh", pair.refresh_token);
+    localStorage.setItem(REFRESH_KEY, IN_COOKIE);
   },
   async logout() {
     try {
-      if (localStorage.getItem("acf.refresh")) {
-        const token = await freshToken();
-        if (token) await fetch(API_URL + "/api/v1/auth/workos/logout", {
-          method: "POST", headers: { Authorization: "Bearer " + token }, keepalive: true, signal: AbortSignal.timeout(5000),
+      if (localStorage.getItem(REFRESH_KEY)) {
+        // Called even when renewal fails: the answer removes the refresh cookie either way.
+        const token = await freshToken().catch(() => null);
+        await fetch(API_URL + "/api/v1/auth/workos/logout", {
+          method: "POST", headers: token ? { Authorization: "Bearer " + token } : {}, credentials: "include",
+          keepalive: true, signal: AbortSignal.timeout(5000),
         });
       }
     } catch { /* Local sign-out must also work offline. */ }
@@ -45,11 +52,12 @@ export const session = {
   setOrg: (o: string | null) => (o ? localStorage.setItem(ORG_KEY, o) : localStorage.removeItem(ORG_KEY)),
 };
 
-export type TokenPair = { access_token: string; refresh_token: string; new_org?: string | null };
+/** The refresh token arrives as an HttpOnly cookie; the body field stays null. */
+export type TokenPair = { access_token: string; refresh_token?: string | null; new_org?: string | null };
 
 export function refreshDelay() {
   const part = session.token()?.split(".")[1];
-  if (!part || !localStorage.getItem("acf.refresh")) return null;
+  if (!part || !localStorage.getItem(REFRESH_KEY)) return null;
   try {
     const { exp } = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
     return Number.isFinite(exp) ? exp * 1000 - Date.now() - 60000 : null;
@@ -61,14 +69,15 @@ export async function freshToken(): Promise<string | null> {
   const delay = refreshDelay();
   if (delay === null || delay > 0) return session.token();
   async function rotate() {
-    const refresh_token = localStorage.getItem("acf.refresh");
-    if (refresh_token && (refreshDelay() ?? 1) <= 0) {
-      const pair = await api<TokenPair>("/api/v1/auth/workos/refresh", { body: { refresh_token }, org: false });
-      if (localStorage.getItem("acf.refresh") === refresh_token) session.save(pair);
+    const stored = localStorage.getItem(REFRESH_KEY);
+    if (stored && (refreshDelay() ?? 1) <= 0) {
+      const body = stored === IN_COOKIE ? {} : { refresh_token: stored };
+      const pair = await api<TokenPair>("/api/v1/auth/workos/refresh", { body, org: false });
+      if (localStorage.getItem(REFRESH_KEY) === stored) session.save(pair);
     }
     return session.token();
   }
-  refreshing ??= (navigator.locks ? navigator.locks.request("acf.refresh", rotate).then(value => value) : rotate())
+  refreshing ??= (navigator.locks ? navigator.locks.request(REFRESH_KEY, rotate).then(value => value) : rotate())
     .finally(() => { refreshing = undefined; });
   return refreshing;
 }
@@ -106,7 +115,8 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   }
   const res = await fetch(`${API_URL}${path}`, {
     method: opts.method ?? (opts.body !== undefined ? "POST" : "GET"),
-    headers, signal,
+    // Sign-in answers set and read the refresh cookie, also when the API is on another local port.
+    headers, signal, credentials: authRequest ? "include" : undefined,
     body: opts.body instanceof FormData ? opts.body : JSON.stringify(opts.body),
   }).catch((error) => {
     checkTimeout();

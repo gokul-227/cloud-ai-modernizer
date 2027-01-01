@@ -1,7 +1,7 @@
 import { downloadMyData } from "./account";
 import { downloadExport } from "./reportExport";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ApiError, session, uploadArchive } from "./api";
+import { api, ApiError, freshToken, session, uploadArchive } from "./api";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -57,20 +57,44 @@ describe("api client", () => {
   });
 });
 
-it("rotates an expiring WorkOS pair once across simultaneous requests", async () => {
+it("rotates an expiring WorkOS session once across simultaneous requests, through the cookie", async () => {
   const old = btoa(JSON.stringify({ exp: Date.now() / 1000 + 30 }));
-  session.save({ access_token: "test." + old + ".test", refresh_token: crypto.randomUUID() });
-  const next = { access_token: crypto.randomUUID(), refresh_token: crypto.randomUUID() };
+  session.save({ access_token: "test." + old + ".test", refresh_token: null });
+  expect(localStorage.getItem("acf.refresh")).toBe("cookie");
+  const next = { access_token: crypto.randomUUID(), refresh_token: null };
   const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async path =>
     Response.json(String(path).endsWith("/refresh") ? next : {}));
   await Promise.all([api("/one"), api("/two")]);
   expect(fetcher).toHaveBeenCalledTimes(3);
   expect(fetcher.mock.calls[0][0]).toContain("/workos/refresh");
+  expect(fetcher.mock.calls[0][1]).toMatchObject({ credentials: "include", body: "{}" });
   expect(session.token()).toBe(next.access_token);
-  expect(localStorage.getItem("acf.refresh")).toBe(next.refresh_token);
+  expect(JSON.stringify(localStorage)).not.toContain("refresh_token");
   await session.logout();
   expect(fetcher.mock.calls[3][0]).toContain("/workos/logout");
+  expect(fetcher.mock.calls[3][1]).toMatchObject({ credentials: "include" });
   expect(localStorage.getItem("acf.refresh")).toBeNull();
+});
+
+it("moves a refresh token kept by an older release into the cookie on first renewal", async () => {
+  const old = btoa(JSON.stringify({ exp: Date.now() / 1000 + 30 }));
+  session.setToken("test." + old + ".test");
+  localStorage.setItem("acf.refresh", "legacy-refresh-token");
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ access_token: "new", refresh_token: null }));
+  expect(await freshToken()).toBe("new");
+  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({ refresh_token: "legacy-refresh-token" });
+  expect(localStorage.getItem("acf.refresh")).toBe("cookie");
+});
+
+it("still asks the API to drop the refresh cookie when renewal fails at sign-out", async () => {
+  const old = btoa(JSON.stringify({ exp: Date.now() / 1000 - 30 }));
+  session.save({ access_token: "test." + old + ".test" });
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async path =>
+    String(path).endsWith("/refresh") ? Response.json({ title: "Unauthorized" }, { status: 401 }) : new Response(null, { status: 401 }));
+  await session.logout();
+  const logout = fetcher.mock.calls.find(([path]) => String(path).endsWith("/workos/logout"));
+  expect(logout?.[1]).toMatchObject({ credentials: "include", headers: {} });
+  expect(session.token()).toBeNull();
 });
 
 it("does not submit an invitation to a different organization after a tab switch", async () => {

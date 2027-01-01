@@ -20,6 +20,7 @@ class ProblemError(Exception):
     def __init__(self, status: int, code: str, title: str, detail: str | None = None, **extra: Any) -> None:
         super().__init__(detail or title)
         self.status, self.code, self.title, self.detail, self.extra = status, code, title, detail, extra
+        self.headers: dict[str, str] = {}  # sent with the problem response (for example, clearing a cookie)
 
 
 class NotFound(ProblemError):
@@ -59,7 +60,9 @@ def _body(status: int, code: str, title: str, detail: str | None, request: Reque
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ProblemError)
     async def _problem(request: Request, exc: ProblemError) -> JSONResponse:
-        return _body(exc.status, exc.code, exc.title, exc.detail, request, **exc.extra)
+        response = _body(exc.status, exc.code, exc.title, exc.detail, request, **exc.extra)
+        response.headers.update(exc.headers)
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:

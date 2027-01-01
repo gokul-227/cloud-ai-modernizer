@@ -1,4 +1,6 @@
-"""WorkOS exchanges. Only the browser sees the returned token pair."""
+"""WorkOS exchanges. The browser keeps the short-lived access token; the refresh token lives only in a
+Secure HttpOnly SameSite=Strict cookie scoped to these routes, so page scripts can never read it
+(docs/security/session-storage.md)."""
 
 import secrets
 import time
@@ -12,9 +14,10 @@ from pydantic import BaseModel, EmailStr, Field, SecretStr
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
-from acf.api.deps import IdentityDep, SessionDep, SettingsDep
+from acf.api.deps import SessionDep, SettingsDep, get_identity
 from acf.api.routers.organizations import OrgCreate, create_owned_org
 from acf.auth import Identity, hash_secret, workos_user
+from acf.config import Settings
 from acf.domains.audit.service import Actor, record
 from acf.errors import Conflict, ProblemError, Unauthorized
 
@@ -164,20 +167,61 @@ async def exchange(settings: SettingsDep, session: SessionDep, data: dict[str, A
     ):
         raise Unauthorized("Verify your email before signing in.")
     org = await provision(session, user)
-    return ResponseTokens(
-        access_token=result["access_token"], refresh_token=result["refresh_token"], new_org=str(org) if org else None
-    ).response()
+    return ResponseTokens.issue(settings, result, str(org) if org else None)
+
+
+REFRESH_COOKIE = "acf_refresh"
+REFRESH_PATH = "/api/v1/auth/workos"
+REFRESH_MAX_AGE = 30 * 24 * 3600
 
 
 class ResponseTokens(BaseModel):
+    """What the browser gets: the access token only. `refresh_token` is always null in the body (kept in
+    the shape so a tab still running the previous release keeps working through the cookie)."""
+
     access_token: str
-    refresh_token: str
+    refresh_token: None = None
     new_org: str | None
 
-    def response(self) -> Response:
-        return Response(
-            content=self.model_dump_json(), media_type="application/json", headers={"Cache-Control": "no-store"}
+    @classmethod
+    def issue(cls, settings: Settings, result: dict[str, Any], new_org: str | None = None) -> Response:
+        response = Response(
+            content=cls(access_token=result["access_token"], new_org=new_org).model_dump_json(),
+            media_type="application/json",
+            headers={"Cache-Control": "no-store"},
         )
+        response.set_cookie(
+            REFRESH_COOKIE,
+            result["refresh_token"],
+            max_age=REFRESH_MAX_AGE,
+            path=REFRESH_PATH,
+            secure=_secure(settings),
+            httponly=True,
+            samesite="strict",
+        )
+        return response
+
+
+def _secure(settings: Settings) -> bool:
+    return settings.public_base_url.startswith("https://")
+
+
+def cleared_cookie(settings: Settings) -> str:
+    """A Set-Cookie value that removes the refresh cookie."""
+    response = Response()
+    response.delete_cookie(
+        REFRESH_COOKIE, path=REFRESH_PATH, secure=_secure(settings), httponly=True, samesite="strict"
+    )
+    return response.headers["set-cookie"]
+
+
+def own_origin(request: Request, settings: Settings) -> bool:
+    """The cookie is sent automatically, so a request that uses it must come from one of our own pages
+    (SameSite=Strict already stops other sites; this also covers browsers that ignore it)."""
+    allowed = {
+        u.rstrip("/").lower() for u in (settings.public_base_url, settings.admin_base_url, *settings.cors_origins) if u
+    }
+    return (request.headers.get("origin") or "").rstrip("/").lower() in allowed
 
 
 class Verify(Email):
@@ -212,24 +256,39 @@ async def callback(body: Callback, settings: SettingsDep, session: SessionDep) -
 
 
 class Refresh(BaseModel):
-    refresh_token: SecretStr
+    # Only sent by a browser signed in before the cookie existed; it is moved into the cookie on first use.
+    refresh_token: SecretStr | None = Field(default=None, max_length=4096)
 
 
 @router.post("/refresh")
-async def refresh(body: Refresh, settings: SettingsDep) -> Response:
-    result = await post(
-        settings,
-        "authenticate",
-        {"grant_type": "refresh_token", "refresh_token": body.refresh_token.get_secret_value()},
-    )
-    return ResponseTokens(
-        access_token=result["access_token"], refresh_token=result["refresh_token"], new_org=None
-    ).response()
+async def refresh(request: Request, settings: SettingsDep, body: Refresh | None = None) -> Response:
+    key(settings)
+    if not own_origin(request, settings):
+        raise ProblemError(403, "bad_origin", "Forbidden", "Sign-in can only be renewed from this site.")
+    legacy = body.refresh_token.get_secret_value() if body and body.refresh_token else ""
+    token = request.cookies.get(REFRESH_COOKIE) or legacy
+    try:
+        if len(token) < 16:  # none, or the "null" a tab from the previous release may send
+            raise Unauthorized("Your session has ended. Please sign in again.")
+        result = await post(settings, "authenticate", {"grant_type": "refresh_token", "refresh_token": token})
+    except Unauthorized as exc:
+        exc.headers["set-cookie"] = cleared_cookie(settings)  # a dead token is not worth keeping
+        raise
+    return ResponseTokens.issue(settings, result)
 
 
-@router.post("/logout", status_code=204)
-async def logout(settings: SettingsDep, identity: IdentityDep) -> None:
-    sid = identity.claims.get("sid")
-    if not sid:
-        raise Unauthorized()
-    await post(settings, "sessions/revoke", {"session_id": sid})
+@router.post("/logout", status_code=204, response_model=None)
+async def logout(request: Request, settings: SettingsDep, session: SessionDep) -> Response:
+    # Sign-out must remove the refresh cookie even when the access token has already expired or the
+    # provider cannot be reached, but only for a request from our own pages.
+    clear = {"set-cookie": cleared_cookie(settings)} if own_origin(request, settings) else {}
+    try:
+        identity = await get_identity(request, session, settings)
+        sid = identity.claims.get("sid")
+        if not sid:
+            raise Unauthorized()
+        await post(settings, "sessions/revoke", {"session_id": sid})
+    except ProblemError as exc:
+        exc.headers.update(clear)
+        raise
+    return Response(status_code=204, headers=clear)

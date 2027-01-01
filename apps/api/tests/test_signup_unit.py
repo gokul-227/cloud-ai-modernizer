@@ -100,7 +100,11 @@ async def test_exchanges(monkeypatch):
         create.assert_awaited_once()
         assert create.await_args.args[1].user_id == uid
         assert create.await_args.args[2].name == "example.org"
-        assert (await c.post("refresh", json={"refresh_token": second.json()["refresh_token"]})).status_code == 200
+        # F078: the refresh token is only in the HttpOnly cookie, used from our own origin.
+        assert second.json()["refresh_token"] is None and c.cookies.get("acf_refresh")
+        origin = {"Origin": "http://localhost:3000"}
+        assert (await c.post("refresh", json={}, headers=origin)).status_code == 200
+        assert (await c.post("refresh", json={})).status_code == 403
 
 
 async def test_disabled_provider_is_hidden_and_refused():
