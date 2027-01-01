@@ -35,7 +35,6 @@ import { FindingPanel } from "@/components/review/FindingPanel";
 const DECIDED: Record<Finding["status"], string> = { fixed: "Marked as fixed:", accepted: "Accepted:", dismissed: "Dismissed:", open: "Reopened:" };
 import { ReportHero, verdict } from "@/components/review/ReportHero";
 import { AreaCards } from "@/components/review/AreaCards";
-import "./report.css";
 import { ArrowLeft } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, Select, fmtDate, sentence } from "@/components/ui";

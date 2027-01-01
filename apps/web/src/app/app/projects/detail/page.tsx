@@ -4,9 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Dialog } from "@/components/Dialog";
 import { Suspense, useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, Table, Td, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Field, Input, Loading, Select, SuccessNotice, Table, Td, fmtDate } from "@/components/ui";
 import { projectTabs } from "@/components/ProjectLinks";
-import { Avatar } from "@/components/Avatar";
 import Link from "next/link";
 import { Repository } from "@/components/Repository";
 import { MigrationPlan } from "@/components/MigrationPlan";
@@ -19,7 +18,7 @@ import { useProjectReviews, useSteps, useWorkspaces } from "@/lib/lists";
 import { useAccess } from "@/lib/access";
 import { highRisk } from "@/lib/reviewDetails";
 import { TabBar, useHashTab } from "@/components/Tabs";
-import { ScoreRing } from "@/components/review/Score";
+import { ReportHero } from "@/components/review/ReportHero";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 
 const PROJECT_TABS = [
@@ -65,42 +64,27 @@ function Detail() {
   const can = (permission: string) => access.can(permission, p.workspace_id, p.id);
   const latest = reviews.items?.find((r) => r.status === "completed");
   const workspace = workspaces.data?.items.find((w) => w.id === p.workspace_id)?.name;
-  const figure = (value: string | number | undefined, query: { data?: unknown; error: unknown }) => (query.data ? value ?? "–" : query.error ? "–" : "…");
 
   return (
     <>
-      <section className="panel mb-3 overflow-hidden" aria-label="Project overview">
-        <div className="px-4 pt-4">
-          <PageHeader scene="code"
+      <ReportHero compact
         crumbs={[["Projects", "/app/projects/"]]}
         title={p.name}
-        actions={!can("project:update") ? null : p.archived_at ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate()}>Restore project</Button> : (
-          <Dialog title="Archive project?" trigger={open => <Button variant="secondary" onClick={open}>Archive project</Button>}>
-            {close => <div className="space-y-4"><p>Archive <strong>{p.name}</strong>? The project and its review history will remain available, and you can restore it later.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="primary" loading={archive.isPending} onClick={() => { close(); archive.mutate(); }}>Archive project</Button></div></div>}
-          </Dialog>
-        )}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-4 p-4">
-          <ScoreRing score={latest?.overall_score} size={56} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold">{p.description || "Add code or requirements, then run a review"}</p>
-            <p className="text-sm text-fg-muted">{workspace ? `In ${workspace} · ` : ""}Created {fmtDate(p.created_at)}</p>
-            <div className="mt-2 flex flex-wrap gap-2"><Badge><span className="font-mono">{p.slug}</span></Badge><Badge tone={p.archived_at ? "amber" : "green"}>{p.archived_at ? "Archived" : "Active"}</Badge></div>
-          </div>
-          <dl className="grid grid-cols-3 gap-x-6 text-sm">
-            <div><dt className="text-xs text-fg-muted">Critical + high</dt><dd className="text-xl font-bold tabular-nums">{figure(latest ? highRisk(latest) : "–", reviews)}</dd></div>
-            <div><dt className="text-xs text-fg-muted">Reviews</dt><dd className="text-xl font-bold tabular-nums">{figure(reviews.total, reviews)}</dd></div>
-            <div><dt className="text-xs text-fg-muted">Environments</dt><dd className="text-xl font-bold tabular-nums">{figure(envs.data?.length, envs)}</dd></div>
-          </dl>
-        </div>
-        {!!members.data?.length && <Link href="/app/members/" className="mx-4 mb-3 flex w-fit items-center gap-2 rounded-md px-1 text-sm font-semibold text-fg-muted hover:underline">
-          <span className="flex -space-x-2" aria-hidden>{members.data.slice(0, 5).map(m => <Avatar key={m.user_id} size="sm" name={m.display_name || m.email} id={m.user_id} />)}</span>
-          {members.data.length === 1 ? "1 member" : `${members.data.length} members`} in this organization
-        </Link>}
-        <TabBar label="Project sections" active={tab} items={projectTabs(p.id, latest?.id)} />
-      </section>
-      
+        status={<Badge tone={p.archived_at ? "amber" : "green"}>{p.archived_at ? "Archived" : "Active"}</Badge>}
+        meta={[workspace && `In ${workspace}`, `Created ${fmtDate(p.created_at)}`, reviews.total != null && `${reviews.total} ${reviews.total === 1 ? "review" : "reviews"}`, latest && `${highRisk(latest)} critical or high`, envs.data && `${envs.data.length} ${envs.data.length === 1 ? "environment" : "environments"}`].filter(Boolean).join(" · ")}
+        score={latest ? latest.overall_score : undefined}
+        warn={!!latest?.finding_counts?.critical}
+        actions={<>
+          {latest && <Link className="action soft" href={`/app/reviews/detail/?id=${latest.id}`}>Latest review</Link>}
+          {!!members.data?.length && <Link href="/app/members/" className="action soft">{members.data.length === 1 ? "1 member" : `${members.data.length} members`}</Link>}
+          {!can("project:update") ? null : p.archived_at ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate()}>Restore project</Button> : (
+            <Dialog title="Archive project?" trigger={open => <Button variant="secondary" onClick={open}>Archive project</Button>}>
+              {close => <div className="space-y-4"><p>Archive <strong>{p.name}</strong>? The project and its review history will remain available, and you can restore it later.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="primary" loading={archive.isPending} onClick={() => { close(); archive.mutate(); }}>Archive project</Button></div></div>}
+            </Dialog>
+          )}
+        </>}
+      >{p.description && <p className="rv-hero-desc">{p.description}</p>}</ReportHero>
+      <div className="panel rv-tabs mb-4 overflow-hidden"><TabBar label="Project sections" active={tab} items={projectTabs(p.id, latest?.id)} /></div>
       <ErrorNotice error={archive.error} />
       
       {tab === "repository" && <section id="repository"><Repository projectId={id} /></section>}

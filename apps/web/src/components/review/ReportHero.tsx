@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { ScoreRing } from "./Score";
+import "./report.css";
 import { countWord } from "./areaArt";
 import type { Finding, Review } from "@/lib/api";
 

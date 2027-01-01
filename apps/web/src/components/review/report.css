@@ -52,7 +52,7 @@
   .rv-hero-actions .action { flex: 1; }
 }
 :root.dark .rv-hero { --rv-ink: #fff3ec; background: linear-gradient(120deg, #4a1d10 0%, #5b2a12 45%, #4a1a3c 100%); }
-:root.dark .rv-hero nav a, :root.dark .rv-hero h1 { color: #ffc7ad; }
+:root.dark .rv-hero nav a, :root:root.dark #app-main .rv-hero h1 { color: #ffc7ad; }
 :root.dark .rv-hero nav [aria-current], :root.dark .rv-meta, :root.dark .rv-ring figcaption span { color: #f2d5c8; }
 :root.dark .rv-ring > span { background: rgb(0 0 0 / .35); }
 :root:root.dark .rv-hero-actions .action { color: #fff3ec; background: rgb(255 255 255 / .12); }
@@ -218,3 +218,6 @@
   .rv-nudge > [role="note"] { flex-direction: column; align-items: flex-start; }
 }
 .rv-hero > :last-child:not(.rv-hero-text, .rv-ring) { position: absolute; top: 18px; right: 18px; }
+:root:root #app-main .rv-hero[data-compact] h1 { font-size: clamp(2rem, 3.4vw, 2.75rem); line-height: 1.05; letter-spacing: -.04em; font-weight: 800; color: inherit; }
+.rv-hero-desc { margin-top: 8px; max-width: 60ch; font-size: 1.0625rem; color: #5b3a2c; }
+.dark .rv-hero-desc { color: #f2d5c8; }
