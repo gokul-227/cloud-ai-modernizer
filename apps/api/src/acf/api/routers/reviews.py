@@ -66,9 +66,22 @@ async def _store_archive(
     try:
         snap = await asyncio.to_thread(load_zip, data)
     except ArchiveError as exc:
-        raise ProblemError(422, "invalid_archive", str(exc)) from exc
+        raise ProblemError(422, "invalid_archive", "Invalid archive", str(exc)) from exc
     if not snap.files:
-        raise ProblemError(422, "invalid_archive", "The archive contains no readable files")
+        raise ProblemError(
+            422,
+            "invalid_archive",
+            "Invalid archive",
+            "The archive is empty. Upload a .zip that contains your source code.",
+        )
+    if not any(snap.text_files()):
+        raise ProblemError(
+            422,
+            "no_source_code",
+            "No source code",
+            "The archive has no source code or text files, only images or other binary files. "
+            "Upload a .zip of your source code.",
+        )
     digest = hashlib.sha256(data).hexdigest()
     key = f"sources/{uuid.uuid4()}.zip"
     path = engine.blob_path(settings, ctx.org_id, key)
@@ -157,7 +170,13 @@ async def upload_archive(
     cap = min(settings.max_upload_bytes, plan_mb * 1_000_000)
     data = await file.read(cap + 1)
     if len(data) > cap:
-        raise ProblemError(413, "too_large", f"Archives are limited to {cap // 1_000_000} MB")
+        raise ProblemError(
+            413,
+            "too_large",
+            "Archive too large",
+            f"Archives are limited to {cap // 1_000_000} MB. Leave out dependencies, build output and media "
+            "files, or import the repository from GitHub instead.",
+        )
     return await _store_archive(ctx, settings, p, name or file.filename or "upload.zip", data, None, "archive")
 
 
@@ -206,8 +225,8 @@ async def run_git_import(settings: SettingsDep, org_id: uuid.UUID, source_id: uu
     try:
         data, method = await fetch.fetch_snapshot(ref, settings.max_upload_bytes)
         snap = await asyncio.to_thread(load_zip, data)
-        if not snap.files:
-            raise fetch.FetchError(422, "invalid_archive", "The repository contains no readable files")
+        if not any(snap.text_files()):
+            raise fetch.FetchError(422, "no_source_code", "The repository has no readable source code or text files")
     except (fetch.FetchError, ArchiveError) as exc:
         code = exc.code if isinstance(exc, fetch.FetchError) else "invalid_archive"
         await _finish_import(org_id, source_id, {"status": "failed", "error": str(exc)[:300], "error_code": code})

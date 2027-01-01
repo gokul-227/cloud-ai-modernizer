@@ -81,6 +81,14 @@ def create_app() -> FastAPI:
                 log.info("resumed %d cloud options retries", resumed)
         except Exception:
             log.exception("could not resume cloud options retries")
+        if not settings.review_worker:
+            try:  # reviews this process's predecessor was running are lost: say so instead of spinning
+                from acf.domains.review.engine import fail_interrupted_reviews
+
+                if stopped := await fail_interrupted_reviews():
+                    log.warning("marked %d reviews interrupted by a restart as failed", stopped)
+            except Exception:
+                log.exception("could not mark interrupted reviews")
         from acf.domains.notifications import email
         from acf.domains.review import archive_retention
 

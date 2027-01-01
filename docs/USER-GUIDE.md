@@ -37,6 +37,8 @@ Open the project and add one or more sources:
 ## 4. Run a review
 Click *Run review*. It usually takes a few minutes. If the AI service is busy, the review finishes with the automatic checks first and fills in the AI parts later by itself; the report says so while it waits.
 
+If something goes wrong the page says what to do next: an empty, password-protected or damaged archive, or one without source code, is refused with the reason; an upload that fails or stalls stops with a message; a review interrupted by a service restart is marked as stopped so you can run it again.
+
 ## 5. Read the report
 - **Summary and scores**: one score per area (requirements, architecture, cloud, features, bugs, security, code quality, performance, cost). An area that could not be analysed shows "—" rather than a guess. *Coverage* explains what was checked and which AI model was used.
 - **Architecture**: your current architecture drawn from your configuration and code, and the target architecture on AWS, Azure and Google Cloud, with diagrams, a component-to-service table with evidence, the default and the AI-suggested migration strategy for each component, and migration phases.

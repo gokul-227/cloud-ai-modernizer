@@ -94,7 +94,7 @@ export function responseError(res: Response, data: unknown): ApiError {
   );
 }
 
-type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean };
+type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean; signal?: AbortSignal };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -109,7 +109,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   if (opts.org !== false && org) headers["X-Organization-Id"] = org;
   if (opts.body !== undefined && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
-  const signal = authRequest ? AbortSignal.timeout(30000) : undefined;
+  const signal = opts.signal ?? (authRequest ? AbortSignal.timeout(30000) : undefined);
   function checkTimeout() {
     if (signal?.aborted) throw new Error("Sign-in request timed out. Please try again.");
   }
@@ -369,10 +369,30 @@ export type Finding = {
 export type FindingComment = { id: string; finding_id: string; author_id: string | null; author_name: string | null; body: string; created_at: string };
 
 /** Let fetch supply the multipart boundary while sharing auth and tenant checks. */
+export const UPLOAD_TIMEOUT_MS = 15 * 60_000;
+const SMALLER = "Leave out dependencies, build output and media files, or import the repository from GitHub instead.";
+
+/** Upload a code archive. Every failure ends in a message that says what to do next. */
 export async function uploadArchive(projectId: string, file: File, expectedOrg = session.org()): Promise<Source> {
+  if (file.size === 0) throw new ApiError(422, "invalid_archive", "The file is empty", "The file is empty. Choose the .zip of your project and upload it again.");
   const form = new FormData();
   form.append("file", file);
-  return api<Source>(`/api/v1/projects/${projectId}/sources/archive`, { body: form, expectedOrg });
+  const signal = AbortSignal.timeout(UPLOAD_TIMEOUT_MS);
+  try {
+    return await api<Source>(`/api/v1/projects/${projectId}/sources/archive`, { body: form, expectedOrg, signal });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      // A proxy in front of the API may refuse a large body before the API can explain it.
+      if (error.status === 413 && !error.detail?.includes("GitHub")) {
+        const why = error.detail ? `${error.detail.replace(/\.?$/, ".")}` : "The archive is too large to upload.";
+        throw new ApiError(413, "too_large", "The archive is too large to upload", `${why} ${SMALLER}`);
+      }
+      throw error;
+    }
+    if (signal.aborted) throw new ApiError(408, "upload_timeout", "The upload took too long", `The upload took too long. Check your connection and try again. ${SMALLER}`);
+    if (error instanceof TypeError) throw new ApiError(0, "network_error", "The upload did not reach the server", "The upload did not reach the server. Check your connection and try again.");
+    throw error;
+  }
 }
 
 // ---- Integrations

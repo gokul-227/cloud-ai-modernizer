@@ -201,3 +201,39 @@ it.each([
   });
   await expect(download()).rejects.toThrow("Download timed out. Please try again.");
 });
+
+describe("archive upload failures end in a message with a next step", () => {
+  const file = () => new File(["PK"], "code.zip");
+
+  it("refuses an empty file before sending it", async () => {
+    const request = respond(201, {});
+    await expect(uploadArchive("p", new File([], "code.zip"))).rejects.toMatchObject({ code: "invalid_archive", detail: expect.stringMatching(/upload it again/) });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it("explains a size refusal from the proxy in front of the API", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("<html>413</html>", { status: 413 }));
+    await expect(uploadArchive("p", file())).rejects.toMatchObject({ status: 413, detail: expect.stringMatching(/import the repository from GitHub/) });
+  });
+
+  it("adds the next step to the general request size limit", async () => {
+    respond(413, { code: "too_large", title: "Request too large", detail: "Requests are limited to 50 MB" });
+    await expect(uploadArchive("p", file())).rejects.toMatchObject({ detail: expect.stringMatching(/^Requests are limited to 50 MB\. Leave out dependencies/) });
+  });
+
+  it("keeps the API's own explanation", async () => {
+    respond(422, { code: "no_source_code", title: "Unprocessable", detail: "The archive has no source code or text files." });
+    await expect(uploadArchive("p", file())).rejects.toMatchObject({ code: "no_source_code", detail: "The archive has no source code or text files." });
+  });
+
+  it("turns a dropped connection into a clear message", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("Failed to fetch"));
+    await expect(uploadArchive("p", file())).rejects.toMatchObject({ code: "network_error", detail: expect.stringMatching(/did not reach the server\. Check your connection/) });
+  });
+
+  it("gives up on a stalled upload instead of waiting for ever", async () => {
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort());
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new DOMException("aborted", "AbortError"));
+    await expect(uploadArchive("p", file())).rejects.toMatchObject({ code: "upload_timeout" });
+  });
+});
