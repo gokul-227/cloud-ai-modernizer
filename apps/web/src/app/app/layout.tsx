@@ -229,7 +229,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             return <Link key={key} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
               className={clsx("group relative flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:my-1 lg:flex-row lg:gap-2 lg:rounded-xl", on ? "text-link lg:bg-brand-600 lg:text-white" : "lg:hover:bg-hover")}>
               <Icon size={22} aria-hidden />
-              <span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4 lg:text-[15px]">{label}</span>
+              <span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4 whitespace-nowrap lg:text-[15px]">{label}</span>
               {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-brand-600 lg:hidden" />}
             </Link>;
           })}

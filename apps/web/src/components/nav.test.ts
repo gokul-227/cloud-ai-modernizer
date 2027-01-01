@@ -19,12 +19,12 @@ it("finds working pages on mobile and excludes unavailable tools", () => {
 });
 
 it("gives every page one section: five tabs, and settings behind the gear", () => {
-  expect(TABS.map(s => s.label)).toEqual(["Home", "Projects", "Reviews", "Connections", "Team"]);
+  expect(TABS.map(s => s.label)).toEqual(["Home", "Projects", "Reviews", "Connect", "Team"]);
   expect(SECTIONS.filter(s => !TABS.includes(s)).map(s => s.label)).toEqual(["Settings"]);
   for (const section of SECTIONS) {
     for (const item of section.items) expect(sectionFor(item.href)).toBe(section);
   }
-  expect(sectionFor("/app/integrations/")?.label).toBe("Connections");
-  expect(sectionFor("/app/settings/ai-provider/")?.label).toBe("Connections");
+  expect(sectionFor("/app/integrations/")?.label).toBe("Connect");
+  expect(sectionFor("/app/settings/ai-provider/")?.label).toBe("Connect");
   expect(sectionFor("/app/settings/usage/")?.label).toBe("Settings");
 });

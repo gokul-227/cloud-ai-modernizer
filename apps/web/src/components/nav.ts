@@ -62,7 +62,7 @@ export function searchPages(query: string) {
   return NAV.flatMap(group => group.items).filter(item => item.href && item.label.toLowerCase().includes(term));
 }
 
-// Five places (owner decision 2027-01-01): Home, Projects, Reviews, Connections, Team. Settings is not a tab: it opens
+// Five places (owner decision 2027-01-01): Home, Projects, Reviews, Connect, Team. Settings is not a tab: it opens
 // from the gear and the account menu. Each section's left rail lists only its own pages. `match` decides which
 // section owns the current address.
 export type Section = { key: string; label: string; href: string; match: string[]; /** False: reached from the top bar, not a tab. */ tab?: false; items: { label: string; href: string; permission?: string }[] };
@@ -74,7 +74,7 @@ export const SECTIONS: Section[] = [
     items: [{ label: "All projects", href: "/app/projects/" }, { label: "Workspaces", href: "/app/workspaces/" }] },
   { key: "reviews", label: "Reviews", href: "/app/reviews/", match: ["/app/reviews/"],
     items: [{ label: "All reviews", href: "/app/reviews/" }] },
-  { key: "connections", label: "Connections", href: "/app/integrations/",
+  { key: "connections", label: "Connect", href: "/app/integrations/",
     match: ["/app/integrations/", "/app/link-slack/", "/app/api-keys/", "/app/settings/ai-provider/"],
     items: [
       { label: "Integrations", href: "/app/integrations/" },
