@@ -1,4 +1,5 @@
-import { Building2, CircleUserRound, LayoutDashboard, MailOpen, type LucideIcon } from "lucide-react";
+import { Art } from "@/components/Art";
+import { Building2, Check, CircleUserRound, LayoutDashboard, MailOpen, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { PublicShell } from "@/components/public/PublicShell";
 
@@ -29,8 +30,8 @@ export function Setup({ title, children, onSignIn, signedOut = false, invite = f
     <PublicShell onSignIn={onSignIn} account={!signedOut} compact>
       <div className="mx-auto grid max-w-5xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[320px_1fr] md:gap-6 md:py-10">
         <aside aria-label="Account setup" className="panel overflow-hidden">
-          <div className="hidden border-b border-divider p-4 md:block">
-            
+          <div className="head-surface hidden border-b border-divider p-4 md:block">
+            <Art scene={invite ? "members" : create ? "workspaces" : "login"} size={240} className="mx-auto -mt-1 mb-1" />
             <p className="font-semibold">{invite ? "Work on reviews together" : "From legacy code to a clear plan"}</p>
             <p className="mt-1 text-xs text-fg-muted">Reviews, findings, architecture and cloud options in one place.</p>
           </div>
@@ -42,8 +43,8 @@ export function Setup({ title, children, onSignIn, signedOut = false, invite = f
             {steps.map(([Icon, label, detail], index) => (
               <li key={label} aria-current={index === active ? "step" : undefined}
                 className="flex flex-col items-center gap-2 rounded-lg p-2 text-center aria-[current=step]:soft md:flex-row md:gap-3 md:p-3 md:text-left">
-                <span className={`grid size-9 shrink-0 place-items-center rounded-full bg-tint text-link`}>
-                  <Icon size={20} aria-hidden />
+                <span className={`grid size-9 shrink-0 place-items-center rounded-full ${index < active ? "bg-cat-teal-solid text-white" : index === active ? "brand-gradient shadow-raise" : "bg-pressed text-fg-muted"}`}>
+                  {index < active ? <Check size={20} aria-hidden /> : <Icon size={20} aria-hidden />}
                 </span>
                 <div>
                   <p className="text-xs font-semibold md:text-sm">{label}</p>
