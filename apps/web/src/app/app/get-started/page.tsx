@@ -1,5 +1,6 @@
 "use client";
 
+import { ArchiveNotice } from "@/components/review/ArchiveNotice";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
 import { Check, Cloud, Coins, FileText, FolderGit2, Gauge, GitBranch,  Network, ShieldCheck,  Upload } from "lucide-react";
@@ -271,6 +272,7 @@ export default function GetStarted() {
               </fieldset>
 
               <fieldset disabled={done.source} className="space-y-2">
+              {source.kind !== "requirements" && <ArchiveNotice />}
               {source.kind === "requirements" && (
                 <Field label="Requirements or product description" hint="Who it is for, what it does, expected scale, constraints. At least 20 characters.">
                   <textarea
