@@ -266,8 +266,10 @@ it("explains AI routing and the scope of COBOL analysis", async () => {
   const { default: Security } = await import("@/app/security/page");
   render(<Security />);
   const flows = document.querySelector("#data-flows")?.textContent;
-  for (const name of ["Cloudflare", "Groq", "Ollama", "OpenRouter", "custom", "Quick scan"])
+  for (const name of ["Groq", "Ollama", "OpenRouter", "custom", "Quick scan"])
     expect(flows).toContain(name);
+  // Owner decision 2027-01-01: public pages describe suppliers by kind, never by name.
+  expect(document.body.textContent).not.toMatch(/Cloudflare|WorkOS|PostHog/);
   expect(getGuide("cobol-modernisation").howProductHelps.intro).toContain("does not parse copybooks");
 });
 

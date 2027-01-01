@@ -91,7 +91,7 @@ export default function SecurityPage() {
         <h2 className="text-xl font-bold">Third-party data flows and transparency</h2>
         <ul className="list-disc space-y-1.5 pl-5 text-fg-muted">
           <li>
-            <strong>Sign-in:</strong> WorkOS handles user authentication in production; see the{" "}
+            <strong>Sign-in:</strong> A dedicated sign-in provider handles user authentication; see the{" "}
             <Link href="/privacy/" className="text-link hover:underline">privacy notice</Link>.
           </li>
           <li>
@@ -109,8 +109,8 @@ export default function SecurityPage() {
             Presets include OpenAI, Azure OpenAI, Gemini, Groq, OpenRouter, Together, Mistral and Ollama.
             You can also use a custom OpenAI-compatible endpoint. If a request fails, another configured
             provider may receive it. With an organization provider configured, the gateway never falls back
-            to platform providers. Otherwise, eligible trial requests may use Groq, Cloudflare Workers AI
-            or a configured Ollama server.
+            to platform providers. Otherwise, eligible trial requests go to the AI model
+            providers configured for the platform.
           </li>
           <li>
             <strong>Connector maturity:</strong> The GitHub App is read-only and sees only the
