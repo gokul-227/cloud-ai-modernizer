@@ -29,3 +29,12 @@
 .st-col > .panel, .st-col > section { margin: 0; }
 .st-danger-zone { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .st-danger-zone > .panel { margin: 0; box-shadow: inset 6px 0 0 #b0122e; }
+.st-limits { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.st-limits li { display: grid; gap: 6px; align-content: start; padding: 18px; border-radius: 22px; background: var(--bg-app); overflow-wrap: anywhere; }
+.st-limits li > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #b5512f, #d97757); }
+.st-limits [data-tone="teal"] > span:first-child { background: linear-gradient(135deg, #0f766e, #1a9e8e); }
+.st-limits [data-tone="plum"] > span:first-child { background: linear-gradient(135deg, #82366d, #b3477f); }
+.st-limits [data-tone="gold"] > span:first-child { color: #2a1303; background: linear-gradient(135deg, #f5c46b, #e9a23b); }
+.st-limits svg { width: 22px; height: 22px; }
+.st-limits b { font-size: 1.75rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.st-limits li > span:last-child { font-size: .9375rem; color: var(--text-secondary); }

@@ -2,7 +2,9 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorNotice, Loading, PageHeader, Table, Td } from "@/components/ui";
+import { FileSearch, Folder, KeyRound, MessageSquare, Sparkles, Upload, Users, type LucideIcon } from "lucide-react";
+import { Badge, Button, Card, ErrorNotice, Loading, PageHeader } from "@/components/ui";
+import "../settings.css";
 import { api, session } from "@/lib/api";
 import { useCurrentMembership } from "@/lib/hooks";
 
@@ -18,14 +20,14 @@ export type BillingPlans = {
 };
 
 const CRUMBS: [string, string][] = [["Settings", "/app/settings/"]];
-const ROWS: [keyof Limits, string, string?][] = [
-  ["projects", "Projects"],
-  ["members", "Members, including pending invitations"],
-  ["api_keys", "Active API keys"],
-  ["ai_providers", "Own AI providers"],
-  ["trial_ai_reviews", "Free trial AI reviews on platform AI"],
-  ["platform_explore_per_day", "Repository answers on platform AI per day"],
-  ["max_upload_mb", "Largest archive upload", "MB"],
+const ROWS: [keyof Limits, string, LucideIcon, string?][] = [
+  ["projects", "Projects", Folder],
+  ["members", "Members, including pending invitations", Users],
+  ["api_keys", "Active API keys", KeyRound],
+  ["ai_providers", "Own AI providers", Sparkles],
+  ["trial_ai_reviews", "Free trial AI reviews on platform AI", FileSearch],
+  ["platform_explore_per_day", "Repository answers on platform AI per day", MessageSquare],
+  ["max_upload_mb", "Largest archive upload", Upload, "MB"],
 ];
 const show = (v: number | null, unit?: string) => (v === null ? "Unlimited" : `${v.toLocaleString()}${unit ? ` ${unit}` : ""}`);
 
@@ -66,11 +68,15 @@ export default function PlanPage() {
         {!billing_enabled && (
           <p className="mb-3 text-sm text-fg-muted">Everything below is free during launch. Paid plans are not available yet.</p>
         )}
-        <Table head={["Included", "Limit"]}>
-          {ROWS.map(([key, label, unit]) => (
-            <tr key={key}><Td>{label}</Td><Td>{show(limits[key], unit)}</Td></tr>
+        <ul className="st-limits" aria-label="Included">
+          {ROWS.map(([key, label, Icon, unit], i) => (
+            <li key={key} data-tone={["orange", "teal", "plum", "gold"][i % 4]}>
+              <span aria-hidden><Icon /></span>
+              <b>{show(limits[key], unit)}</b>
+              <span>{label}</span>
+            </li>
           ))}
-        </Table>
+        </ul>
       </Card>
       {billing_enabled && admin && (
         <Card title="Change plan" className="mt-4" actions={<Badge tone="amber">Test mode: no real payments</Badge>}>
