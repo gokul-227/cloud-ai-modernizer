@@ -123,3 +123,9 @@ Stored connector and AI provider credentials are sealed with `ACF_ENCRYPTION_KEY
 
 Leaving `ACF_ENCRYPTION_KEY_ID` empty keeps the original `enc:v1` format, which older releases can read: keep it
 empty until a rollback to a release before this change is no longer needed.
+
+## Tunnel image
+
+Both tunnel profiles pin [cloudflared 2026.12.2](https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2)
+by multi-platform digest. For updates, verify the release and the amd64 and arm64 manifests with
+`docker buildx imagetools inspect cloudflare/cloudflared:2026.12.2` and update both references together.
