@@ -102,10 +102,6 @@ export default function WorkOS() {
     else void run(async () => finish(await request<TokenPair>("magic-auth/verify", { email, code: digits.join("") }, attributionHeader())));
   }}>
     {!digits ? <>
-      {providers.map(id => LABELS[id]).filter(Boolean).map(name =>
-        <Button key={name} type="button" className="w-full" variant="secondary" disabled={busy}
-          onClick={() => run(() => authorize(name))}>Continue with {name}</Button>)}
-      {providers.length > 0 && <p className="text-center text-slate-500">or use an email code</p>}
       <Field label="Email"><Input autoComplete="email" type="email" required disabled={busy}
         value={email} onChange={event => setEmail(event.target.value)} /></Field>
     </> : <>
@@ -127,6 +123,16 @@ export default function WorkOS() {
     </>}
     <ErrorNotice error={error} />
     <Button className="w-full" type="submit" loading={busy}>{digits ? "Verify code" : "Send code"}</Button>
+    {!digits && <>
+      {providers.some(id => LABELS[id]) && <p className="text-center text-fg-muted">or continue with</p>}
+      {providers.map(id => LABELS[id]).filter(Boolean).map(name =>
+        <Button key={name} type="button" className="w-full" variant="secondary" disabled={busy}
+          onClick={() => run(() => authorize(name))}>Continue with {name}</Button>)}
+      <div className="space-y-2 border-t border-divider pt-4 text-center">
+        <p className="text-xs text-fg-muted">New here? Enter your email above to receive a verification code.</p>
+        <button type="submit" className="action bg-[#247c21] text-white hover:bg-[#1e691c]" disabled={busy}>Create new account</button>
+      </div>
+    </>}
     <p className="text-xs text-slate-500">By continuing, you agree to our <a className="text-link underline" href="/terms/">Terms</a> and acknowledge our <a className="text-link underline" href="/privacy/">Privacy notice</a>.</p>
   </form>;
 }

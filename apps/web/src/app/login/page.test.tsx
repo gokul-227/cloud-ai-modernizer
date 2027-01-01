@@ -50,7 +50,9 @@ it("offers only the OAuth providers the server enables", async () => {
   render(<Login />);
   expect(await screen.findByRole("button", { name: "Continue with GitHub" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Continue with Google" })).toBeNull();
-  expect(screen.getByText("or use an email code")).toBeTruthy();
+  expect(screen.getByText("or continue with")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Create new account" }).closest("form"))
+    .toBe(screen.getByText("Send code").closest("form"));
 });
 
 it("offers email codes with six code boxes without local credentials", async () => {

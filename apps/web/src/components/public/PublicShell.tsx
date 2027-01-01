@@ -3,7 +3,7 @@
 import { ArrowRight, BookOpen, CircleHelp, FileSearch, House, Layers, LogIn, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Tag } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { BRAND, Brand } from "@/components/Brand";
+import { BRAND, Brand, Mark } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
 import { session } from "@/lib/api";
 import { GUIDES } from "@/lib/guides";
@@ -144,8 +144,8 @@ export function PublicShell({
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-panel focus:p-3">
         Skip to content
       </a>
-      <header className="sticky top-0 z-30 bg-surface shadow-card">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+      <header className="sticky top-0 z-30 bg-surface shadow-[0_2px_4px_rgba(0,0,0,.1)]">
+        <div className="flex h-14 items-center justify-between gap-2 px-2 sm:px-4">
           <div className="flex min-w-0 items-center gap-1">
             <Link href="/" aria-label={`${BRAND} home`} className="mr-2 rounded-full"><Brand compact /></Link>
             <nav aria-label="Public navigation" className="hidden items-center lg:flex">
@@ -199,6 +199,7 @@ export function PublicShell({
 
       {compact ? <footer className="border-t border-divider bg-surface px-4 py-4 text-xs text-fg-muted">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 sm:px-6">
+          <Mark />
           <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-1">
             {[["/privacy/", "Privacy"], ["/terms/", "Terms"], ["/impressum/", "Contact and legal notice"], ["/security/", "Security"], ["/faq/", "FAQ"]].map(([href, label]) =>
               <Link key={href} href={href} className="hover:underline">{label}</Link>)}
@@ -213,6 +214,7 @@ export function PublicShell({
         {!account && <div className="mx-auto mb-7 max-w-[1232px] rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" onClick={onSignIn} className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
         <div className="mx-auto grid max-w-[1232px] grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
           <div>
+            <div className="mb-3"><Mark /></div>
             <p className="font-bold text-fg">Product</p>
             <ul className="mt-2 space-y-1.5 text-link">
               <li>
