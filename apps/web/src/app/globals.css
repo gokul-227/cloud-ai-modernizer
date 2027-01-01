@@ -16,16 +16,16 @@
   --text-5xl: 32px; --text-5xl--line-height: 36px;
   --text-micro: 12px; --text-micro--line-height: 16px;
   --radius-md: 6px; --radius-lg: 8px; --radius-xl: 8px; --radius-2xl: 12px;
-  --color-brand-50: #ebf5ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-200: #aacfff;
-  --color-brand-300: #82bbff;
-  --color-brand-400: #5aa7ff;
-  --color-brand-500: #0866ff;
-  --color-brand-600: #0866ff;
-  --color-brand-700: #0055dc;
-  --color-brand-800: #0045ad;
-  --color-brand-900: #00377f;
+  --color-brand-50: #fff1ea;
+  --color-brand-100: #ffdfcf;
+  --color-brand-200: #ffc2a7;
+  --color-brand-300: #ffb594;
+  --color-brand-400: #ff9e78;
+  --color-brand-500: #d97757;
+  --color-brand-600: #b5512f;
+  --color-brand-700: #983e20;
+  --color-brand-800: #81341e;
+  --color-brand-900: #682917;
   --color-slate-50: #f0f2f5;
   --color-slate-100: #e2e5e9;
   --color-slate-200: #ced0d4;
@@ -59,18 +59,18 @@
 }
 :root {
   color-scheme: light;
-  --brand: #0866ff; --brand-hover: #0055dc; --brand-tint: #ebf5ff;
+  --brand: #b5512f; --brand-hover: #983e20; --brand-tint: #fff1ea;
   --bg-app: #f0f2f5; --bg-surface: #ffffff; --bg-hover: #f2f2f2; --bg-pressed: #e2e5e9; --bg-input: #f0f2f5;
   --text-primary: #080809; --text-secondary: #65686c; --text-disabled: #bcc0c4; --divider: #ced0d4;
-  --link: #0064d1;
+  --link: #a14121;
   --danger-text: #b3132f; --danger-tint: #fdecee;
 }
 .dark {
   color-scheme: dark;
-  --brand: #5aa7ff; --brand-hover: #82bbff; --brand-tint: rgb(45 136 255 / 20%);
+  --brand: #ff9e78; --brand-hover: #ffb594; --brand-tint: rgb(217 119 87 / 20%);
   --bg-app: #1c1c1d; --bg-surface: #252728; --bg-hover: #3a3b3c; --bg-pressed: #333334; --bg-input: #333334;
   --text-primary: #e2e5e9; --text-secondary: #b0b3b8; --text-disabled: #6b6e72; --divider: #3a3b3c;
-  --link: #5aa7ff;
+  --link: #ff9e78;
   --danger-text: #ff8a99; --danger-tint: rgb(228 30 63 / 18%);
   --color-slate-500: #b0b3b8;
   --color-slate-600: #b0b3b8;
@@ -119,7 +119,6 @@
   @apply grid flex-1 content-start items-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] min-[1400px]:grid-cols-[minmax(0,1fr)_20rem];
   > * { @apply flex min-w-0 flex-col gap-3; }
 }
-/* Pale blue fill with blue text for secondary emphasis; a dark blue tint in the dark theme. */
 /* Brand tint with brand text: selected rows, secondary emphasis. */
 @utility soft {
   @apply bg-tint text-link;
