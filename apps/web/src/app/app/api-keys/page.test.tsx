@@ -13,6 +13,7 @@ it("shows a key only after creation and keeps it hidden when the list is searche
   const entry = { id: crypto.randomUUID(), name: "Pipeline", prefix: marker.slice(0,4), role_key: "read_only" };
   let created = false;
   const fetcher = vi.spyOn(globalThis,"fetch").mockImplementation(async (path,init) => {
+    if (String(path).includes("/analytics/")) return new Response(null,{status:204});
     if (String(path).endsWith("/roles")) return Response.json([{key:"read_only",name:"Read only"}]);
     if (init?.method === "POST") {
       created = true;

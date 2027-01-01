@@ -10,6 +10,7 @@ const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(location.search),
   useRouter: () => ({ replace }),
+  usePathname: () => "/accept/",
 }));
 
 afterEach(() => {

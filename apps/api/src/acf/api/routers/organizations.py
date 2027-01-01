@@ -4,7 +4,7 @@ import hmac
 import logging
 import re
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
@@ -17,6 +17,7 @@ from acf.api.common import idempotent
 from acf.api.deps import IdentityDep, OrgDep, SessionDep, SettingsDep, _bind
 from acf.auth import issue_dev_token
 from acf.config import Settings, get_settings
+from acf.domains.analytics import service as analytics
 from acf.domains.audit.service import Actor, record
 from acf.domains.identity import mfa
 from acf.domains.identity.models import User
@@ -115,6 +116,12 @@ async def me(session: SessionDep, identity: IdentityDep, settings: SettingsDep) 
     if identity.kind != "user":
         raise Forbidden("user_session")
     user = (await session.execute(select(User).where(User.id == identity.user_id))).scalar_one()
+    # The app loads /me when it opens: a visit on a later UTC day than sign-up is a returning session.
+    days = (datetime.now(UTC).date() - user.created_at.astimezone(UTC).date()).days
+    if days >= 1:
+        await analytics.emit_once(
+            session, "returning_session", user_id=user.id, props={"days_since_signup": analytics.days_bucket(days)}
+        )
     rows = (
         await session.execute(
             select(Membership, Organization)

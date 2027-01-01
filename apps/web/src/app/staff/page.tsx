@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Building2, ChartColumn, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Users, X } from "lucide-react";
+import { Activity, Building2, ChartColumn, TrendingUp, ClipboardList, Flag, House, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Users, X } from "lucide-react";
 import Link from "next/link";
 import { Overview } from "./overview";
+import { GrowthView } from "./growth";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Brand } from "@/components/Brand";
 import { Dialog } from "@/components/Dialog";
@@ -14,7 +15,7 @@ import { describe } from "./describe";
 import { Actions, type Actor, type Row } from "./actions";
 
 const sections = [
-  ["overview", "Overview", House], ["organizations", "Organizations", Building2],
+  ["overview", "Overview", House], ["growth", "Growth", TrendingUp], ["organizations", "Organizations", Building2],
   ["users", "Users", Users], ["jobs", "Review jobs", Activity], ["usage", "Usage", ChartColumn],
   ["flags", "Feature flags", Flag], ["operators", "Staff access", ShieldCheck], ["audit", "Platform audit", ClipboardList],
 ] as const;
@@ -37,6 +38,7 @@ const notes: Record<string, string> = {
   flags: "Switch platform features on or off for everyone. Changes are recorded in the platform audit.",
   operators: "People with staff access. Only the owner can add, change or remove staff.",
   audit: "Platform events: who did what, to what, when and why.",
+  growth: "Sign-ups, activation, retention, sources and feature use, counted from this platform's own records.",
 };
 const root = "/api/v1/staff/";
 type Results = { items: Row[]; more: boolean };
@@ -254,7 +256,7 @@ export default function StaffPage() {
     <div className="mt-4 flex flex-wrap gap-2"><Link href="/app/dashboard/" className="action bg-brand-600 text-white">Open your dashboard</Link><Link href="/login/" className="action soft">Sign in</Link></div>
   </Card></main>;
   if (!actor) return <Loading />;
-  const groups: [string, string[]][] = [["", ["overview"]], ["People", ["organizations", "users", "operators"]], ["Operations", ["jobs", "usage", "flags"]], ["Security", ["audit"]]];
+  const groups: [string, string[]][] = [["", ["overview", "growth"]], ["People", ["organizations", "users", "operators"]], ["Operations", ["jobs", "usage", "flags"]], ["Security", ["audit"]]];
   const entry = (key: string) => sections.find(([k]) => k === key)!;
   const link = (key: string, rail: boolean, close?: () => void) => {
     const [, label, Icon] = entry(key);
@@ -305,7 +307,7 @@ export default function StaffPage() {
           <div><p className="text-xs font-semibold text-fg-muted">Platform operations</p><h1 className="text-2xl font-bold">{title}</h1>
             <p className="mt-1 max-w-3xl text-sm text-fg-muted">{view === "overview" ? "Platform activity and service health. Sensitive changes require a reason and are recorded in the platform audit." : notes[view]}</p></div>
         </div>
-        {view === "overview" ? <Overview actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "min-w-0"}>
+        {view === "overview" ? <Overview actor={actor.id}/> : view === "growth" ? <GrowthView actor={actor.id}/> : <div className={CONTEXT_VIEWS.includes(view) ? "page-grid" : "min-w-0"}>
           <div><Records initial={view === "users" ? lookup.search : ""} key={actor.id+view+lookup.revision} view={view} actor={actor} /></div>
           {CONTEXT_VIEWS.includes(view) && <Context view={view} actor={actor.id}/>}
         </div>}

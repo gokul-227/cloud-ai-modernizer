@@ -45,6 +45,8 @@ x-api-env: &api-env
   ACF_RELEASE: ${ACF_RELEASE:-}
   # Product analytics forwarding to PostHog EU (server-side, no cookies); empty -> off.
   ACF_POSTHOG_KEY: ${ACF_POSTHOG_KEY:-}
+  # Key for the opaque (HMAC) person id sent to PostHog; empty -> events carry no person profile.
+  ACF_ANALYTICS_ID_SALT: ${ACF_ANALYTICS_ID_SALT:-}
   # Transactional email: none (default, copy-link invitations only) | brevo | smtp. Needs sender DNS (SPF/DKIM).
   ACF_EMAIL_PROVIDER: ${ACF_EMAIL_PROVIDER:-none}
   # Billing stays off in production (owner decision); Stripe TEST keys only, refused otherwise.

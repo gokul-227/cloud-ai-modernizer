@@ -5,7 +5,7 @@ import { Providers } from "../../providers";
 import GetStarted from "./page";
 
 const push = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), usePathname: () => "/app/get-started/" }));
 
 afterEach(() => {
   cleanup();

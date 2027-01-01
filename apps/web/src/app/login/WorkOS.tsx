@@ -2,12 +2,17 @@ import { takeInvitation } from "@/lib/invitations";
 import { useEffect, useRef, useState } from "react";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
 import { api, session, type TokenPair } from "@/lib/api";
+import { track } from "@/lib/analytics";
+import { attributionHeader, clearAttribution } from "@/lib/attribution";
 
 const base = "/api/v1/auth/workos/";
 const LABELS: Record<string, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
-const request = <T,>(path: string, body: unknown) => api<T>(base + path, { body, org: false });
+const request = <T,>(path: string, body: unknown, headers?: Record<string, string>) =>
+  api<T>(base + path, { body, org: false, ...(headers && Object.keys(headers).length ? { headers } : {}) });
+// First-touch attribution rides only on the requests that may create the account.
 
 function finish(pair: TokenPair) {
+  clearAttribution();
   session.save(pair);
   session.setOrg(pair.new_org ?? null);
   // Start with an empty query cache, even when switching accounts.
@@ -17,6 +22,7 @@ function finish(pair: TokenPair) {
 }
 
 async function authorize(provider: string) {
+  track("signup_started", { method: provider.toLowerCase() });
   const state = crypto.randomUUID();
   const verifier = crypto.randomUUID() + crypto.randomUUID();
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
@@ -60,7 +66,7 @@ export default function WorkOS() {
     const code = params.get("code");
     void Promise.resolve().then(() => run(async () => {
       if (!code_verifier || !code) throw new Error("Sign-in was interrupted. Please try again.");
-      finish(await request<TokenPair>("callback", { code, code_verifier }));
+      finish(await request<TokenPair>("callback", { code, code_verifier }, attributionHeader()));
     }));
   }, []);
 
@@ -73,6 +79,7 @@ export default function WorkOS() {
   function send() {
     return run(async () => {
       await request("magic-auth/send", { email });
+      track("signup_started", { method: "email_code" });
       setDigits(Array(6).fill(""));
       setWait(60);
       requestAnimationFrame(() => boxes.current[0]?.focus());
@@ -92,7 +99,7 @@ export default function WorkOS() {
     event.preventDefault();
     if (busy) return;
     if (!digits) void send();
-    else void run(async () => finish(await request<TokenPair>("magic-auth/verify", { email, code: digits.join("") })));
+    else void run(async () => finish(await request<TokenPair>("magic-auth/verify", { email, code: digits.join("") }, attributionHeader())));
   }}>
     {!digits ? <>
       {providers.map(id => LABELS[id]).filter(Boolean).map(name =>

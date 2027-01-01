@@ -484,6 +484,9 @@ async def complete_json(
                     continue
                 log.warning("model provider %s failed: %s", p.name, exc)
                 errors.append(f"{p.name}: {str(exc)[:160]}")
+    from acf.domains.ops import producers
+
+    producers.on_models_exhausted([e.split(":", 1)[0] for e in errors][:10])
     raise NoModelAvailable(
         "; ".join(errors) or "no model provider configured", rate_limited=rate_limited, invalid_output=invalid
     )

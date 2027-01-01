@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../../providers";
 import Reviews from "./page";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => "/app/reviews/" }));
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

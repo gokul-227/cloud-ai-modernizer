@@ -7,6 +7,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
+from urllib.parse import urlencode
 
 import httpx
 import jwt
@@ -50,42 +51,65 @@ async def install_url(ctx: OrgDep, settings: SettingsDep) -> dict[str, str]:
 
 @router.get("/api/v1/integrations/slack/callback", include_in_schema=False)
 async def install_callback(
-    session: SessionDep,
     settings: SettingsDep,
-    state: str = Query(...),
+    state: str = Query(..., max_length=2000),
     code: str | None = Query(None, max_length=300),
     error: str | None = Query(None, max_length=100),
 ) -> RedirectResponse:
-    """Slack redirects the browser here after the user approves (or cancels) the install."""
+    """Slack redirects the browser here after the user approves (or cancels) the install.
+
+    Nothing is connected here: a signed state alone does not prove that this browser belongs to the
+    member who started (someone could send a victim their own install link and bind the victim's
+    workspace to their organization). The app finishes with POST .../slack/complete as the signed-in
+    member, who must own the state. Code and state travel in the fragment (never sent to a server
+    or a Referer header)."""
     _require_configured(settings)
     web = settings.public_base_url.rstrip("/") + "/app/integrations/"
     try:
-        st = gh.read_state(settings, state, audience=sl.STATE_AUDIENCE)
+        gh.read_state(settings, state, audience=sl.STATE_AUDIENCE)
     except jwt.PyJWTError:
         return RedirectResponse(f"{web}?error=invalid_state", status_code=303)
     if error or not code:
         return RedirectResponse(f"{web}?error=slack_cancelled", status_code=303)
-    org, user = uuid.UUID(st["org"]), uuid.UUID(st["sub"])
-    await _bind(session, org=org, user=user, principal=f"user:{user}")
-    member = (
-        await session.execute(
-            text("SELECT 1 FROM memberships WHERE organization_id = :o AND user_id = :u"), {"o": org, "u": user}
-        )
-    ).first()
-    if not member:
-        return RedirectResponse(f"{web}?error=not_a_member", status_code=303)
+    return RedirectResponse(f"{web}#" + urlencode({"slack_code": code, "slack_state": state}), status_code=303)
+
+
+class SlackCompleteIn(BaseModel):
+    code: str = Field(min_length=1, max_length=300)
+    state: str = Field(min_length=1, max_length=2000)
+
+
+@router.post("/api/v1/integrations/slack/complete")
+async def install_complete(body: SlackCompleteIn, ctx: OrgDep, settings: SettingsDep) -> dict[str, str]:
+    """Exchange the code for the signed-in member who started the install, in their organization."""
+    ctx.require(P.INTEGRATION_MANAGE)
+    _require_configured(settings)
     try:
-        d = await sl.oauth_access(settings, code)
-    except (httpx.HTTPError, sl.SlackError):
-        return RedirectResponse(f"{web}?error=slack_oauth_failed", status_code=303)
+        st = gh.read_state(settings, body.state, audience=sl.STATE_AUDIENCE)
+    except jwt.PyJWTError as exc:
+        raise ProblemError(400, "invalid_state", "Install link expired", "Start the Slack install again.") from exc
+    if st.get("org") != str(ctx.org_id) or st.get("sub") != str(ctx.identity.user_id) or not st.get("nonce"):
+        # Another member's (or another organization's) install: never attach a workspace to it.
+        raise ProblemError(400, "invalid_state", "Install link expired", "Start the Slack install again.")
+    try:
+        async with ctx.session.begin_nested():
+            ctx.session.add(SlackLinkNonce(nonce="install:" + str(st["nonce"])[:50], organization_id=ctx.org_id))
+    except IntegrityError as exc:
+        raise ProblemError(400, "invalid_state", "Install link already used", "Start the Slack install again.") from exc
+    org, user = ctx.org_id, ctx.identity.user_id
+    try:
+        d = await sl.oauth_access(settings, body.code)
+    except (httpx.HTTPError, sl.SlackError) as exc:
+        raise ProblemError(502, "slack_oauth_failed", "Slack did not complete the install") from exc
     team = d.get("team") or {}
     team_id, token = team.get("id"), d.get("access_token")
-    if not team_id or not token or d.get("token_type", "bot") != "bot":
-        return RedirectResponse(f"{web}?error=slack_oauth_failed", status_code=303)
+    granted = set(str(d.get("scope", "")).split(",")) - {""}
+    if not team_id or not token or d.get("token_type", "bot") != "bot" or not granted <= set(sl.BOT_SCOPES):
+        raise ProblemError(502, "slack_oauth_failed", "Slack did not complete the install")
     ref = secrets_box.seal(settings, {"bot_token": str(token)})
     config = {"bot_user_id": d.get("bot_user_id"), "app_id": d.get("app_id"), "scope": d.get("scope")}
     existing = (
-        await session.execute(
+        await ctx.session.execute(
             select(Integration).where(Integration.provider == "slack", Integration.external_id == str(team_id))
         )
     ).scalar_one_or_none()
@@ -93,32 +117,37 @@ async def install_callback(
         existing.credential_ref, existing.config, existing.status = ref, config, "active"
         action = "integration.reconnected"
     else:
-        session.add(
-            Integration(
-                organization_id=org,
-                provider="slack",
-                external_id=str(team_id),
-                display_name=str(team.get("name") or team_id)[:200],
-                status="active",
-                config=config,
-                credential_ref=ref,
-                installed_by=user,
-            )
-        )
         action = "integration.connected"
     try:
-        await session.flush()
-    except IntegrityError:  # the workspace is connected to another organization (invisible under RLS)
-        return RedirectResponse(f"{web}?error=already_connected", status_code=303)
+        async with ctx.session.begin_nested():
+            if existing is None:
+                ctx.session.add(
+                    Integration(
+                        organization_id=org,
+                        provider="slack",
+                        external_id=str(team_id),
+                        display_name=str(team.get("name") or team_id)[:200],
+                        status="active",
+                        config=config,
+                        credential_ref=ref,
+                        installed_by=user,
+                    )
+                )
+            await ctx.session.flush()
+    except IntegrityError as exc:  # the workspace is connected to another organization (invisible under RLS)
+        raise ProblemError(
+            409, "already_connected", "This Slack workspace is connected to another organization"
+        ) from exc
     await record(
-        session,
+        ctx.session,
         org_id=org,
-        actor=Actor("user", str(user)),
+        actor=ctx.actor,
         action=action,
         resource_type="integration",
         details={"provider": "slack", "team": team.get("name")},
+        ip_address=ctx.ip,
     )
-    return RedirectResponse(f"{web}?connected=slack", status_code=303)
+    return {"result": "connected"}
 
 
 @router.post("/webhooks/slack/events", include_in_schema=False)
@@ -139,6 +168,11 @@ async def events(
         return JSONResponse({"challenge": payload.get("challenge")})
     if payload.get("type") != "event_callback" or x_slack_retry_num:
         return Response(status_code=200)  # retries are acknowledged, not re-run (no duplicate reviews)
+    event_id = str(payload.get("event_id") or "")[:100]
+    if event_id:
+        await _bind(session, org=None, user=None, principal=slack_bot.PRINCIPAL)
+        if not await session.scalar(text("SELECT acf.slack_event_first(:e)"), {"e": event_id}):
+            return Response(status_code=200)  # the same event delivered twice: handled once
     row = (
         await session.execute(
             text("SELECT id, organization_id FROM acf.find_integration('slack', :e)"),
@@ -171,13 +205,20 @@ async def events(
     return Response(status_code=200)
 
 
+class SlackKinds(BaseModel):
+    analysis_completed: bool = True
+    security_findings: bool = True
+    approvals: bool = True
+
+
 class SlackLinkIn(BaseModel):
     integration_id: uuid.UUID
     channel: str = Field(pattern=r"^[CG][A-Z0-9]{6,20}$", description="Slack channel id, e.g. C0123456789")
+    kinds: SlackKinds = Field(default_factory=SlackKinds)
 
 
 @router.put("/api/v1/projects/{project_id}/slack")
-async def link_channel(project_id: uuid.UUID, body: SlackLinkIn, ctx: OrgDep) -> dict[str, str]:
+async def link_channel(project_id: uuid.UUID, body: SlackLinkIn, ctx: OrgDep) -> dict[str, object]:
     """Post a summary to this channel whenever a review of the project completes. The bot must be
     a member of the channel (invite it with /invite)."""
     p = await _project(ctx, project_id)
@@ -189,7 +230,7 @@ async def link_channel(project_id: uuid.UUID, body: SlackLinkIn, ctx: OrgDep) ->
         raise NotFound("Integration")
     if i.status != "active":
         raise ProblemError(409, "integration_inactive", "Integration is not active", f"Status: {i.status}")
-    link = {"integration_id": str(i.id), "channel": body.channel}
+    link: dict[str, object] = {"integration_id": str(i.id), "channel": body.channel, "kinds": body.kinds.model_dump()}
     p.settings = {**(p.settings or {}), "slack": link}
     await record(
         ctx.session,

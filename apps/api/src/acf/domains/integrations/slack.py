@@ -86,6 +86,16 @@ async def post_message(settings: Settings, token: str, channel: str, text: str, 
         raise SlackError(str(d.get("error", "post_failed")))
 
 
+async def revoke(settings: Settings, token: str) -> bool:
+    """auth.revoke for a bot token on disconnect. Best effort: never raises."""
+    try:
+        async with _client(settings) as c:
+            r = await c.post("/auth.revoke", headers={"Authorization": f"Bearer {token}"})
+        return r.status_code == 200 and bool(r.json().get("ok"))
+    except (httpx.HTTPError, ValueError):
+        return False
+
+
 def verify_signature(
     settings: Settings, body: bytes, timestamp: str | None, signature: str | None, now: float | None = None
 ) -> bool:

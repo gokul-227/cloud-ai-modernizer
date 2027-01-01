@@ -4,6 +4,10 @@ Everything runs on the shared VM as compose project `acf` (see vm-demo.md). Comm
 `C="docker compose -p acf -f ~/acf/repo/infra/compose/compose.vm.yml --env-file ~/acf/secrets.env --env-file ~/acf/public.env"`.
 Alerts: Uptime Kuma monitors "ASM web", "ASM API live", "ASM staff console" post to Slack #alerts-critical
 (60 s checks, TLS expiry warnings). Secrets live in Infisical; never paste them into tickets or chat.
+The API itself posts owner alerts (incidents, security, digests, backups, CI) to the `#portfolio-*`
+channels: see [../integrations/ops-slack.md](../integrations/ops-slack.md). To silence them all at once set
+`ACF_OPS_SLACK_ENABLED=false` in Infisical and redeploy; one noisy event can be switched off in the staff console
+(`PUT /api/v1/staff/slack-events/{event}`).
 
 | Symptom | First checks | Fix |
 |---|---|---|

@@ -127,7 +127,9 @@ async def test_approval_and_viewer_denial() -> None:
     from acf.errors import Forbidden
 
     pid = uuid.uuid4()
-    plan = SimpleNamespace(id=uuid.uuid4(), revision=1, status="draft", version=1, payload={}, cloud="aws")
+    plan = SimpleNamespace(
+        id=uuid.uuid4(), project_id=pid, revision=1, status="draft", version=1, payload={}, cloud="aws"
+    )
     ctx = AsyncMock()
     ctx.session.scalar.return_value = plan
     body = plans.Approve(reason="  Checked rollback  ", revision=1)
@@ -142,7 +144,10 @@ async def test_approval_and_viewer_denial() -> None:
             plans.Edit(component="api", strategy="retain", wave=2, revision=1, notes=""),
         )
     ctx.session.scalar.assert_not_awaited()
-    with patch.object(plans, "record", new_callable=AsyncMock) as audit:
+    with (
+        patch.object(plans, "record", new_callable=AsyncMock) as audit,
+        patch("acf.domains.integrations.slack_bot.queue_plan"),
+    ):
         updated = await plans.approve(pid, 1, ctx, {"can_approve": True}, body)
         assert updated["status"] == "approved"
         assert audit.await_args is not None

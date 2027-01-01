@@ -156,7 +156,11 @@ async def _set(org: uuid.UUID, review_id: uuid.UUID, **values: object) -> bool:
         )
         if changed and values.get("status") == "failed":
             await finish_trial(s, org, review_id, False)
-        return bool(changed)
+    if changed and values.get("status") == "failed":
+        from acf.domains.ops import producers
+
+        producers.on_review_failed(org, review_id)
+    return bool(changed)
 
 
 async def _ai_settings(
@@ -496,8 +500,17 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         platform = bool(ai_status.get("used") and settings._platform_used)
         ai_status["platform"] = platform
         await finish_trial(s, org_id, review_id, platform)
+        requester = await s.scalar(select(Review.requested_by).where(Review.id == review_id))
         await analytics.emit(
-            s, "review_completed", org_id=org_id, props={"ai": bool(ai_status.get("used")), "platform": platform}
+            s,
+            "review_completed",
+            org_id=org_id,
+            user_id=requester,
+            props={"ai": bool(ai_status.get("used")), "platform": platform},
+        )
+        # Activation: the first completed review a person asked for.
+        await analytics.emit_once(
+            s, "first_value_reached", user_id=requester, org_id=org_id, props={"value": "review_completed"}
         )
         for f in found:
             s.add(

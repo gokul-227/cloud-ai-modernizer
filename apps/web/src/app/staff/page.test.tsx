@@ -113,8 +113,8 @@ it("shows this week's funnel counts next to last week's", async () => {
     const url = String(path);
     if (url.endsWith("/me")) return Response.json({role:"support",id:"actor"});
     if (url.endsWith("/overview")) return Response.json({reviews:1});
-    if (url.endsWith("/funnel")) return Response.json({steps:["signup","review_started"],weeks:[
-      {week:"2026-12-21",counts:{signup:7,review_started:4}},{week:"2026-12-14",counts:{signup:2}}]});
+    if (url.endsWith("/funnel")) return Response.json({steps:["signup_completed","review_started"],weeks:[
+      {week:"2026-12-21",counts:{signup_completed:7,review_started:4}},{week:"2026-12-14",counts:{signup_completed:2}}]});
     return Response.json({items:[],more:false});
   });
   render(<Providers><StaffPage /></Providers>);

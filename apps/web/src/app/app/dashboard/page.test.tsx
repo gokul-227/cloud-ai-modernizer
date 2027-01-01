@@ -4,7 +4,7 @@ import { Providers } from "../../providers";
 import { session } from "@/lib/api";
 import Dashboard from "./page";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), usePathname: () => "/app/dashboard/" }));
 
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
 

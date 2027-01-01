@@ -70,6 +70,18 @@ async def disconnect(integration_id: uuid.UUID, ctx: OrgDep) -> None:
     i = (await ctx.session.execute(select(Integration).where(Integration.id == integration_id))).scalar_one_or_none()
     if i is None:
         raise NotFound("Integration")
+    if i.provider == "slack" and i.status == "active" and i.credential_ref:
+        from acf.config import get_settings
+        from acf.domains.integrations import secrets_box
+        from acf.domains.integrations import slack as sl
+
+        settings = get_settings()
+        try:
+            token = secrets_box.open_token(settings, i.credential_ref, "bot_token")
+        except Exception:  # an unreadable credential cannot be revoked; deleting it is still right
+            token = None
+        if token:
+            await sl.revoke(settings, token)  # the workspace stops trusting the token too
     await ctx.session.delete(i)
     await record(
         ctx.session,

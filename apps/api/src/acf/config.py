@@ -88,6 +88,26 @@ class Settings(BaseSettings):
     slack_client_secret: SecretStr | None = None
     slack_signing_secret: SecretStr | None = None
     slack_api_url: str = "https://slack.com/api"
+    # Owner operations alerts (domains/ops/notifier.py): the internal "portfolio" bot in the owner's own
+    # workspace, separate from the customer Slack app above. Empty token or channel id = that alert is skipped.
+    ops_slack_bot_token: SecretStr | None = None
+    ops_slack_enabled: bool = True  # kill switch for every owner alert
+    ops_slack_dry_run: bool = False  # run routing, policy, dedup and rate limit without calling Slack
+    ops_slack_channel_incidents: str = ""  # #portfolio-incidents
+    ops_slack_channel_deployments: str = ""  # #portfolio-deployments
+    ops_slack_channel_security: str = ""  # #portfolio-security
+    ops_slack_channel_growth: str = ""  # #portfolio-growth (digests, milestones)
+    ops_slack_channel_support: str = ""  # #portfolio-support
+    ops_slack_dedup_seconds: int = 900
+    ops_slack_max_per_minute: int = 20
+    ops_auth_failure_burst: int = 30  # rejected bearer tokens in 10 minutes
+    ops_ai_failure_burst: int = 5  # reviews where every model provider failed, in 10 minutes
+    ops_review_failure_burst: int = 5  # failed reviews in an hour
+    ops_queue_backlog: int = 20  # review jobs waiting longer than ops_queue_backlog_minutes
+    ops_queue_backlog_minutes: int = 30
+    ops_ai_spend_percent: int = 80  # share of ops_ai_daily_platform_tokens used today
+    ops_ai_daily_platform_tokens: int = 1_000_000  # platform-paid (free-tier) tokens per day; 0 = off
+    ops_org_milestone_step: int = 25  # organizations; 0 = off
     # Ticket trackers (OAuth apps registered once by the platform owner; see docs/integrations/tickets.md)
     jira_client_id: str | None = None
     jira_client_secret: SecretStr | None = None
@@ -126,6 +146,9 @@ class Settings(BaseSettings):
     # Product analytics forwarding (server-side only). Unset key -> no-op. EU cloud by default.
     posthog_key: SecretStr | None = None
     posthog_host: str = "https://eu.i.posthog.com"
+    posthog_timeout_seconds: float = 2.0
+    # Key for the opaque (HMAC) person id sent to PostHog. Unset -> events carry no person profile.
+    analytics_id_salt: SecretStr | None = None
     # Transactional email (invitations, review ready). "none" -> off; invitations keep the copy-link flow.
     email_provider: Literal["none", "brevo", "smtp"] = "none"
     email_from: str = "contact@ai-software-modernizer.com"
@@ -152,6 +175,7 @@ class Settings(BaseSettings):
         "workos_api_key",
         "slack_client_secret",
         "slack_signing_secret",
+        "ops_slack_bot_token",
         "jira_client_secret",
         "linear_client_secret",
         "groq_api_key",

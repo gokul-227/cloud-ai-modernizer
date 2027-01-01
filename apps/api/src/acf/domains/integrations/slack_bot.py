@@ -10,6 +10,7 @@ and escaped before being echoed back."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import uuid
@@ -242,26 +243,126 @@ async def handle_event(org_id: uuid.UUID, integration_id: uuid.UUID, event: dict
         log.exception("slack command failed for integration %s", integration_id)
 
 
-async def notify_review_completed(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
-    """Engine completion listener: post a summary to the project's linked channel, if any."""
+# What a project's linked channel receives; each can be switched off on the link (kinds).
+KINDS = ("analysis_completed", "security_findings", "approvals")
+
+
+def wants(link: object, kind: str) -> bool:
+    if not isinstance(link, dict) or not link.get("channel") or not link.get("integration_id"):
+        return False
+    kinds = link.get("kinds")
+    return True if not isinstance(kinds, dict) else bool(kinds.get(kind, True))
+
+
+async def _linked(s: AsyncSession, settings: Settings, project: Project, kind: str) -> tuple[str, str] | None:
+    """(bot token, channel) of the project's linked Slack channel when it wants `kind`."""
+    link = (project.settings or {}).get("slack")
+    if not wants(link, kind):
+        return None
+    assert isinstance(link, dict)
+    i = (
+        await s.execute(select(Integration).where(Integration.id == uuid.UUID(str(link["integration_id"]))))
+    ).scalar_one_or_none()
+    if i is None or i.provider != "slack" or i.status != "active":
+        return None
+    return secrets_box.open_token(settings, i.credential_ref, "bot_token"), str(link["channel"])
+
+
+async def _deliver(org_id: uuid.UUID, token: str, channel: str, messages: list[str]) -> None:
     settings = get_settings()
+    for text in messages:
+        try:
+            await sl.post_message(settings, token, channel, text)
+        except Exception as exc:  # the channel was archived, the bot removed, Slack down
+            from acf.domains.ops import notifier
+
+            log.warning("slack notification failed (%s)", type(exc).__name__)
+            notifier.notify(
+                "integration.failure",
+                ":electric_plug: Slack notification to a customer channel failed",
+                dedup_key=f"slack-post:{org_id}",
+                fields={"organization": str(org_id), "error": str(exc)[:60]},
+            )
+            return
+
+
+async def notify_review_completed(org_id: uuid.UUID, review_id: uuid.UUID) -> None:
+    """Engine completion listener: analysis complete (with the report link) and, separately, open
+    critical/high security findings, to the project's linked channel."""
+    settings = get_settings()
+    messages: list[str] = []
     async with sessionmaker()() as s, s.begin():
         await _bind(s, org=org_id, user=None, principal=PRINCIPAL)
         rv = (await s.execute(select(Review).where(Review.id == review_id))).scalar_one_or_none()
         if rv is None:
             return
         project = (await s.execute(select(Project).where(Project.id == rv.project_id))).scalar_one()
-        link = (project.settings or {}).get("slack")
-        if not isinstance(link, dict) or not link.get("channel") or not link.get("integration_id"):
+        target = await _linked(s, settings, project, "analysis_completed")
+        if target is not None:
+            messages.append("Review finished. Report ready. " + await summary(settings, s, project, rv))
+        security = await _linked(s, settings, project, "security_findings")
+        if security is not None:
+            counts = dict(
+                (
+                    await s.execute(
+                        select(Finding.severity, func.count())
+                        .where(
+                            Finding.review_id == rv.id,
+                            Finding.area == "security",
+                            Finding.status == "open",
+                            Finding.severity.in_(("critical", "high")),
+                        )
+                        .group_by(Finding.severity)
+                    )
+                ).all()
+            )
+            if counts:
+                target = target or security
+                messages.append(
+                    f":rotating_light: *Security findings* in *{sl.escape(project.name)}*: "
+                    f"{counts.get('critical', 0)} critical, {counts.get('high', 0)} high. "
+                    f"<{_url(settings, rv.id)}|Review them>"
+                )
+    if target is not None and messages:
+        await _deliver(org_id, target[0], target[1], messages)
+
+
+PLAN_TEXT = {
+    "generated": "A migration plan is ready and waiting for approval",
+    "approved": "The migration plan was approved",
+}
+
+
+async def notify_plan(org_id: uuid.UUID, project_id: uuid.UUID, version: int, action: str) -> None:
+    text = PLAN_TEXT.get(action)
+    if text is None:
+        return
+    settings = get_settings()
+    async with sessionmaker()() as s, s.begin():
+        await _bind(s, org=org_id, user=None, principal=PRINCIPAL)
+        project = (await s.execute(select(Project).where(Project.id == project_id))).scalar_one_or_none()
+        if project is None:
             return
-        i = (
-            await s.execute(select(Integration).where(Integration.id == uuid.UUID(str(link["integration_id"]))))
-        ).scalar_one_or_none()
-        if i is None or i.provider != "slack" or i.status != "active":
+        target = await _linked(s, settings, project, "approvals")
+        if target is None:
             return
-        token = secrets_box.open_token(settings, i.credential_ref, "bot_token")
-        text = "Review finished. " + await summary(settings, s, project, rv)
-    await sl.post_message(settings, token, str(link["channel"]), text)
+        link = f"{settings.public_base_url.rstrip('/')}/app/projects/detail/?id={project.id}"
+        message = f"*Approval* · {text}: *{sl.escape(project.name)}*, version {version}. <{link}|Open the plan>"
+    await _deliver(org_id, target[0], target[1], [message])
+
+
+_plan_tasks: set[asyncio.Task[None]] = set()
+
+
+def queue_plan(org_id: uuid.UUID, project_id: uuid.UUID, version: int, action: str) -> None:
+    if action not in PLAN_TEXT:
+        return
+    try:
+        task = asyncio.get_running_loop().create_task(notify_plan(org_id, project_id, version, action))
+    except RuntimeError:
+        return
+    _plan_tasks.add(task)
+    task.add_done_callback(_plan_tasks.discard)
 
 
 engine.completion_listeners.append(notify_review_completed)
