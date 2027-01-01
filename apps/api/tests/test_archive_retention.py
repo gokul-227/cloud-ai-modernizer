@@ -1,4 +1,4 @@
-"""ASM-F-012 (archives): retention is off by default; when on, old archives are removed, audited and labelled."""
+"""Archive retention is prospective. Unmarked legacy archives remain untouched."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from uuid import UUID
 
 from acf.config import get_settings
 from acf.domains.review import archive_retention, engine
-from tests.test_reviews_api import setup_project
+from tests.test_reviews_api import setup_project, wait_review
 
 
 def _zip() -> bytes:
@@ -24,12 +24,16 @@ async def _upload(client, u, pid) -> str:
     return r.json()["id"]
 
 
-async def test_off_by_default_removes_nothing(client, make_user, owner_db):
+async def test_unmarked_legacy_archive_is_never_removed(client, make_user, owner_db):
     assert get_settings().archive_retention_days == 0
     u = await make_user("arcoff")
     pid = await setup_project(u)
     sid = await _upload(client, u, pid)
-    await owner_db.execute("UPDATE product_sources SET created_at=now()-interval '5 years' WHERE id=$1", UUID(sid))
+    await owner_db.execute(
+        "UPDATE product_sources SET stats=stats - 'retention_days', created_at=now()-interval '5 years' WHERE id=$1",
+        UUID(sid),
+    )
+    assert await archive_retention.dry_run() >= 1
     assert await archive_retention.run_once() == 0
     assert await owner_db.fetchval("SELECT storage_key FROM product_sources WHERE id=$1", UUID(sid))
 
@@ -42,10 +46,19 @@ async def test_old_archives_are_removed_audited_and_labelled(client, make_user, 
     key = await owner_db.fetchval("SELECT storage_key FROM product_sources WHERE id=$1", UUID(old))
     path = engine.blob_path(get_settings(), UUID(u.org), key)
     assert path.exists()
+    rv = (await client.post(f"/api/v1/projects/{pid}/reviews", json={}, headers=u.h())).json()
+    await wait_review(u, rv["id"])
+    await owner_db.execute(
+        "INSERT INTO source_indexes(organization_id,source_id,payload) VALUES ($1,$2,'{}') ON CONFLICT DO NOTHING",
+        UUID(u.org),
+        UUID(old),
+    )
     await owner_db.execute("UPDATE product_sources SET created_at=now()-interval '31 days' WHERE id=$1", UUID(old))
     assert await archive_retention.run_once() >= 1
     row = await owner_db.fetchrow("SELECT storage_key, stats FROM product_sources WHERE id=$1", UUID(old))
     assert row["storage_key"] is None and not path.exists()
+    assert not await owner_db.fetchval("SELECT 1 FROM source_indexes WHERE source_id=$1", UUID(old))
+    assert (await client.get(f"/api/v1/reviews/{rv['id']}/export?format=html", headers=u.h())).status_code == 200
     sources = (await client.get(f"/api/v1/projects/{pid}/sources", headers=u.h())).json()
     items = sources["items"] if isinstance(sources, dict) else sources
     by_id = {s["id"]: s for s in items}
@@ -56,3 +69,25 @@ async def test_old_archives_are_removed_audited_and_labelled(client, make_user, 
     )
     assert audit == 1
     assert await archive_retention.run_once() == 0  # nothing left past the period
+
+
+async def test_retention_snapshots_policy(client, make_user, owner_db):
+    u = await make_user("policy")
+    pid = await setup_project(u)
+    original = await _upload(client, u, pid)
+    url = "/api/v1/organizations/current"
+    name = (await client.get(url, headers=u.h())).json()["name"]
+    for days in (0, 7, 90, 8):
+        result = await client.patch(url, headers=u.h(), json={"name": name, "archive_days": days})
+        if days == 8:
+            assert result.status_code == 422
+            continue
+        assert result.json()["archive_days"] == days
+        sid = await _upload(client, u, pid)
+        assert await owner_db.fetchval(
+            "SELECT stats->>'retention_days' FROM product_sources WHERE id=$1", UUID(sid)
+        ) == str(days)
+    assert (
+        await owner_db.fetchval("SELECT stats->>'retention_days' FROM product_sources WHERE id=$1", UUID(original))
+        == "30"
+    )

@@ -5,7 +5,7 @@ import logging
 import re
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -88,6 +88,7 @@ async def demo_token(body: DemoTokenIn, settings: SettingsDep) -> TokenOut:
 
 
 class OrgOut(BaseModel):
+    archive_days: int = 30
     model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     name: str
@@ -222,6 +223,7 @@ async def get_current(ctx: OrgDep) -> OrgOut:
 
 
 class OrgUpdate(BaseModel):
+    archive_days: Literal[0, 7, 30, 90] = 30
     model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=2, max_length=200)
 

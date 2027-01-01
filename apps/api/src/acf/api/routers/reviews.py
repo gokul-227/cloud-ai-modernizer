@@ -31,6 +31,7 @@ from acf.domains.review.models import AREAS, SEVERITIES, Finding, FindingComment
 from acf.domains.review.postprocess import DEP_ROLLUP, NEEDS_VERIFICATION
 from acf.domains.review.provider_settings import scoped_settings
 from acf.domains.tenancy.models import Membership
+from acf.domains.tenancy.retention import archive_days
 from acf.domains.workspace.models import Project
 from acf.errors import NotFound, ProblemError
 from acf.rbac import P
@@ -82,7 +83,11 @@ async def _store_archive(
         origin_url=origin,
         sha256=digest,
         size_bytes=len(data),
-        stats={"files": len(snap.files), "skipped": snap.skipped},
+        stats={
+            "retention_days": await archive_days(ctx.session, ctx.org_id),
+            "files": len(snap.files),
+            "skipped": snap.skipped,
+        },
         created_by=ctx.identity.user_id,
     )
     ctx.session.add(src)
@@ -223,6 +228,7 @@ async def run_git_import(settings: SettingsDep, org_id: uuid.UUID, source_id: uu
         "fetch_seconds": round(time.monotonic() - started, 2),
     }
     async with await _system_session(org_id) as s:
+        stats["retention_days"] = await archive_days(s, org_id)
         res = await s.execute(
             update(ProductSource)
             .where(ProductSource.id == source_id)

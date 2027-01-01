@@ -1,8 +1,4 @@
-"""Source archive retention (ASM-F-012): remove uploaded or imported archives after N days. OFF by default.
-
-ACF_ARCHIVE_RETENTION_DAYS = 0 (default) never removes anything; the owner chooses a period. When on, an
-archive past the period is deleted from storage, its repository index is dropped and the source is marked
-failed with a plain reason, so reviews skip it and the user can upload it again. Each removal is audited."""
+"""Expire only archives marked at upload. Reports and legacy uploads stay intact."""
 
 from __future__ import annotations
 
@@ -32,7 +28,7 @@ async def _expire(settings: Settings, org: uuid.UUID, source_id: uuid.UUID, days
     async with sessionmaker()() as s, s.begin():
         await _bind(s, org=org, user=None, principal="system:retention")
         src = (await s.execute(select(ProductSource).where(ProductSource.id == source_id))).scalar_one_or_none()
-        if src is None or not src.storage_key:
+        if src is None or not src.storage_key or src.stats.get("retention_days") != days:
             return None
         path = blob_path(settings, org, src.storage_key)
         await s.execute(text("DELETE FROM source_indexes WHERE source_id=:id"), {"id": source_id})
@@ -56,18 +52,11 @@ async def _expire(settings: Settings, org: uuid.UUID, source_id: uuid.UUID, days
 
 async def run_once(settings: Settings | None = None) -> int:
     settings = settings or get_settings()
-    days = settings.archive_retention_days
-    if days <= 0:
-        return 0
     async with sessionmaker()() as s, s.begin():
         await _bind(s, org=None, user=None, principal="system:retention")
-        rows = (
-            await s.execute(
-                text("SELECT organization_id, id FROM acf.expired_archives(:d, :n)"), {"d": days, "n": BATCH}
-            )
-        ).all()
+        rows = (await s.execute(text("SELECT * FROM acf.due_uploads(:n)"), {"n": BATCH})).all()
     removed = 0
-    for org, source_id in rows:
+    for org, source_id, days in rows:
         try:
             path = await _expire(settings, org, source_id, days)
         except Exception:
@@ -77,7 +66,7 @@ async def run_once(settings: Settings | None = None) -> int:
             await asyncio.to_thread(path.unlink, missing_ok=True)  # after the commit: the row no longer points here
             removed += 1
     if removed:
-        log.info("archive retention removed %d archives older than %d days", removed, days)
+        log.info("archive retention removed %d archives", removed)
     return removed
 
 
@@ -93,7 +82,7 @@ async def _loop() -> None:
 
 def start() -> None:
     global _task
-    if get_settings().archive_retention_days > 0 and _task is None:
+    if _task is None:
         _task = asyncio.get_running_loop().create_task(_loop())
 
 
@@ -104,3 +93,19 @@ async def stop() -> None:
         with contextlib.suppress(asyncio.CancelledError):
             await _task
         _task = None
+
+
+async def dry_run() -> int:
+    """Count archives older than 30 days under the hypothetical default, without writes."""
+    async with sessionmaker()() as s:
+        return int((await s.execute(text("SELECT count(*) FROM acf.expired_archives(30, NULL)"))).scalar_one())
+
+
+if __name__ == "__main__":
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--dry-run", action="store_true", required=True)
+    parser.parse_args()
+    sys.stdout.write(f"Archives older than 30 days (hypothetical): {asyncio.run(dry_run())}\n")

@@ -99,12 +99,16 @@ ssh -i "$ACF_VM_KEY" opc@VM_HOST_REDACTED '
 ```
 Never touch non-`acf-` containers, networks or volumes.
 
-## Source archive retention (off by default)
+## Source archive retention
 
-`ACF_ARCHIVE_RETENTION_DAYS` (default `0`) controls how long uploaded or imported source archives are kept.
-`0` keeps them until the user deletes the source. With a value such as `90`, a daily task removes archives older
-than that, drops their repository index, marks the source failed with the reason shown in the UI and records a
-`source.archive_expired` audit event. Reviews and reports already produced are kept.
+New uploads and imports inherit the organization setting at storage time. The default is 30 days.
+Choose 7, 30 or 90 days or indefinite storage in organization settings. The daily task removes expired
+archives and indexes, records a `source.archive_expired` audit event and preserves reports.
+Existing unmarked archives stay untouched. Keep the legacy `ACF_ARCHIVE_RETENTION_DAYS` at zero
+during rollout so older API processes do not expire archives independently.
+
+From apps/api, `uv run python -m acf.domains.review.archive_retention --dry-run` counts all stored
+archives older than 30 days if the default were applied retroactively. It makes no changes.
 
 ## Encryption key rotation
 

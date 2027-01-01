@@ -1,5 +1,6 @@
 "use client";
 
+import { useCurrentMembership } from "@/lib/hooks";
 import { History } from "./History";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, GitBranch, Trash2, Upload } from "lucide-react";
@@ -19,6 +20,7 @@ export function statusTone(s: Review["status"]) {
 
 /** Sources (requirements, code upload, public Git) and review launcher for one project. */
 export function ProductReview({ projectId, canRun = true }: { projectId: string; canRun?: boolean }) {
+  const days = useCurrentMembership().membership?.organization.archive_days;
   const qc = useQueryClient();
   const sources = useQuery({
     queryKey: ["sources", projectId],
@@ -159,6 +161,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
             <Button type="submit" loading={addGit.isPending}>Import snapshot</Button>
           </form>
         )}
+        {tab !== "requirements" && <p className="my-2 text-sm text-fg-muted">{days == null ? "Check organization settings for code retention." : days === 0 ? "New archives and indexes are kept until deleted." : "New archives and indexes expire after " + days + " days. Review reports are kept."}</p>}
         {tab === "archive" && (
           <form className="space-y-3" onSubmit={(e) => {
             e.preventDefault();
