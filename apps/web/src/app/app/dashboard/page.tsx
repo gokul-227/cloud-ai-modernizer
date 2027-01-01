@@ -3,12 +3,12 @@
 import { InviteTeam, useInviteAccess } from "@/components/InviteTeam";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Check, ChevronRight, FileCode2, FileSearch, Folder, KeyRound, Plug, Upload, GitBranch, FolderGit2, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { Activity, Check, ChevronRight, Loader2, UserRoundX, FileCode2, FileSearch, Folder, KeyRound, Plug, Upload, GitBranch, FolderGit2, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ReviewResult, cloudLabel, stageLabel } from "@/components/review/ReviewRow";
-import { Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
-import { api, type AuditEvent, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
+import { Badge, Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
+import { api, type AuditEvent, type Finding, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
 import { auditKeys, auditTarget } from "@/lib/organization";
 import { isActive, pageTotal, useRecentProjects, useReviewSummary, useWorkspaces } from "@/lib/lists";
 import { firstRunChecklist, trialMessage } from "@/lib/firstRun";
@@ -19,6 +19,7 @@ import { useAccess } from "@/lib/access";
 import { providerName } from "@/lib/providers";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { SampleReviewButton } from "@/components/review/SampleReview";
+import { SEV_TONE, groupFindings } from "@/lib/reviewDetails";
 
 /** One figure in the summary strip. Values come from the API; "–" means it could not be loaded. */
 function Stat({ label, value, href }: { label: string; value: string; href: string }) {
@@ -45,6 +46,54 @@ const ACTIVITY: [RegExp, LucideIcon][] = [
 ];
 
 const count = (p?: Page<unknown>) => (p ? String(pageTotal(p)) : "…");
+
+/** Review steps in the order the review engine runs them; optional ones are skipped for some sources. */
+export const REVIEW_STEPS = ["loading sources", "static analysis", "dependency vulnerabilities", "cloud inventory (read-only)", "AI architecture, product and cost review"];
+
+/** Steps a running review has reached: earlier ones are behind it, the current one is in progress. */
+function ReviewSteps({ review }: { review: Review }) {
+  const at = review.stage ? REVIEW_STEPS.indexOf(review.stage) : -1;
+  const steps = review.status === "queued" || !review.stage ? [] : at < 0 ? [review.stage] : REVIEW_STEPS.slice(0, at + 1);
+  if (!steps.length) return <p role="status" className="mb-3 flex items-center gap-2 text-fg-muted"><Loader2 size={18} className="animate-spin motion-reduce:animate-none" aria-hidden />Waiting to start</p>;
+  return <ol aria-label="Review steps" className="mb-3 space-y-1.5">
+    {steps.map((step, i) => {
+      const current = i === steps.length - 1;
+      return <li key={step} className={current ? "flex items-center gap-2 font-semibold" : "flex items-center gap-2 text-fg-muted"} aria-current={current ? "step" : undefined}>
+        {current ? <Loader2 size={18} className="shrink-0 animate-spin text-link motion-reduce:animate-none" aria-hidden /> : <Check size={18} className="shrink-0 text-success" aria-hidden />}
+        {sentence(step)}{current ? <span className="sr-only"> (in progress)</span> : <span className="sr-only"> (passed)</span>}
+      </li>;
+    })}
+  </ol>;
+}
+
+/** Open critical and high findings with no one assigned, from one completed review. Shows nothing when there are none. */
+function NeedsOwner({ review }: { review: Review }) {
+  const findings = useQuery({ queryKey: ["findings", review.id], queryFn: () => api<Finding[]>(`/api/v1/reviews/${review.id}/findings`), retry: false });
+  const open = groupFindings(findings.data ?? []).map(group => group.finding)
+    .filter(f => f.status === "open" && !f.assignee_id && (f.severity === "critical" || f.severity === "high"))
+    .sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "critical" ? -1 : 1));
+  if (!open.length) return null;
+  const href = `/app/reviews/detail/?id=${review.id}`;
+  const name = review.project_name || "Project";
+  return <li className="panel px-4 pt-3 pb-1">
+    <div className="flex items-center gap-2">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-danger-tint text-danger-fg"><UserRoundX size={20} aria-hidden /></span>
+      <span><strong className="block font-semibold">{name}</strong><span className="text-xs text-fg-muted">Review from {fmtDate(review.created_at)}</span></span>
+    </div>
+    <p className="my-3">{open.length === 1 ? "1 critical or high finding needs someone." : `${open.length} critical or high findings need someone.`} No one is assigned yet.</p>
+    <ul className="mb-3 divide-y divide-divider">
+      {open.slice(0, 3).map(f => <li key={f.id}>
+        <Link href={`${href}&finding=${f.id}#findings`} className="flex min-h-11 items-center gap-2 rounded-md py-1.5 hover:bg-hover">
+          <Badge tone={SEV_TONE[f.severity]}>{f.severity}</Badge><span className="min-w-0 flex-1 line-clamp-2">{f.title}</span>
+        </Link>
+      </li>)}
+    </ul>
+    <div className="flex border-t border-divider pt-1">
+      <Link href={`${href}&finding=${open[0].id}#findings`} className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md text-center font-semibold hover:bg-hover sm:min-h-8">Open finding</Link>
+      <Link href={`${href}#findings`} className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md text-center font-semibold hover:bg-hover sm:min-h-8">{open.length > 3 ? `See all ${open.length}` : "All findings"}</Link>
+    </div>
+  </li>;
+}
 
 export default function Dashboard() {
   const { me, canInvite } = useInviteAccess();
@@ -138,13 +187,15 @@ export default function Dashboard() {
                     </span>
                   </Link>
                   <p className="my-3">{stageLabel(review.product_stage)} · {cloudLabel(review.target_cloud)}</p>
-                  <div className="mb-3"><ReviewResult review={review} /></div>
+                  {isActive(review) ? <ReviewSteps review={review} /> : <div className="mb-3"><ReviewResult review={review} /></div>}
                   <div className="flex border-t border-divider pt-1">
                     {(review.status === "completed" ? [["Findings", "#findings"], ["Architecture", "#architecture"], ["Share", "#export"]] : [["View review", ""]]).map(([label, hash]) =>
                       <Link key={label} href={href + hash} className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md text-center font-semibold hover:bg-hover sm:min-h-8">{label}</Link>)}
                   </div>
                 </li>;
-              })}</ul>
+              })}
+              {latest.filter(review => review.status === "completed").slice(0, 3).map(review => <NeedsOwner key={`owner-${review.id}`} review={review} />)}
+              </ul>
             )}
           </section>
           {canAudit && <Card title="Recent activity" actions={<Link className="font-semibold text-link" href="/app/audit/">Audit log</Link>}>

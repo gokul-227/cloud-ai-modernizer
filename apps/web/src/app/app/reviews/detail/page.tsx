@@ -222,7 +222,8 @@ const REPORT_TABS = [
 
 function Report() {
   const qc = useQueryClient();
-  const id = useSearchParams().get("id") ?? "";
+  const params = useSearchParams();
+  const id = params.get("id") ?? "";
   const review = useQuery({
     queryKey: ["review", id],
     queryFn: () => api<Review>(`/api/v1/reviews/${id}`),
@@ -278,7 +279,8 @@ function Report() {
     [findings.data, area, status, assigned, meId],
   );
   const grouped = useMemo(() => groupFindings(shown), [shown]);
-  const [picked, setPicked] = useState<string>();
+  // Links from Home open one finding with ?finding=<id>.
+  const [picked, setPicked] = useState<string | undefined>(() => params.get("finding") ?? undefined);
   const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
   const selectedGroup = groups.items?.find(group => group.finding.id === picked);
   const tab = useHashTab(REPORT_TABS, "overview");
