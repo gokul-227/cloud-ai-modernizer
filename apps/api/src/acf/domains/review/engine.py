@@ -458,9 +458,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
     else:
         ai_status = {
             "used": False,
-            "reason": "No AI provider is set up for this organization yet."
-            if snap or reqs
-            else "no sources",
+            "reason": "No AI provider is set up for this organization yet." if snap or reqs else "no sources",
         }
     if settings._trial_exhausted and not sample:
         ai_status = {
