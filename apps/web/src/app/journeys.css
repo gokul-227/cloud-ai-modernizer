@@ -46,3 +46,13 @@
 /* A done action said in one sentence, with Undo or a next step. */
 .rv-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; padding: 14px 18px; border-radius: 20px; font-size: 1.0625rem; color: #fff; background: #0c4a40; }
 .rv-result > span { font-weight: 700; }
+
+/* Tool screens: the coloured page head stays, but compact, so the list or form shows first. */
+:root:root #app-main [data-page-head] { min-height: 0; margin-bottom: 18px; padding: 20px 26px; border-radius: 26px; }
+:root:root #app-main [data-page-head] h1 { font-size: clamp(2rem, 3.6vw, 3rem); }
+:root:root #app-main [data-page-head] p { margin-top: 4px; font-size: 1rem; }
+:root:root #app-main [data-page-head] > svg { max-height: 88px; width: auto; margin-block: -6px; }
+@media (min-width: 1100px) {
+  :root:root #app-main [data-page-head]:has(> svg[data-scene-tone].absolute) { padding-right: 240px; }
+}
+@media (max-width: 900px) { :root:root #app-main [data-page-head] > svg { display: none; } }
