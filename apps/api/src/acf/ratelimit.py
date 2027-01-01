@@ -1,8 +1,7 @@
 """Fixed-window rate limiting backed by Redis: per client IP always, per bearer token as well, and a
 stricter per-IP budget for the sign-in endpoints.
 
-If Redis is unavailable the limiter fails open and logs a warning, so an outage of the cache
-does not take the API down (architecture review 12.3: Redis is optional on the interim host).
+During Redis outages only expensive operations use bounded process-local counters.
 """
 
 from __future__ import annotations
@@ -29,7 +28,9 @@ class RateLimiter:
         self._redis = redis.from_url(url, socket_connect_timeout=0.5, socket_timeout=0.5)
         self._limit = per_minute
         self._auth_limit = auth_per_minute
-        self._warned_at = 0.0
+        self._warned = False
+        self._minute = -1
+        self._local: dict[str, int] = {}
 
     def _keys(self, request: Request) -> list[tuple[str, int]]:
         """Every bucket the request counts against. The per-IP bucket always applies: keying only on the
@@ -49,28 +50,41 @@ class RateLimiter:
     async def check(self, request: Request) -> JSONResponse | None:
         if request.url.path.startswith("/health"):
             return None
-        required = request.method == "POST" and request.url.path.startswith(AUTH_PATH_PREFIX)
+        path = request.url.path.rstrip("/")
+        expensive = request.method == "POST" and path.endswith(("/reviews", "/ask", "/wiki", "/mcp"))
         for key, limit in self._keys(request):
-            limited = await self.window(key, limit, required=required)
+            required = key.startswith("acf:rl:auth:")
+            if expensive and key.startswith("acf:rl:ip:"):
+                limited = await self.window(key, limit, fallback_limit=5)
+            else:
+                limited = await self.window(key, limit, required=required)
             if limited is not None:
                 return limited
         return None
 
-    async def window(self, key: str, limit: int, *, required: bool = False) -> JSONResponse | None:
+    async def window(
+        self, key: str, limit: int, *, required: bool = False, fallback_limit: int | None = None
+    ) -> JSONResponse | None:
         try:
             async with self._redis.pipeline(transaction=True) as pipe:
                 # Redis queues these commands synchronously until execute().
                 queued = cast(Pipeline, pipe.incr(key))
                 count, _ = await cast(Pipeline, queued.expire(key, 70)).execute()
         except (redis.RedisError, OSError):
-            if required:
-                from acf.errors import ProblemError
-
-                raise ProblemError(503, "unavailable", "Please try again later") from None
-            if time.time() - self._warned_at > 60:
-                log.warning("rate limiter unavailable; failing open")
-                self._warned_at = time.time()
-            return None
+            if not self._warned:
+                log.warning("Redis unavailable, using local limits for expensive operations")
+                self._warned = True
+            if not required and fallback_limit is None:
+                return None
+            limit = min(limit, fallback_limit or 5)
+            minute = int(time.time() // 60)
+            if minute != self._minute:
+                self._local.clear()
+                self._minute = minute
+            if key not in self._local and len(self._local) >= 10000:
+                count = limit + 1
+            else:
+                count = self._local[key] = self._local.get(key, 0) + 1
         if int(count) > limit:
             retry = 60 - int(time.time() % 60)
             return JSONResponse(
