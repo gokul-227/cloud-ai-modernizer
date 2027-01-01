@@ -48,7 +48,7 @@ function remember(term: string) {
   try { localStorage.setItem(RECENT_KEY, JSON.stringify([value, ...readRecent().filter(x => x !== value)].slice(0, 5))); } catch { /* Private mode: no history. */ }
 }
 
-const railRow = "flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 font-semibold text-fg hover:bg-hover aria-[current=page]:bg-tint aria-[current=page]:text-link";
+const railRow = "flex min-h-[52px] items-center gap-3 rounded-lg px-2 py-1 font-medium text-fg hover:bg-hover aria-[current=page]:bg-hover aria-[current=page]:text-link";
 const railIcon = "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -284,7 +284,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className="mx-auto flex max-w-[1920px]">
-        <aside aria-label={`${section.label} navigation`} className="sticky top-14 hidden h-[calc(100dvh-56px)] w-[360px] shrink-0 flex-col gap-3 overflow-y-auto px-2 py-4 min-[1100px]:flex ">
+        <aside aria-label={`${section.label} navigation`} className={clsx("sticky top-14 hidden h-[calc(100dvh-56px)] w-[360px] shrink-0 flex-col gap-3 overflow-y-auto px-2 py-4 min-[1100px]:flex [scrollbar-width:none] hover:[scrollbar-width:thin]", section.key !== "home" && "bg-surface")}>
           <Link href="/select/" className={railRow} title="Choose organization">
             <Avatar name={name} id={me.id ?? me.email} />
             <span className="min-w-0"><span className="block truncate">{name}</span><span className="block truncate text-xs font-normal text-fg-muted">{membership.role_name}</span></span>
@@ -292,8 +292,17 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           {orgPicker("rail-org")}
           {me.is_staff && <Link href="/staff/" className={railRow}><span className={railIcon}><ShieldCheck size={20} aria-hidden /></span>Staff console</Link>}
           <nav aria-label="Main" className="border-t border-divider pt-3">
-            <h2 className="mb-1 px-2 text-[17px] font-semibold text-fg-muted">{section.label}</h2>
+            <h2 className="mb-1 px-2 text-2xl font-bold">{section.label}</h2>
             {sectionLinks(section)}
+            {section.key === "home" && <>
+              {SECTIONS.filter(group => group.key === "people").map(group => sectionLinks(group))}
+              <details>
+                <summary className="min-h-11 rounded-lg px-2 py-3 font-medium hover:bg-hover">See more</summary>
+                {SECTIONS.filter(group => group.key === "settings").map(group => sectionLinks(group))}
+              </details>
+              <h3 className="mt-2 border-t border-divider px-2 pt-3 text-lg font-semibold text-fg-muted">Your shortcuts</h3>
+              {SECTIONS.filter(group => ["projects", "reviews"].includes(group.key)).map(group => sectionLinks(group))}
+            </>}
           </nav>
           <div className="mt-auto border-t border-divider pt-3">{legal}</div>
         </aside>

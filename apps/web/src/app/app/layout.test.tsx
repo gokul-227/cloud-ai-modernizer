@@ -163,3 +163,12 @@ it("names the account button by email when the display name is empty", async () 
   await screen.findByText("Private workspace");
   expect(screen.getByRole("button", { name: "Account, tester@example.org, Member" })).toBeTruthy();
 });
+
+it("keeps projects and integrations accessible from home shortcuts", async () => {
+  nav.pathname = "/app/dashboard/";
+  openWith(() => undefined);
+  await screen.findByText("Private workspace");
+  expect(screen.getByText("Your shortcuts")).toBeTruthy();
+  fireEvent.click(screen.getByText("See more"));
+  expect(screen.getByText("Integrations hub").closest("a")?.getAttribute("href")).toMatch(/^\/app\/integrations\/?$/);
+});
