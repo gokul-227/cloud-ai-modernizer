@@ -9,6 +9,7 @@ import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
+import { FindingPicker } from "@/components/review/FindingPicker";
 import { TabBar, useHashTab } from "@/components/Tabs";
 import { ScoreRing, SeverityBadges } from "@/components/review/Score";
 import { cloudLabel, stageLabel } from "@/components/review/ReviewRow";
@@ -55,15 +56,11 @@ function scoreColor(v: number) {
   return v >= 80 ? "text-emerald-700 dark:text-emerald-300" : v >= 50 ? "text-amber-800 dark:text-amber-300" : "text-red-700 dark:text-red-300";
 }
 
-// Both themes need the side colour to win over the neutral border.
-const SEV_EDGE: Record<Finding["severity"], string> = {
-  critical: "!border-l-red-700", high: "!border-l-red-500", medium: "!border-l-amber-500", low: "!border-l-slate-400", info: "!border-l-brand-500",
-};
-
 function FindingCard({
   f,
   trackers,
   tickets,
+  expanded = false,
   subFindings = [],
   allTickets = [],
   canTriage,
@@ -73,6 +70,7 @@ function FindingCard({
   f: Finding;
   trackers: Integration[];
   tickets: FindingTicket[];
+  expanded?: boolean;
   subFindings?: Finding[];
   allTickets?: FindingTicket[];
   canTriage: boolean;
@@ -80,7 +78,7 @@ function FindingCard({
   meId?: string;
 }) {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(expanded);
   const [reason, setReason] = useState("");
   const meta = findingMeta(f);
   const grouped = meta.manifests.length > 0 || meta.advisories.length > 0;
@@ -93,7 +91,7 @@ function FindingCard({
     ]),
   });
   return (
-    <li className={clsx("border-l-[3px] py-2.5 pr-4 pl-3 hover:bg-hover", SEV_EDGE[f.severity])}>
+    <li className="px-3 py-2">
       <button className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-left sm:flex-nowrap" onClick={() => setOpen(!open)} aria-expanded={open}>
         <Badge tone={SEV_TONE[f.severity]}>{sentence(f.severity)}</Badge>
         <span className="flex-1 font-semibold max-sm:basis-full">{f.title}</span>
@@ -280,6 +278,7 @@ function Report() {
     [findings.data, area, status, assigned, meId],
   );
   const grouped = useMemo(() => groupFindings(shown), [shown]);
+  const [picked, setPicked] = useState<string>();
   const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
   const tab = useHashTab(REPORT_TABS, "overview");
 
@@ -499,10 +498,10 @@ function Report() {
           <InviteTeam review />
           </>}
 
-          {tab === "findings" && <div id="review-findings"><Card
+          {tab === "findings" && <div id="review-findings" className="grid items-start gap-3 min-[1100px]:grid-cols-[360px_minmax(0,1fr)]"><Card
             title={grouped.length === shown.length ? `Findings (${shown.length})` : `Findings (${grouped.length} · ${shown.length - grouped.length} grouped)`}
             actions={
-              <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+              <div className="flex flex-wrap gap-2">
                 <Select className="w-auto!" value={area} onChange={(e) => setArea(e.target.value as Area | "all")} aria-label="Area">
                   <option value="all">All areas</option>
                   {areas.map((a) => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
@@ -523,9 +522,21 @@ function Report() {
             }
           >
             {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
-              <ul className="-mx-4 divide-y divide-divider border-y border-divider">{groups.items?.map(({ finding: f, children }) => (
+              <FindingPicker items={(groups.items ?? []).map(group => group.finding)} selected={picked} select={id => {
+                setPicked(id);
+                requestAnimationFrame(() => document.getElementById("finding-detail")?.focus());
+              }} />
+
+            )}
+            <ListFooter {...groups.footer} />
+            <ErrorNotice error={integrations.error ?? tickets.error} onRetry={integrations.error ? () => integrations.refetch() : () => tickets.refetch()} />
+          </Card>
+          <section id="finding-detail" tabIndex={-1} aria-label="Finding detail" className="panel scroll-mt-20">
+            {groups.items?.some(group => group.finding.id === picked) ?
+              <ul>{groups.items.filter(group => group.finding.id === picked).map(({ finding: f, children }) => (
                 <FindingCard
                   key={f.id}
+                  expanded
                   f={f}
                   canTriage={canTriage}
                   members={members.data}
@@ -535,11 +546,8 @@ function Report() {
                   subFindings={children}
                   allTickets={tickets.data ?? []}
                 />
-              ))}</ul>
-            )}
-            <ListFooter {...groups.footer} />
-            <ErrorNotice error={integrations.error ?? tickets.error} onRetry={integrations.error ? () => integrations.refetch() : () => tickets.refetch()} />
-          </Card></div>}
+              ))}</ul> : <p className="p-4 text-fg-muted">Select a finding to see evidence and comments.</p>}
+          </section></div>}
         </div>
       )}
     </>

@@ -86,7 +86,7 @@ export function FindingWork({ f, members, canTriage }: { f: Finding; members?: M
         {comments.error ? <ErrorNotice error={comments.error} onRetry={() => comments.refetch()} /> : comments.data && comments.data.length > 0 ? (
           <ul className="mt-1 space-y-2">
             {comments.data.map((c) => (
-              <li key={c.id} className="text-sm">
+              <li key={c.id} className="w-fit max-w-full rounded-[18px] bg-field px-3 py-2 text-sm">
                 <span className="font-medium">{c.author_name ?? "Former member"}</span>
                 <span className="ml-2 text-xs text-fg-muted">{fmtDate(c.created_at)}</span>
                 <p className="whitespace-pre-wrap break-words text-fg-muted">{c.body}</p>
