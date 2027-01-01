@@ -63,6 +63,7 @@ function FindingCard({
   f,
   trackers,
   tickets,
+  onDecision,
   expanded = false,
   subFindings = [],
   allTickets = [],
@@ -73,6 +74,7 @@ function FindingCard({
   f: Finding;
   trackers: Integration[];
   tickets: FindingTicket[];
+  onDecision?: (saved: Finding) => void;
   expanded?: boolean;
   subFindings?: Finding[];
   allTickets?: FindingTicket[];
@@ -87,11 +89,15 @@ function FindingCard({
   const grouped = meta.manifests.length > 0 || meta.advisories.length > 0;
   const update = useMutation({
     mutationFn: (status: Finding["status"]) =>
-      api<Finding>(`/api/v1/findings/${f.id}`, { method: "PATCH", body: { status, reason: reason || null } }),
-    onSuccess: () => Promise.all([
-      qc.invalidateQueries({ queryKey: ["findings", f.review_id] }),
-      qc.invalidateQueries({ queryKey: ["reviews"] }),
-    ]),
+      api<Finding>(`/api/v1/findings/${f.id}`, { method: "PATCH", body: { status, reason: status === "dismissed" ? reason.trim() : null } }),
+    onSuccess: async (saved) => {
+      setReason("");
+      onDecision?.(saved);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["findings", f.review_id] }),
+        qc.invalidateQueries({ queryKey: ["reviews"] }),
+      ]);
+    },
   });
   return (
     <li className="px-3 py-2">
@@ -295,7 +301,8 @@ function Report() {
   const groups = useSteps(grouped, `${area} ${status} ${assigned}`);
   // Wide screens show the list and the detail side by side, so open the first finding instead of an empty pane.
   const wide = useSyncExternalStore(subscribeWide, () => window.matchMedia?.(WIDE).matches ?? false, () => false);
-  const current = picked ?? (wide ? groups.items?.[0]?.finding.id : undefined);
+  const [decision, setDecision] = useState<Finding>();
+  const current = groups.items?.find(group => group.finding.id === picked)?.finding.id ?? (wide ? groups.items?.[0]?.finding.id : undefined);
   const selectedGroup = groups.items?.find(group => group.finding.id === current);
   const tab = useHashTab(REPORT_TABS, "overview");
 
@@ -520,6 +527,16 @@ function Report() {
           <InviteTeam review />
           </>}
 
+          {tab === "findings" && decision?.review_id === r.id && (
+            <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#0c4a40] p-3 text-white">
+              <strong>{decision.status === "open" ? "Reopened" : sentence(decision.status)} · {decision.title}</strong>
+              <Button variant="secondary" onClick={() => {
+                setStatus(decision.status);
+                setPicked(undefined);
+                setDecision(undefined);
+              }}>View {decision.status} findings</Button>
+            </div>
+          )}
           {tab === "findings" && <div id="review-findings" className="grid items-start gap-3 min-[1100px]:grid-cols-[360px_minmax(0,1fr)]"><Card
             className={selectedGroup ? "max-[1100px]:hidden" : undefined}
             title={grouped.length === shown.length ? `Findings (${shown.length})` : `Findings (${grouped.length} · ${shown.length - grouped.length} grouped)`}
@@ -544,7 +561,11 @@ function Report() {
               </div>
             }
           >
-            {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><p>Clear or change the filters to see findings for this review.</p></IllustratedEmpty> : (
+            {findings.isLoading ? <Loading /> : findings.error ? <ErrorNotice error={findings.error} onRetry={() => findings.refetch()} /> : !shown.length ? <IllustratedEmpty title="No findings match" tone="green"><Button variant="secondary" onClick={() => {
+                setStatus("all");
+                setAssigned("all");
+                setArea("all");
+              }}>Show all findings</Button></IllustratedEmpty> : (
               <FindingPicker items={(groups.items ?? []).map(group => group.finding)} selected={current} select={id => {
                 setPicked(id);
                 requestAnimationFrame(() => {
@@ -567,6 +588,7 @@ function Report() {
               <ul>
                 <FindingCard
                   key={selectedGroup.finding.id}
+                  onDecision={setDecision}
                   expanded
                   f={selectedGroup.finding}
                   canTriage={canTriage}
