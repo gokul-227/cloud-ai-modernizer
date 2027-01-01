@@ -90,7 +90,15 @@ export function Overview({ actor }: { actor: string }) {
     queryKey: ["staff", actor, "overview"], queryFn: () => api<Record<string, number>>("/api/v1/staff/overview", {org:false}),
     retry: false, gcTime: 0,
   });
+  const failed = data?.failures_24h ?? 0;
   return <>
+    {data && <a href={failed ? "#jobs" : "#audit"} data-stat={failed ? "red" : "green"} className="lift mb-3 flex items-center gap-3 rounded-[28px] p-4 sm:p-5">
+      <IconTile icon={failed ? TriangleAlert : ClipboardList} tone={failed ? "red" : "green"} />
+      <span className="min-w-0">
+        <span className="block text-[1.625rem] font-bold leading-tight">{failed ? `${failed.toLocaleString("en-US")} failed review ${failed === 1 ? "job" : "jobs"} in the last 24 hours` : "Nothing needs you right now"}</span>
+        <span className="block text-fg-muted">{failed ? "Open review jobs to see each error and the organization it belongs to." : "No review job failed in the last 24 hours. The platform audit shows the latest staff decisions."}</span>
+      </span>
+    </a>}
     {error ? <ErrorNotice error={error} onRetry={() => refetch()} /> :
       !data ? <Loading/> : <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map(([key, label, Icon, tone, view]) => {

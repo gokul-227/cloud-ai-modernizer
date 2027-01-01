@@ -143,3 +143,25 @@ it("gives phone tabs short visible names that fit, keeping full accessible names
   expect(tabs.querySelector("[class*='text-[11px]']")).toBeNull();
   expect(screen.getByRole("button",{name:"All sections"}).textContent).toBe("Menu");
 });
+
+it("ends a suspend decision with a sentence saying what was saved", async () => {
+  const id = crypto.randomUUID();
+  const org = {id,name:"Example org",suspended:false};
+  const fetcher = open("organizations/"+id,org,"admin");
+  fetcher.mockImplementation(async path => String(path).endsWith("/me") ? Response.json({role:"admin",id:"actor"}) :
+    String(path).includes("/organizations/"+id) ? Response.json(org) : Response.json({items:[org],more:false}));
+  await screen.findByRole("button",{name:"Suspend"});
+  const modal = screen.getByRole("button",{name:"Suspend"}).parentElement!.querySelector("dialog")!;
+  modal.showModal = () => { modal.open = true; };
+  modal.close = () => { modal.open = false; };
+  fireEvent.click(screen.getByRole("button",{name:"Suspend"}));
+  fetcher.mockResolvedValueOnce(new Response(null,{status:204}));
+  fireEvent.change(modal.querySelector('input[name="reason"]')!,{target:{value:"Abuse report"}});
+  fireEvent.submit(modal.querySelector("form")!);
+  await screen.findByText("Suspended. Saved in the platform audit with your reason.");
+});
+
+it("leads the overview with what needs staff now", async () => {
+  open("overview",{organizations:3,users:4,projects:2,reviews:9,failures_24h:2,failures_30d:5,items:[],more:false});
+  await screen.findByText("2 failed review jobs in the last 24 hours");
+});
