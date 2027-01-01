@@ -165,10 +165,11 @@ it("saves the review-ready email preference and says when email is not set up", 
     return Response.json({});
   });
   render(<Providers><Account /></Providers>);
-  const box = await screen.findByRole("checkbox", { name: /review in one of my organizations is ready/ });
+  const box = await screen.findByRole("switch", { name: /review in one of my organizations is ready/ });
   expect((box as HTMLInputElement).checked).toBe(false);
-  expect(screen.getByText(/Email delivery is not set up on this platform yet/)).toBeTruthy();
+  expect(screen.getByText(/Email delivery is not set up yet/)).toBeTruthy();
   fireEvent.click(box);
   await vi.waitFor(() => expect(bodies).toEqual([{ review_ready: true }]));
-  await vi.waitFor(() => expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true));
+  await vi.waitFor(() => expect((screen.getByRole("switch") as HTMLInputElement).checked).toBe(true));
+  expect(await screen.findByText(/Saved\. You will get an email when a review is ready\./)).toBeTruthy();
 });

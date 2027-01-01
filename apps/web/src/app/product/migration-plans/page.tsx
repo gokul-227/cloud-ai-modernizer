@@ -1,6 +1,6 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/migration-plans/");
@@ -88,8 +88,6 @@ export default function MigrationPlansPage() {
           <Link href="/product/code-review/" className="text-link hover:underline">Code review engine</Link>
         </div>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

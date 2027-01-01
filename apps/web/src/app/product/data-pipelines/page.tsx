@@ -1,6 +1,6 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { shippedChecks } from "@/lib/dataChecks";
 import { publicMetadata } from "@/lib/publicPages";
 
@@ -121,8 +121,6 @@ export default function DataPipelinesPage() {
           <Link href="/product/code-review/" className="text-link hover:underline">Code review engine</Link>
         </div>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

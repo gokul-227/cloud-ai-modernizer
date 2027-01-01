@@ -1,0 +1,29 @@
+/* Members & roles: invite with role chips, members as cards. */
+.tm-invite { display: grid; gap: 14px; }
+.tm-invite input[type="email"] { min-height: 52px; border-radius: 16px; font-size: 1.0625rem; }
+.tm-roles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); }
+.tm-roles legend { margin-bottom: 8px; font-size: .9375rem; font-weight: 700; }
+.tm-roles label { display: grid; gap: 4px; min-height: 76px; padding: 14px 16px; border-radius: 20px; cursor: pointer; background: var(--bg-pressed); overflow-wrap: anywhere; }
+.tm-roles label b { font-size: 1.0625rem; }
+.tm-roles label span { font-size: .875rem; color: var(--text-secondary); }
+.tm-roles label:has(:checked) { color: #fff; background: linear-gradient(135deg, #b5512f, #7e2c14); }
+.tm-roles label[data-tone="teal"]:has(:checked) { background: linear-gradient(135deg, #147466, #07403a); }
+.tm-roles label[data-tone="plum"]:has(:checked) { background: linear-gradient(135deg, #82366d, #45122f); }
+.tm-roles label[data-tone="gold"]:has(:checked) { color: #2a1303; background: linear-gradient(135deg, #ffd68a, #f4a649); }
+.tm-roles label:has(:checked) span { color: inherit; }
+.tm-roles label:has(:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+.tm-invite > .action { justify-self: start; min-height: 52px; border-radius: 16px; padding-inline: 24px; }
+.tm-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.tm-cards > li { display: grid; gap: 12px; align-content: start; padding: 18px; border-radius: 24px; background: var(--bg-app); }
+.tm-person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.tm-person b { display: block; font-size: 1.125rem; overflow-wrap: anywhere; }
+.tm-person span span { display: block; font-size: .9375rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.tm-cards select { min-height: 48px; border-radius: 14px; }
+.tm-meta { font-size: .9375rem; color: var(--text-secondary); }
+.tm-end:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tm-cards > li { animation: tm-in .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .tm-roles label { transition: transform .15s; }
+  .tm-roles label:hover { transform: translateY(-2px); }
+}
+@keyframes tm-in { from { transform: translateY(12px); } }

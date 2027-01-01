@@ -1,7 +1,7 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { Database, FileCode2, Gauge, Globe2, History, KeyRound, ShieldCheck, UserRoundCog } from "lucide-react";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/security/");
@@ -131,8 +131,6 @@ export default function SecurityPage() {
           </a>.
         </p>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

@@ -1,0 +1,40 @@
+/* Settings and account: cards in a two-column grid, profile first, danger last. */
+.st-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+.st-grid > .panel { margin: 0; }
+.st-profile { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: clamp(18px, 2.6vw, 30px); border-radius: 30px; color: #2a0f05; background: linear-gradient(120deg, #ffe2cf 0%, #ffd3b3 45%, #f7c9e4 100%); }
+.dark .st-profile { color: #fff3ec; background: linear-gradient(120deg, #4a1d10 0%, #5b2a12 45%, #4a1a3c 100%); }
+.st-profile > :first-child { flex: none; width: 76px !important; height: 76px !important; font-size: 1.75rem; }
+.st-name { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.05; letter-spacing: -.035em; font-weight: 800; overflow-wrap: anywhere; }
+.st-email { margin-top: 4px; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.st-orgs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.st-orgs li { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px; border-radius: 99px; font-size: .9375rem; background: rgb(255 255 255 / .75); }
+.dark .st-orgs li { background: rgb(255 255 255 / .12); }
+.st-hint { margin-top: 10px; font-size: .9375rem; color: #5b3a2c; }
+.dark .st-hint { color: #f2d5c8; }
+.st-fold > summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--link); cursor: pointer; }
+.st-fold p { margin-top: 6px; color: var(--text-secondary); }
+.st-switch { display: flex; align-items: center; gap: 14px; min-height: 52px; font-size: 1.0625rem; font-weight: 600; cursor: pointer; }
+.st-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.st-track { position: relative; flex: none; width: 56px; height: 32px; border-radius: 99px; background: var(--bg-pressed); box-shadow: inset 0 0 0 2px var(--text-disabled); transition: background-color .2s; }
+.st-track::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .2s; }
+.st-switch input:checked + .st-track { background: #0f766e; box-shadow: none; }
+.st-switch input:checked + .st-track::after { transform: translateX(24px); }
+.st-switch input:focus-visible + .st-track { outline: 3px solid var(--brand); outline-offset: 2px; }
+.st-saved { margin-top: 8px; font-weight: 700; color: #0c4a40; }
+.dark .st-saved { color: #9fe3d2; }
+.st-danger { grid-column: 1 / -1; box-shadow: inset 6px 0 0 #b0122e; }
+@media (prefers-reduced-motion: reduce) { .st-track, .st-track::after { transition: none; } }
+.st-org-mark { display: grid; flex: none; place-items: center; width: 76px; height: 76px; border-radius: 24px; font-size: 2rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #b5512f, #82366d); }
+.st-col { display: grid; gap: 16px; min-width: 0; }
+.st-col > .panel, .st-col > section { margin: 0; }
+.st-danger-zone { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.st-danger-zone > .panel { margin: 0; box-shadow: inset 6px 0 0 #b0122e; }
+.st-limits { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.st-limits li { display: grid; gap: 6px; align-content: start; padding: 18px; border-radius: 22px; background: var(--bg-app); overflow-wrap: anywhere; }
+.st-limits li > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff; background: linear-gradient(135deg, #b5512f, #d97757); }
+.st-limits [data-tone="teal"] > span:first-child { background: linear-gradient(135deg, #0f766e, #1a9e8e); }
+.st-limits [data-tone="plum"] > span:first-child { background: linear-gradient(135deg, #82366d, #b3477f); }
+.st-limits [data-tone="gold"] > span:first-child { color: #2a1303; background: linear-gradient(135deg, #f5c46b, #e9a23b); }
+.st-limits svg { width: 22px; height: 22px; }
+.st-limits b { font-size: 1.75rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; }
+.st-limits li > span:last-child { font-size: .9375rem; color: var(--text-secondary); }

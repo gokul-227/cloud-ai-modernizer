@@ -54,7 +54,8 @@ it("offers managers a scoped copyable link and paginated acceptance history", as
   });
   render(<Providers><InviteTeam review /><Members /></Providers>);
   expect((await screen.findByRole("link", { name: "Invite a teammate" })).getAttribute("href")).toMatch(/members\/?#invite/);
-  expect(screen.queryByRole("option", { name: "Owner" })).toBeNull();
+  expect(screen.queryByRole("radio", { name: /Owner/ })).toBeNull();
+  expect(screen.getByRole("radio", { name: /Developer/ })).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Email"), { target: { value: entry.email } });
   fireEvent.click(screen.getByRole("button", { name: "Create invitation" }));
   fireEvent.click(await screen.findByText("Copy invitation link"));
@@ -149,4 +150,23 @@ it("shows long member lists in steps and counts invitations that are not loaded"
   expect(screen.queryByText("Person 69")).toBeNull();
   fireEvent.change(screen.getByLabelText("Search members"), { target: { value: "person69@" } });
   expect(await screen.findByText("Person 69")).toBeTruthy();
+});
+
+it("says who got which role and undoes the change", async () => {
+  const me = account();
+  const bodies: unknown[] = [];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json({ ...me, id: "me" });
+    if (url.endsWith("/roles")) return Response.json(roles);
+    if (url.includes("/invitations")) return Response.json({ items: [], next_cursor: null });
+    if (url.endsWith("/members/u2") && init?.method === "PATCH") { bodies.push(JSON.parse(String(init.body))); return Response.json({}); }
+    if (url.endsWith("/members")) return Response.json([{ user_id: "u2", email: "sam@example.org", display_name: "Sam", role_key: "developer", joined_at: "2027-01-01T00:00:00Z" }]);
+    return Response.json([]);
+  });
+  render(<Providers><Members /></Providers>);
+  fireEvent.change(await screen.findByLabelText("Role for sam@example.org"), { target: { value: "custom_manager" } });
+  expect((await screen.findByRole("status", {}, { timeout: 2000 })).textContent).toContain("Sam is now Manager.");
+  fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+  await vi.waitFor(() => expect(bodies).toEqual([{ role_key: "custom_manager" }, { role_key: "developer" }]));
 });

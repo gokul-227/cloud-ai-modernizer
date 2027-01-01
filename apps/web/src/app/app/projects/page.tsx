@@ -88,16 +88,16 @@ export default function Projects() {
 
   return (
     <>
-      <section className="pj-head" aria-labelledby="pj-title">
+      <section className="tool-head" aria-labelledby="pj-title">
         <div>
           <h1 id="pj-title">Projects</h1>
-          <p className="pj-counts" aria-label="Project portfolio overview">
+          <p className="tool-counts" aria-label="Project portfolio overview">
             <span data-tone="orange">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span>
             <span data-tone="teal">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span>
             <span data-tone="plum">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span>
           </p>
         </div>
-        <div className="pj-actions">
+        <div className="tool-actions">
           {canCreate && <Button variant="secondary" aria-expanded={adding} aria-controls="new-project" onClick={() => setAdding(!adding)}><Plus size={18} aria-hidden />New project</Button>}
           {canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>}
         </div>

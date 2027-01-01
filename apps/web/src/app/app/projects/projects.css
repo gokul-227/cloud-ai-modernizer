@@ -1,14 +1,4 @@
 /* Projects: compact head, project cards, new-project form on demand. */
-.pj-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.pj-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.pj-counts span { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 99px; font-size: .9375rem; font-weight: 700; color: #7a2f12; background: #ffe2cf; }
-.pj-counts [data-tone="teal"] { color: #0c4a40; background: #dff3ee; }
-.pj-counts [data-tone="plum"] { color: #5a1f4a; background: #f7dcec; }
-.dark .pj-counts span { color: #ffc7ad; background: rgb(217 119 87 / .2); }
-.dark .pj-counts [data-tone="teal"] { color: #9fe3d2; background: rgb(20 184 166 / .16); }
-.dark .pj-counts [data-tone="plum"] { color: #f4bfe0; background: rgb(179 71 127 / .22); }
-.pj-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-:root:root .pj-actions .action { min-height: 52px; padding-inline: 22px; border-radius: 16px; font-size: 1rem; }
 .pj-new { margin-bottom: 18px; }
 .pj-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
 .pj-filters > input { flex: 1 1 260px; min-height: 52px; border-radius: 16px; font-size: 1rem; }

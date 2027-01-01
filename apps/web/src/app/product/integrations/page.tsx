@@ -1,6 +1,6 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { LANDING_INTEGRATIONS, STATUS_HEADING, groupByStatus } from "@/lib/landing";
 import { publicMetadata } from "@/lib/publicPages";
 
@@ -70,8 +70,6 @@ export default function IntegrationsPage() {
           </section>
         ))}
       </div>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

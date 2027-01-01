@@ -1,8 +1,8 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
-import { GuideCard } from "@/components/public/GuideCard";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { GuideLibrary } from "@/components/public/GuideLibrary";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { GUIDES } from "@/lib/guides";
 import { publicMetadata } from "@/lib/publicPages";
 
@@ -11,6 +11,7 @@ export const metadata = publicMetadata("/guides/");
 export default function GuidesHubPage() {
   return (
     <PublicPageFrame
+      rail={false}
       breadcrumbs={[
         { name: "Home", path: "/" },
         { name: "Guides", path: "/guides/" },
@@ -22,10 +23,10 @@ export default function GuidesHubPage() {
           <BookOpen size={16} aria-hidden />
           Engineering guides
         </div>
-        <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
+        <h1 className="mt-2 text-[2.5rem] font-bold leading-tight sm:text-[3.25rem]">
           Practical guides for legacy and cloud modernisation
         </h1>
-        <p className="mt-3 max-w-3xl text-fg-muted">
+        <p className="mt-3 max-w-3xl text-[17px] text-fg-muted">
           Written for architects and engineering leaders planning real migrations: checklists,
           sequencing trade-offs, security triage and data-pipeline lineage without hype.
         </p>
@@ -40,14 +41,7 @@ export default function GuidesHubPage() {
         </div>
       </header>
 
-      <section aria-labelledby="all-guides" className="space-y-3">
-        <h2 id="all-guides" className="text-xl font-bold">All technical guides ({GUIDES.length})</h2>
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {GUIDES.map((guide) => <GuideCard key={guide.slug} guide={guide} />)}
-        </div>
-      </section>
-
-      <PublicCta />
+      <GuideLibrary guides={GUIDES} />
     </PublicPageFrame>
   );
 }

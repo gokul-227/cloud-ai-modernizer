@@ -53,7 +53,9 @@ export function PublicPageFrame({
   extraJsonLd,
   children,
   maxWidth = "max-w-7xl",
+  rail = true,
 }: {
+  rail?: boolean;
   breadcrumbs: BreadcrumbItem[];
   extraJsonLd?: unknown[];
   children: ReactNode;
@@ -68,8 +70,8 @@ export function PublicPageFrame({
       ))}
       <div className={`mx-auto w-full ${maxWidth} px-3 py-6 sm:px-6 lg:px-8`}>
         <Breadcrumbs items={breadcrumbs} />
-                <div className="public-layout mt-3">
-          <aside className="public-rail hidden xl:block" aria-label="Article navigation">
+        <div className={`${rail ? "public-layout" : ""} mt-3`}>
+          {rail && <aside className="public-rail hidden xl:block" aria-label="Article navigation">
             <div className="sticky top-[4.5rem] max-h-[calc(100dvh-5rem)] space-y-3 overflow-y-auto pb-2">
               {current?.startsWith("/product/") && <nav aria-label="Product pages" className="panel p-3">
                 <h2 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">Product</h2>
@@ -81,7 +83,7 @@ export function PublicPageFrame({
                 <ul className="space-y-0.5 text-sm">{[["/guides/", "All guides"] as const, ...GUIDES.map((g) => [g.path, g.title] as const)].map(([href, label]) => <li key={href}><Link href={href} aria-current={current === href ? "page" : undefined} className={`block rounded-md px-2 py-1.5 hover:bg-hover ${current === href ? "bg-tint font-semibold text-link" : "text-fg"}`}>{label}</Link></li>)}</ul>
               </nav> : <section className="panel p-4"><h2 className="font-bold">Featured guides</h2><ul className="mt-2 space-y-2 text-sm">{GUIDES.slice(0, 4).map((guide) => <li key={guide.slug}><Link className="text-link hover:underline" href={guide.path}>{guide.title}</Link></li>)}</ul></section>}
             </div>
-          </aside>
+          </aside>}
           <div className="public-content space-y-5">{children}</div>
         </div>
       </div>

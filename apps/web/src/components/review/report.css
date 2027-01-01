@@ -65,8 +65,6 @@
 .rv-first > h2, .rv-areas-wrap > h2 { margin: 8px 4px 14px; font-size: clamp(1.625rem, 2vw, 1.75rem); line-height: 1.14; letter-spacing: -.03em; font-weight: 800; }
 .rv-clear { padding: 20px 24px; border-radius: 28px; font-size: 1.125rem; font-weight: 700; color: #0c4a40; background: #dff3ee; }
 :root.dark .rv-clear { color: #c8f3e8; background: #0f3b34; }
-.rv-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; padding: 14px 18px; border-radius: 20px; font-size: 1.0625rem; color: #fff; background: #0c4a40; }
-.rv-result > span { font-weight: 700; }
 .rv-fixes { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .rv-fixes > li {
   --tone: linear-gradient(150deg, #b5512f, #7e2c14);

@@ -1,6 +1,6 @@
 import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { publicMetadata } from "@/lib/publicPages";
 
 export const metadata = publicMetadata("/product/bring-your-own-ai-key/");
@@ -99,8 +99,6 @@ export default function ByokPage() {
           <Link href="/faq/" className="text-link hover:underline">FAQ</Link>
         </div>
       </section>
-
-      <PublicCta />
     </PublicPageFrame>
   );
 }

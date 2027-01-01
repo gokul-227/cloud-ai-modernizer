@@ -8,8 +8,12 @@ import { api } from "@/lib/api";
 export type Actor = { id: string; role: "owner" | "admin" | "support" };
 export type Row = Record<string, unknown> & { id?: string; name?: string; email?: string };
 
-function Action({ label, path, value, refresh, target }: {
-  label: string; path: string; value?: string; refresh: () => void; target: string;
+const DONE: Record<string, string> = {
+  suspend: "Suspended", restore: "Restored", on: "Turned on", off: "Turned off",
+};
+
+function Action({ label, path, value, refresh, target, onDone }: {
+  label: string; path: string; value?: string; refresh: () => void; target: string; onDone?: (text: string) => void;
 }) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,7 +45,9 @@ function Action({ label, path, value, refresh, target }: {
             if (result?.email) {
               if (dialog.current?.open) setEmail(result.email);
             } else {
+              const chosen = fields.get("role");
               dialog.current?.close();
+              onDone?.(`${value ? DONE[value] ?? label : chosen === "disable" ? "Staff access disabled" : `Staff access set to ${String(chosen)}`}. Saved in the platform audit with your reason.`);
               refresh();
             }
           } catch (e) {
@@ -75,15 +81,17 @@ export function Actions({ view, actor, row, refresh }: {
   const target = [row.name || row.email, row.id].filter(Boolean).join(" · ");
   const user = view === "users";
   const canEdit = actor.id !== row.id && actor.role !== "support";
-  return <div className="flex flex-wrap gap-2">
+  const [done, setDone] = useState("");
+  return <div className="flex flex-wrap items-center gap-2">
     {user && <Action label="Reveal email" target={target} path={`users/${row.id}/reveal`} refresh={refresh} />}
     {canEdit && (user || view === "organizations") &&
       <Action label={row.suspended ? "Restore" : "Suspend"} target={target} path={`${view}/${row.id}/status`}
-        value={row.suspended ? "restore" : "suspend"} refresh={refresh} />}
+        value={row.suspended ? "restore" : "suspend"} refresh={refresh} onDone={setDone} />}
     {canEdit && actor.role === "owner" && (user || view === "operators") &&
-      <Action label="Manage staff access" target={target} path={`operators/${row.id}`} refresh={refresh} />}
+      <Action label="Manage staff access" target={target} path={`operators/${row.id}`} refresh={refresh} onDone={setDone} />}
     {canEdit && view === "flags" &&
       <Action label={row.enabled ? "Turn off" : "Turn on"} target="Creating new report links"
-        path="flags/new_report_links" value={row.enabled ? "off" : "on"} refresh={refresh} />}
+        path="flags/new_report_links" value={row.enabled ? "off" : "on"} refresh={refresh} onDone={setDone} />}
+    <p role="status" className={done ? "basis-full text-sm font-semibold text-green-800 dark:text-green-300" : "sr-only"}>{done}</p>
   </div>;
 }
