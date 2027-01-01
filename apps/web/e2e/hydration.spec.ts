@@ -38,3 +38,17 @@ test("the page policy allows no inline script it did not ship", async ({ page })
   expect(ran).toBe(false);
   await expect.poll(() => violations.length).toBeGreaterThan(0);
 });
+
+for (const path of ["/contact/", "/login/"]) {
+  test(`footer links fit mobile touch targets on ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path);
+    const links = page.locator("footer :is(nav, li) a");
+    await expect(links.first()).toBeVisible();
+    const small = await links.evaluateAll((items) => items.filter((item) => {
+      const { width, height } = item.getBoundingClientRect();
+      return width < 44 || height < 44;
+    }).map((item) => item.textContent));
+    expect(small).toEqual([]);
+  });
+}
