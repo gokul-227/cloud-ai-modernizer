@@ -134,6 +134,13 @@ def create_app() -> FastAPI:
         )
         return response
 
+    @app.post("/api/v1/browser-error", status_code=204, include_in_schema=False)
+    async def browser_error(rejection: bool = False) -> None:
+        if settings.sentry_dsn and settings.sentry_dsn.get_secret_value():
+            import sentry_sdk
+
+            sentry_sdk.capture_event({"message": "Unhandled browser rejection" if rejection else "Browser error"})
+
     @app.get("/health/live", tags=["health"])
     async def live() -> dict[str, str]:
         return {"status": "ok"}

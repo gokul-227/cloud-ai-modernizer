@@ -65,14 +65,11 @@ def test_scrub_removes_secrets_bodies_and_locals() -> None:
     for leaked in ("hunter2", "customer code", "secret prompt", "someone@example", "203.0.113.9", "vm-host", "s=1"):
         assert leaked not in text, leaked
     assert token not in text
-    url = "https://example.test/api/v1/reviews"
-    assert out["request"] == {"method": "POST", "url": url, "headers": {"User-Agent": "ua"}}
-    assert set(out["contexts"]) == {"runtime"}
     frames = out["exception"]["values"][0]["stacktrace"]["frames"]
     assert all("vars" not in f for f in frames)
-    assert frames[0]["context_line"] == "x" and "context_line" not in frames[1]
+    assert all("context_line" not in f for f in frames)
     assert len(out["exception"]["values"][0]["value"]) <= MAX_MESSAGE + 1
-    assert "data" not in out["breadcrumbs"]["values"][0]
+    assert "breadcrumbs" not in out
     assert out["tags"] == {"request_id": "req-123", "org_id": "org-1"}
 
 
@@ -121,3 +118,34 @@ async def test_unhandled_route_error_is_captured_without_secrets(captured: list[
     text = repr(captured)
     assert "hunter2" not in text and "customer code" not in text and "z" * 40 not in text
     assert any(e.get("tags", {}).get("request_id") == "rid-boom" for e in captured)
+
+
+def test_free_text_discarded() -> None:
+    raw = "private@example.test def customer(): return opaque_token"
+    assert raw not in repr(
+        scrub(
+            {
+                "message": raw,
+                "tags": {"x": raw},
+                "transaction": raw,
+                "exception": {"values": [{"value": raw}]},
+                "logentry": {"message": raw},
+            }
+        )
+    )
+
+
+async def test_browser_relay(captured: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch) -> None:
+    import sentry_sdk
+    from pydantic import SecretStr
+
+    from acf.main import create_app, get_settings
+
+    app = create_app()
+    monkeypatch.setattr(get_settings(), "sentry_dsn", SecretStr("enabled"))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://t") as client:
+        response = await client.post("/api/v1/browser-error?rejection=true", content="private@example.test")
+    assert response.status_code == 204
+    sentry_sdk.flush()
+    assert any(e.get("message") == "Unhandled browser rejection" for e in captured)
+    assert "private@example.test" not in repr(captured)

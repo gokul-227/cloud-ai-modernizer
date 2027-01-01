@@ -51,7 +51,7 @@ class RateLimiter:
         if request.url.path.startswith("/health"):
             return None
         path = request.url.path.rstrip("/")
-        expensive = request.method == "POST" and path.endswith(("/reviews", "/ask", "/wiki", "/mcp"))
+        expensive = request.method == "POST" and path.endswith(("/reviews", "/ask", "/wiki", "/mcp", "/browser-error"))
         for key, limit in self._keys(request):
             required = key.startswith("acf:rl:auth:")
             if expensive and key.startswith("acf:rl:ip:"):
