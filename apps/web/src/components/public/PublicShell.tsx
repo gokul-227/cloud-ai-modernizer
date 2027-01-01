@@ -204,7 +204,7 @@ export function PublicShell({
             <a href={STATUS_URL} className="hover:underline" rel="noopener">Service status</a>
             <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">Contact</a>
           </nav>
-          <span className="sm:ml-auto">© {new Date().getFullYear()} {BRAND}</span>
+          <span className="sm:ml-auto">© {process.env.NEXT_PUBLIC_BUILD_YEAR} {BRAND}</span>
         </div>
       </footer> :
       <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs sm:px-6">
@@ -279,7 +279,7 @@ export function PublicShell({
             </ul>
           </div>
         </div>
-        <p className="mx-auto mt-8 max-w-[1232px] border-t border-divider pt-4 text-fg-muted">© {new Date().getFullYear()} {BRAND}</p>
+        <p className="mx-auto mt-8 max-w-[1232px] border-t border-divider pt-4 text-fg-muted">© {process.env.NEXT_PUBLIC_BUILD_YEAR} {BRAND}</p>
       </footer>}
     </div>
   );

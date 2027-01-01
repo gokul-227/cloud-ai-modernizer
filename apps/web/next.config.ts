@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 // It talks to the API at NEXT_PUBLIC_API_URL; no Node server runs in production.
 const nextConfig: NextConfig = {
   output: "export",
+  env: { NEXT_PUBLIC_BUILD_YEAR: String(new Date().getUTCFullYear()) },
   trailingSlash: true,
   images: { unoptimized: true },
   // The optional webpack exporter needs the same Tailwind pass as Turbopack.
