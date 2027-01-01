@@ -23,6 +23,7 @@ VIEWS = frozenset(
         "audit",
         "funnel",
         "integrations",
+        "growth",
     }
 )
 

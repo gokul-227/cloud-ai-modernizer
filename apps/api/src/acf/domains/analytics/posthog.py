@@ -1,13 +1,18 @@
 """Optional forwarding of product events to PostHog (EU), off unless ACF_POSTHOG_KEY is set.
 
-Server-side only: no browser script, no cookies, no session replay. Each event carries the event
-name, a pseudonymous distinct id (user id, else organization id) and the same small scalar
-properties as the first-party table. Events are sent only after the transaction that recorded
-them commits; delivery failures are logged and dropped (the first-party table stays the record)."""
+Server-side only: no browser script, no cookies, no session replay, GeoIP off. Each event carries the
+event name, the same allow-listed properties as the first-party table and an opaque id: an HMAC of the
+user id keyed with ACF_ANALYTICS_ID_SALT (without the salt, or for events without a person, no person
+profile is made and the id is random). The organization is sent only as an HMAC too. Nothing is sent for
+a request that carries DNT: 1 or Sec-GPC: 1. Events are sent only after the transaction that recorded
+them commits, fire-and-forget with a short timeout; failures are logged and dropped (the first-party
+table stays the record)."""
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import logging
 import uuid
 from datetime import UTC, datetime
@@ -18,6 +23,7 @@ from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.config import get_settings
+from acf.domains.analytics.context import opted_out
 
 log = logging.getLogger("acf.analytics.posthog")
 
@@ -30,10 +36,19 @@ def enabled() -> bool:
     return bool(key and key.get_secret_value())
 
 
+def opaque(kind: str, value: uuid.UUID | None) -> str | None:
+    """A stable, non-reversible id for PostHog; None without a salt or a value."""
+    salt = get_settings().analytics_id_salt
+    if value is None or salt is None or not salt.get_secret_value():
+        return None
+    digest = hmac.new(salt.get_secret_value().encode(), f"{kind}:{value}".encode(), hashlib.sha256).hexdigest()
+    return digest[:32]
+
+
 def queue(
     session: AsyncSession, name: str, *, org_id: uuid.UUID | None, user_id: uuid.UUID | None, props: dict[str, Any]
 ) -> None:
-    if not enabled():
+    if not enabled() or opted_out.get():
         return
     sync = session.sync_session
     pending: list[dict[str, Any]] | None = sync.info.get(_PENDING)
@@ -41,16 +56,18 @@ def queue(
         pending = sync.info[_PENDING] = []
         event.listen(sync, "after_commit", _after_commit, once=True)
         event.listen(sync, "after_rollback", _after_rollback, once=True)
-    distinct = str(user_id or org_id or "anonymous")
+    person = opaque("user", user_id)
+    org = opaque("org", org_id)
     pending.append(
         {
             "event": name,
-            "distinct_id": distinct,
+            "distinct_id": person or uuid.uuid4().hex,
             "timestamp": datetime.now(UTC).isoformat(),
             "properties": {
                 **props,
-                **({"organization": str(org_id)} if org_id else {}),
-                "$process_person_profile": False,  # no person profiles, only event counts
+                **({"organization": org} if org else {}),
+                "$process_person_profile": person is not None,
+                "$geoip_disable": True,
             },
         }
     )
@@ -87,7 +104,7 @@ async def send(batch: list[dict[str, Any]], transport: httpx.AsyncBaseTransport 
         return False
     body = {"api_key": settings.posthog_key.get_secret_value(), "batch": batch}
     try:
-        async with httpx.AsyncClient(timeout=10, transport=transport) as client:
+        async with httpx.AsyncClient(timeout=settings.posthog_timeout_seconds, transport=transport) as client:
             r = await client.post(f"{settings.posthog_host.rstrip('/')}/batch/", json=body)
         if r.is_success:
             return True

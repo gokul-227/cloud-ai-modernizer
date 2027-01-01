@@ -36,9 +36,12 @@ Verify that the API receives the client address from a trusted proxy. Email send
   GlitchTip (Infisical, same env). Unset -> the SDK is never started. Events carry only the exception type,
   a redacted/truncated message, stack frames without local variables, method + path, and request_id/org_id
   tags (no bodies, cookies, auth headers, query strings or user details). `ACF_RELEASE` may carry the commit.
-- Product analytics: first-party `product_events` (staff console → Overview → Weekly funnel) always on.
-  Optional `ACF_POSTHOG_KEY` (PostHog EU project key, Infisical) forwards the same events server-side after
-  commit (pseudonymous id, `$process_person_profile=false`, no cookies, no replay). Unset -> no-op.
+- Product analytics (docs/analytics/EVENTS.md): first-party `product_events` (staff console → Growth, and
+  Overview → Weekly funnel) always on. Optional `ACF_POSTHOG_KEY` (PostHog EU project key, Infisical)
+  forwards the same events server-side after commit (fire-and-forget, `ACF_POSTHOG_TIMEOUT_SECONDS`, default
+  2; no cookies, no replay, GeoIP off; nothing for DNT/GPC requests). Optional `ACF_ANALYTICS_ID_SALT`
+  (random, Infisical) makes the person id an HMAC so PostHog can count returning people; unset -> no person
+  profiles. Unset key -> no-op. Owner checklist: docs/analytics/POSTHOG_SETUP.md.
 - Email (ASM-F-011): `ACF_EMAIL_PROVIDER=brevo` + `ACF_BREVO_API_KEY` (Brevo free tier), or `smtp` +
   `ACF_SMTP_HOST/USERNAME/PASSWORD` (STARTTLS, port 587). Sender `contact@ai-software-modernizer.com`: add
   the provider's SPF/DKIM records first. Default `none`: invitations stay copy-link only. Mails go through

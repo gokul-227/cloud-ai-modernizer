@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2, LayoutDashboard, Sparkles } from "lucide-react";
 import { Setup, type Step } from "@/components/public/Setup";
 import { Button, ErrorNotice, Field, Input } from "@/components/ui";
 import { api, session } from "@/lib/api";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { slugify } from "@/lib/firstRun";
+import { trackOnce } from "@/lib/analytics";
 
 const STEPS: Step[] = [
   [Building2, "Name your workspace", "A home for your first projects."],
@@ -22,6 +23,7 @@ export default function FirstWorkspace() {
   const [created, setCreated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  useEffect(() => trackOnce("onboarding", "onboarding_started", { step: "workspace" }), []);
 
   return (
     <Setup title={created ? "Add your AI key" : "Name your workspace"} steps={STEPS} active={created ? 1 : 0}>

@@ -251,6 +251,17 @@ async def test_checkout_webhooks_and_portal(client, make_user, owner_db, billing
     orphan = {"id": "evt_6", "type": "checkout.session.completed", "data": {"object": {"customer": "cus_None"}}}
     assert (await _send(client, orphan)).json() == {"result": "unmatched"}
 
+    # Analytics (only while billing is on): checkout opened, paid plan reached once, paid plan lost once.
+    events = await owner_db.fetch(
+        "SELECT name, props FROM product_events WHERE organization_id=$1 AND name LIKE 'subscription_%' ORDER BY id",
+        UUID(org),
+    )
+    assert [(e["name"], json.loads(e["props"])) for e in events] == [
+        ("subscription_started", {"plan": "pro"}),
+        ("subscription_converted", {"plan": "pro"}),
+        ("subscription_cancelled", {"plan": "pro"}),
+    ]
+
 
 async def test_needs_setup_without_keys(client, make_user, billing, monkeypatch):
     monkeypatch.setattr(get_settings(), "stripe_secret_key", None)

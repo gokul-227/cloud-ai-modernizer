@@ -18,6 +18,8 @@ from acf.api.deps import SessionDep, SettingsDep, get_identity
 from acf.api.routers.organizations import OrgCreate, create_owned_org
 from acf.auth import Identity, hash_secret, workos_user
 from acf.config import Settings
+from acf.domains.analytics import service as analytics
+from acf.domains.analytics.context import attribution
 from acf.domains.audit.service import Actor, record
 from acf.errors import Conflict, ProblemError, Unauthorized
 
@@ -122,7 +124,7 @@ async def send(body: Email, request: Request, settings: SettingsDep) -> Response
     return None
 
 
-async def provision(session: SessionDep, user: dict[str, Any]) -> UUID | None:
+async def provision(session: SessionDep, user: dict[str, Any], method: str = "oauth") -> UUID | None:
     subject = user["id"]
     email = user["email"].lower()
     local, domain = email.rsplit("@", 1)
@@ -153,10 +155,25 @@ async def provision(session: SessionDep, user: dict[str, Any]) -> UUID | None:
         resource_type="user",
         resource_id=uid,
     )
+    # WorkOS signs a person in only with a verified email, so verification and sign-up happen together.
+    first_touch = attribution.get() or {}
+    referred = "ref" in first_touch
+    await analytics.emit(
+        session,
+        "signup_completed",
+        org_id=org.id,
+        user_id=uid,
+        props={"method": method, "referred": referred, **{k: v for k, v in first_touch.items() if k != "ref"}},
+    )
+    await analytics.emit(session, "email_verified", org_id=org.id, user_id=uid, props={"method": method})
+    if referred:
+        await analytics.emit(
+            session, "referral_attributed", org_id=org.id, user_id=uid, props={"code": first_touch["ref"]}
+        )
     return org.id
 
 
-async def exchange(settings: SettingsDep, session: SessionDep, data: dict[str, Any]) -> Response:
+async def exchange(settings: SettingsDep, session: SessionDep, data: dict[str, Any], method: str) -> Response:
     result = await post(settings, "authenticate", data)
     user = result.get("user") or {}
     if (
@@ -166,7 +183,7 @@ async def exchange(settings: SettingsDep, session: SessionDep, data: dict[str, A
         or "@" not in str(user.get("email"))
     ):
         raise Unauthorized("Verify your email before signing in.")
-    org = await provision(session, user)
+    org = await provision(session, user, method)
     return ResponseTokens.issue(settings, result, str(org) if org else None)
 
 
@@ -234,6 +251,7 @@ async def verify(body: Verify, settings: SettingsDep, session: SessionDep) -> Re
         settings,
         session,
         {"grant_type": "urn:workos:oauth:grant-type:magic-auth:code", "email": body.email.lower(), "code": body.code},
+        "email_code",
     )
 
 
@@ -252,6 +270,7 @@ async def callback(body: Callback, settings: SettingsDep, session: SessionDep) -
             "code": body.code.get_secret_value(),
             "code_verifier": body.code_verifier.get_secret_value(),
         },
+        "oauth",
     )
 
 

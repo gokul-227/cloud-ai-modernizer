@@ -35,7 +35,7 @@ async def test_actions_emit_events_and_staff_sees_the_funnel(client, make_user, 
 
     events = await _events(owner_db, owner.org)
     names = [e["name"] for e in events]
-    assert names[0] == "org_created"
+    assert names[0] == "organization_created"
     assert {"source_added", "review_started", "review_completed", "report_exported"} <= set(names)
     source = next(e for e in events if e["name"] == "source_added")
     member_id = UUID((await client.get("/api/v1/me", headers=member.h())).json()["id"])
@@ -50,14 +50,14 @@ async def test_actions_emit_events_and_staff_sees_the_funnel(client, make_user, 
         async with app_db.transaction():
             await app_db.execute("SELECT set_config('app.org_id',$1,true)", other.org)
             await app_db.execute(
-                "INSERT INTO product_events(organization_id,name) VALUES($1,'signup')", UUID(owner.org)
+                "INSERT INTO product_events(organization_id,name) VALUES($1,'signup_completed')", UUID(owner.org)
             )
 
     staff_id = UUID((await client.get("/api/v1/me", headers=staff.h())).json()["id"])
     await owner_db.execute("INSERT INTO acf.staff(user_id,role,created_by) VALUES($1,'support',$1)", staff_id)
     assert (await client.get("/api/v1/staff/funnel", headers=owner.h())).status_code == 404
     funnel = (await client.get("/api/v1/staff/funnel", headers=staff.h())).json()
-    assert funnel["steps"][0] == "signup" and len(funnel["weeks"]) == 8
+    assert funnel["steps"][0] == "signup_completed" and len(funnel["weeks"]) == 8
     this_week = funnel["weeks"][0]["counts"]
     assert this_week["review_started"] >= 1 and this_week["source_added"] >= 1
 
@@ -68,12 +68,10 @@ async def test_actions_emit_events_and_staff_sees_the_funnel(client, make_user, 
     assert any(e["name"] == "source_added" and e["user_id"] is None for e in await _events(owner_db, owner.org))
 
 
-def test_only_short_scalars_are_kept():
-    assert analytics._small({"kind": "zip", "n": 3, "ok": True, "name": "x" * 41, "nested": {"a": 1}}) == {
-        "kind": "zip",
-        "n": 3,
-        "ok": True,
-    }
+def test_only_allow_listed_token_properties_are_kept():
+    assert analytics.allowed(
+        "source_added", {"kind": "zip", "n": 3, "via": "api_key", "name": "x" * 41, "nested": {"a": 1}}
+    ) == {"kind": "zip", "via": "api_key"}
 
 
 async def test_unknown_event_is_refused():
@@ -111,9 +109,10 @@ async def test_posthog_forwarding_is_off_without_a_key_and_sends_after_commit(cl
             break
         await asyncio.sleep(0.01)
     events = [e for batch in sent for e in batch]
-    assert [e["event"] for e in events] == ["org_created"]
+    assert [e["event"] for e in events] == ["organization_created"]
     me = (await client.get("/api/v1/me", headers=v.h())).json()
-    assert events[0]["distinct_id"] == me["id"]
+    # Without ACF_ANALYTICS_ID_SALT: no person profile and a random id, never the user id.
+    assert events[0]["distinct_id"] != me["id"] and me["id"] not in str(events)
     assert events[0]["properties"]["$process_person_profile"] is False
     assert "Very Private" not in str(events) and v.email not in str(events)
 

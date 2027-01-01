@@ -44,6 +44,8 @@ async def test_contract(kind, monkeypatch):
     async def projection(session, view, *args, **kwargs):
         if view == "overview":
             return [dict.fromkeys(staff.Overview.model_fields, 0)]
+        if view == "growth":
+            return [{"generated_at": "2027-01-01T00:00:00Z"}]
         if view == "user":
             return [
                 dict(
@@ -63,7 +65,7 @@ async def test_contract(kind, monkeypatch):
     monkeypatch.setattr(staff.service, "change", AsyncMock(return_value="ok"))
     headers = {"Authorization": "Bearer acf_mcp"} if kind == "key" else {}
     paths = app.openapi()["paths"]
-    assert len(paths) == 20  # Includes integrations and both Slack policy routes
+    assert len(paths) == 21  # Includes integrations, Slack policies/intake and Growth
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         malformed = await client.post(
             "/api/v1/staff/users/search", content="{", headers={"Content-Type": "application/json"}

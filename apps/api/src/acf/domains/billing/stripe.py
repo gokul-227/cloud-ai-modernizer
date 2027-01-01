@@ -19,6 +19,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from acf.config import Settings
+from acf.domains.analytics import service as analytics
 from acf.domains.billing.plans import PlanFile
 from acf.errors import ProblemError
 
@@ -148,6 +149,11 @@ def _price(sub: dict[str, Any]) -> str | None:
     return _str((first.get("price") or {}).get("id"))
 
 
+async def _plan_of(session: AsyncSession, org: uuid.UUID) -> str | None:
+    value = await session.scalar(text("SELECT acf.billing_plan_of(:o)"), {"o": org})
+    return str(value) if value is not None else None
+
+
 async def apply(session: AsyncSession, settings: Settings, plans: PlanFile, event: dict[str, Any]) -> str:
     """Apply one verified event through acf.billing_apply. Returns applied, duplicate, unmatched or ignored."""
     kind, obj = event["type"], (event.get("data") or {}).get("object") or {}
@@ -171,6 +177,7 @@ async def apply(session: AsyncSession, settings: Settings, plans: PlanFile, even
         if plan_key is None and status in ("active", "trialing", "past_due"):
             status = "incomplete"  # a price this configuration does not know grants nothing
         period_end = _period_end(sub)
+    before = await _plan_of(session, org) if org is not None and settings.billing_enabled else None
     result = await session.scalar(
         text(
             "SELECT acf.billing_apply(CAST(:id AS varchar), CAST(:type AS varchar), CAST(:org AS uuid), "
@@ -189,4 +196,16 @@ async def apply(session: AsyncSession, settings: Settings, plans: PlanFile, even
             "end": period_end,
         },
     )
+    if result == "applied" and settings.billing_enabled and org is not None:
+        after = await _plan_of(session, org)
+        name = (
+            "subscription_converted"
+            if before == plans.default and after not in (None, plans.default)
+            else "subscription_cancelled"
+            if before not in (None, plans.default) and after == plans.default
+            else None
+        )
+        if name:
+            plan = after if name == "subscription_converted" else before
+            await analytics.emit_untenanted(session, name, org_id=org, props={"plan": plan})
     return str(result)

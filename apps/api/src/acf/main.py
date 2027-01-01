@@ -17,6 +17,7 @@ from acf.api.routers import (
     access,
     account,
     ai_providers,
+    analytics,
     billing,
     cloud,
     github,
@@ -37,6 +38,7 @@ from acf.api.routers import (
 from acf.bodylimit import BodyLimit
 from acf.config import get_settings
 from acf.db import dispose_engine, sessionmaker
+from acf.domains.analytics.context import AnalyticsContext
 from acf.domains.billing.plans import load as load_plans
 from acf.domains.notifications import review_ready  # noqa: F401 - registers the review-ready email listener
 from acf.domains.review.effort import load as load_effort
@@ -128,10 +130,19 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Organization-Id", "X-Request-ID"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "X-Organization-Id",
+            "X-Request-ID",
+            "X-ASM-Attribution",
+        ],
         expose_headers=["Content-Disposition", "X-Request-ID", "Retry-After", "Idempotent-Replayed"],
     )
 
+    # DNT / Sec-GPC and first-touch attribution for product analytics (context variables).
+    app.add_middleware(AnalyticsContext)
     # Added after the others, so it is the outermost: bodies are bounded before any of them read one.
     app.add_middleware(BodyLimit, upload_limit=settings.max_upload_bytes)
 
@@ -206,6 +217,7 @@ def create_app() -> FastAPI:
         cloud.router,
         mcp.router,
         billing.router,
+        analytics.router,
     ):
         app.include_router(r)
     return app

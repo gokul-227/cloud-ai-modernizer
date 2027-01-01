@@ -56,7 +56,7 @@ function Feed({ view, title, empty, actor }: { view: string; title: string; empt
 
 type Funnel = { steps: string[]; weeks: { week: string; counts: Record<string, number> }[] };
 const STEP_LABELS: Record<string, string> = {
-  signup: "Sign-ups", org_created: "Organizations created", source_added: "Sources added", review_started: "Reviews started",
+  signup_completed: "Sign-ups", organization_created: "Organizations created", onboarding_completed: "First source added", review_started: "Reviews started",
   review_completed: "Reviews completed", report_exported: "Reports exported", share_created: "Share links created",
 };
 

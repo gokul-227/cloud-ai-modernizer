@@ -1,0 +1,105 @@
+{
+  "client_events": [
+    "feature_used",
+    "landing_viewed",
+    "onboarding_started",
+    "search_performed",
+    "signup_started",
+    "support_requested"
+  ],
+  "anonymous_events": [
+    "landing_viewed",
+    "signup_started",
+    "support_requested"
+  ],
+  "properties": {
+    "feature_used": [
+      "feature",
+      "via"
+    ],
+    "landing_viewed": [
+      "page",
+      "referrer"
+    ],
+    "onboarding_started": [
+      "step"
+    ],
+    "search_performed": [
+      "area",
+      "filters",
+      "results"
+    ],
+    "signup_started": [
+      "method"
+    ],
+    "support_requested": [
+      "channel"
+    ]
+  },
+  "vocabulary": {
+    "page": [
+      "faq",
+      "guides",
+      "home",
+      "legal",
+      "other",
+      "pricing",
+      "product",
+      "quick_scan",
+      "security"
+    ],
+    "referrer": [
+      "direct",
+      "internal",
+      "other",
+      "search",
+      "social"
+    ],
+    "method": [
+      "email_code",
+      "github",
+      "google",
+      "microsoft",
+      "oauth"
+    ],
+    "step": [
+      "ai_provider",
+      "first_review",
+      "organization",
+      "workspace"
+    ],
+    "feature": [
+      "api_keys",
+      "audit",
+      "dashboard",
+      "get_started",
+      "integrations",
+      "mcp",
+      "members",
+      "migration_plan",
+      "projects",
+      "repository",
+      "repository_ask",
+      "repository_wiki",
+      "review_report",
+      "reviews",
+      "settings",
+      "workspaces"
+    ],
+    "area": [
+      "audit",
+      "findings",
+      "members",
+      "other",
+      "projects",
+      "reviews"
+    ],
+    "channel": [
+      "email",
+      "faq",
+      "other",
+      "security",
+      "slack"
+    ]
+  }
+}

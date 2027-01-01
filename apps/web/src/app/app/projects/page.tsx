@@ -3,7 +3,7 @@
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import {  Folder } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, PageHeader, Select, SuccessNotice, fmtDate } from "@/components/ui";
 import { ReviewResult } from "@/components/review/ReviewRow";
 import { ScoreRing } from "@/components/review/Score";
@@ -11,6 +11,7 @@ import { PagesFooter } from "@/components/ListFooter";
 import { api, type Page, type Project, type Review } from "@/lib/api";
 import { pageTotal, useDebounced, usePages, useReviewSummary, useWorkspaces } from "@/lib/lists";
 import { useAccess } from "@/lib/access";
+import { track } from "@/lib/analytics";
 import { newIdempotencyKey } from "@/lib/hooks";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 
@@ -29,6 +30,11 @@ export default function Projects() {
   const term = useDebounced(q.trim());
   const query = new URLSearchParams({ limit: "50", ...(filter && { workspace_id: filter }), ...(term && { q: term }), ...(archived && { include_archived: "true" }) });
   const projects = usePages<Project>(["projects", query.toString()], `/api/v1/projects?${query}`);
+  const found = projects.isPlaceholderData ? undefined : projects.data?.pages[0]?.items.length;
+  // Search analytics: counts and how many filters, never the words typed.
+  useEffect(() => {
+    if (term && found !== undefined) track("search_performed", { area: "projects", results: found, filters: (filter ? 1 : 0) + (archived ? 1 : 0) });
+  }, [term, found, filter, archived]);
   const { can, canAnywhere, loading } = useAccess();
   const targets = workspaces.data?.items.filter((w) => can("project:create", w.id)) ?? [];
   const canCreate = targets.length > 0 || can("project:create");

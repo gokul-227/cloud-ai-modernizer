@@ -191,6 +191,15 @@ async def funnel(actor: Staff) -> dict[str, Any]:
     return {"steps": list(analytics.FUNNEL), "weeks": await service.read(actor.session, "funnel")}
 
 
+@router.get("/growth")
+async def growth(actor: Staff) -> dict[str, Any]:
+    """Founder growth figures from this database (staff accounts excluded); see docs/analytics/EVENTS.md."""
+    rows = await service.read(actor.session, "growth")
+    if not rows:
+        raise NotFound("Page")
+    return dict(rows[0])
+
+
 class Search(BaseModel):
     q: str = Field(max_length=320)
     page: int = Field(default=1, ge=1, le=1000000)

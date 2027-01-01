@@ -94,10 +94,10 @@ export function responseError(res: Response, data: unknown): ApiError {
   );
 }
 
-type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean; signal?: AbortSignal };
+type Opts = { method?: string; body?: unknown; org?: boolean; expectedOrg?: string | null; idempotencyKey?: string; blob?: boolean; signal?: AbortSignal; headers?: Record<string, string> };
 
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { ...opts.headers, Accept: "application/json" };
   const expectedOrg = opts.expectedOrg === undefined && opts.org !== false ? session.org() : opts.expectedOrg;
   const authRequest = path.startsWith("/api/v1/auth/");
   const token = authRequest ? null : await freshToken();

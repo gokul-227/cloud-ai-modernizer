@@ -4,6 +4,7 @@ import { watchErrors } from "@/lib/browser-errors";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { freshToken, refreshDelay, ApiError } from "@/lib/api";
+import { VisitBeacon } from "@/components/VisitBeacon";
 
 export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => watchErrors(), []);
@@ -24,5 +25,5 @@ export function Providers({ children }: { children: ReactNode }) {
         },
       }),
   );
-  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  return <QueryClientProvider client={client}><VisitBeacon />{children}</QueryClientProvider>;
 }

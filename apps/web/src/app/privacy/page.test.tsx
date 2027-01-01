@@ -18,8 +18,10 @@ it("describes self-service export and deletion and what organizations keep after
 it("discloses product analytics without content and the own-provider rule", () => {
   render(<Privacy />);
   const text = document.body.textContent!;
-  expect(text).toContain("never your code, documents, names or email address");
-  expect(text).toContain("without cookies or session recordings");
+  expect(text).toContain("never records your code, documents, names, email address, prompts or what you type into search");
+  expect(text).toContain("without cookies, session recordings or location lookup");
+  expect(text).toContain("Do Not Track or Global Privacy Control");
+  expect(text).toContain("sessionStorage, not a cookie");
   expect(text).toContain("the platform's providers are never used");
 });
 

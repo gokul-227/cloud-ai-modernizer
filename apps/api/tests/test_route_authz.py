@@ -64,9 +64,15 @@ PUBLIC = {
     ("POST", "/api/v1/auth/workos/refresh"),
     ("GET", "/api/v1/integrations/aws/template.yaml"),  # generic CloudFormation template, no tenant data
     ("GET", "/api/v1/shared/{token}"),  # the unguessable, expiring, revocable token is the grant
+    ("POST", "/api/v1/analytics/visit"),  # anonymous page-view counts: closed names and values, nothing returned
 }
 # The caller's own account: answering a signed-in user is correct whatever X-Organization-Id says.
-SELF = {("GET", "/api/v1/me"), ("GET", "/api/v1/me/export"), ("GET", "/api/v1/me/preferences")}
+SELF = {
+    ("POST", "/api/v1/analytics/events"),
+    ("GET", "/api/v1/me"),
+    ("GET", "/api/v1/me/export"),
+    ("GET", "/api/v1/me/preferences"),
+}
 
 
 async def test_every_route_refuses_anonymous_callers(app, client):  # type: ignore[no-untyped-def]

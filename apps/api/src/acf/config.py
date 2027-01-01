@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     # Product analytics forwarding (server-side only). Unset key -> no-op. EU cloud by default.
     posthog_key: SecretStr | None = None
     posthog_host: str = "https://eu.i.posthog.com"
+    posthog_timeout_seconds: float = 2.0
+    # Key for the opaque (HMAC) person id sent to PostHog. Unset -> events carry no person profile.
+    analytics_id_salt: SecretStr | None = None
     # Transactional email (invitations, review ready). "none" -> off; invitations keep the copy-link flow.
     email_provider: Literal["none", "brevo", "smtp"] = "none"
     email_from: str = "contact@ai-software-modernizer.com"

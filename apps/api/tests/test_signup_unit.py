@@ -60,6 +60,7 @@ async def test_exchanges(monkeypatch):
     create.return_value.id = org
     monkeypatch.setattr(workos, "create_owned_org", create)
     monkeypatch.setattr(workos, "record", AsyncMock())
+    monkeypatch.setattr(workos.analytics, "emit", AsyncMock())
     email = "test@example.org"
 
     def handler(request):
