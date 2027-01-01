@@ -407,9 +407,14 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
     extra: dict[str, object] = {}
     cloud_retry: object = None
     narrative_retry = review_retry = False
-    settings = await _ai_settings(org_id, settings, review_id)
+    # The first-run sample (project settings "sample") never uses AI: it must not spend a free AI review.
+    sample = bool((project_settings or {}).get("sample"))
+    if not sample:
+        settings = await _ai_settings(org_id, settings, review_id)
     ai_status: dict[str, Any]
-    if providers(settings) and (snap is not None or reqs):
+    if sample:
+        ai_status = {"used": False, "reason": SAMPLE_NO_AI}
+    elif providers(settings) and (snap is not None or reqs):
         await _set(org_id, review_id, stage="AI architecture, product and cost review")
         try:
             ai_findings, extra, model = await ai.review(settings, snap, reqs, profile, found, stage, cloud, mapping)
@@ -453,7 +458,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
             if snap or reqs
             else "no sources",
         }
-    if settings._trial_exhausted:
+    if settings._trial_exhausted and not sample:
         ai_status = {
             "used": False,
             "reason": "The free AI reviews are used up, so the AI sections were skipped. "
@@ -959,6 +964,7 @@ async def _narrative_attempts(org_id: uuid.UUID, review_id: uuid.UUID) -> int | 
     return int(retry.get("attempts") or 0) if retry else None
 
 
+SAMPLE_NO_AI = "This is a sample review, so the AI sections are not run and your free AI reviews are kept."
 RESTARTED = "The review stopped because the service restarted. Nothing in your project was changed. Run it again."
 
 

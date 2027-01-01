@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../../providers";
 import Reviews from "./page";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 const none = { total: 0, in_progress: 0, completed: 0, failed: 0, projects_reviewed: 0, average_score: null, findings: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } };

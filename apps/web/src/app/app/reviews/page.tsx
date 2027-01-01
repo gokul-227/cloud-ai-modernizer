@@ -1,5 +1,6 @@
 "use client";
 
+import { SampleReviewButton } from "@/components/review/SampleReview";
 import { Activity, FileSearch, Gauge, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -52,7 +53,7 @@ export default function Reviews() {
             </div>
           </div>
           {reviews.isLoading ? <Loading label="Loading reviews" /> : reviews.error && !reviews.items ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !reviews.items?.length && !filter && !term ? (
-            <IllustratedEmpty title="No reviews yet" tone="orange" scene="reviews"><p>{canReview ? "Tell us about your product or add its code. You get a score, findings with evidence, and cloud options." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link className="action soft mt-3" href="/app/get-started/">Start your first review</Link>}</IllustratedEmpty>
+            <IllustratedEmpty title="No reviews yet" tone="orange" scene="reviews"><p>{canReview ? "Tell us about your product or add its code. You get a score, findings with evidence, and cloud options." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link className="action soft mt-3" href="/app/get-started/">Start your first review</Link>}<SampleReviewButton /></IllustratedEmpty>
           ) : !reviews.items?.length ? (
             <div className="py-8 text-center">
               <p className="mb-3 font-semibold">No reviews match</p>

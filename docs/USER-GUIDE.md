@@ -37,6 +37,8 @@ Open the project and add one or more sources:
 ## 4. Run a review
 Click *Run review*. It usually takes a few minutes. If the AI service is busy, the review finishes with the automatic checks first and fills in the AI parts later by itself; the report says so while it waits.
 
+Not ready to add your own code? On the dashboard or the *Product reviews* page of a new organization, click *Open a sample review*. It reviews a small made-up project (no upload, no AI, so your free AI reviews are kept) and every page of it is labelled *Sample*.
+
 If something goes wrong the page says what to do next: an empty, password-protected or damaged archive, or one without source code, is refused with the reason; an upload that fails or stalls stops with a message; a review interrupted by a service restart is marked as stopped so you can run it again.
 
 ## 5. Read the report

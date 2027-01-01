@@ -136,3 +136,13 @@ def test_empty_review_still_reads_well() -> None:
     assert "The review found no issues in the areas it checked." in text
     assert "There is no overall score because no area could be analysed." in text
     assert "No open findings." in text
+
+
+def test_a_sample_review_says_so_on_the_cover() -> None:
+    project = SimpleNamespace(name="Sample: Orders service", settings={"sample": True})
+    r = report.build(_review(), project, FINDINGS)
+    html = report.to_html(r, diagrams=False)
+    cover = html[html.index('<section class="cover">') : html.index("</section>")]
+    assert "This is a sample review of a small made-up project" in cover
+    assert "**Sample:**" in report.to_markdown(r)
+    assert "made-up project" not in _html()

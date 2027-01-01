@@ -166,6 +166,7 @@ def build(review: Any, project: Any, findings: list[Any]) -> dict[str, Any]:
         "generated_at": datetime.now(UTC).isoformat(),
         "header": {
             "project": getattr(project, "name", None),
+            "sample": _d(getattr(project, "settings", None)).get("sample") is True,
             "review_id": str(review.id),
             "status": review.status,
             "created_at": _iso(review.created_at),
@@ -388,6 +389,8 @@ def _score(v: object) -> str:
 def to_markdown(r: dict[str, Any]) -> str:
     h = r["header"]
     o: list[str] = [f"# Product review report — {_md(h['project'])}", ""]
+    if h.get("sample"):
+        o += ["> **Sample:** a review of a small made-up project, not of your code.", ""]
     o += [
         f"- **Date:** {h['finished_at'] or h['created_at']}",
         f"- **Product stage:** {h['product_stage']}",
@@ -845,6 +848,11 @@ def to_html(r: dict[str, Any], diagrams: bool = True) -> str:
     )
     # Cover: project, date and scope on a page of their own when printed.
     b.append('<section class="cover"><p class="muted">Software review report</p>')
+    if h.get("sample"):
+        b.append(
+            '<p class="tag">Sample</p><p><strong>This is a sample review of a small made-up project. '
+            "It was not made from your code.</strong></p>"
+        )
     b.append(f"<h1>Product review report — {_e(h['project'])}</h1>")
     b.append(f"<p class='lead'>{_e(_long_date(h['finished_at'] or h['created_at']))}</p><table class='meta'>")
     meta = [

@@ -24,7 +24,7 @@ from acf.db import sessionmaker
 from acf.domains.audit.service import record
 from acf.domains.billing import entitlements
 from acf.domains.identity.models import User
-from acf.domains.review import engine, fetch
+from acf.domains.review import engine, fetch, sample
 from acf.domains.review.analyzers.base import ArchiveError, load_zip
 from acf.domains.review.gateway import providers
 from acf.domains.review.models import AREAS, SEVERITIES, Finding, FindingComment, ProductSource, Review
@@ -32,7 +32,7 @@ from acf.domains.review.postprocess import DEP_ROLLUP, NEEDS_VERIFICATION
 from acf.domains.review.provider_settings import scoped_settings
 from acf.domains.tenancy.models import Membership
 from acf.domains.tenancy.retention import archive_days
-from acf.domains.workspace.models import Project
+from acf.domains.workspace.models import Project, Workspace
 from acf.errors import NotFound, ProblemError
 from acf.rbac import P
 
@@ -484,6 +484,68 @@ async def start_review(project_id: uuid.UUID, body: ReviewIn, ctx: OrgDep) -> Re
     else:
         engine.schedule(ctx.org_id, rv.id)  # waits until this transaction has committed
     return ReviewOut.model_validate(rv)
+
+
+@router.post("/sample-review", response_model=ReviewOut)
+async def open_sample_review(ctx: OrgDep, settings: SettingsDep) -> ReviewOut:
+    """First run: the organization's review of a small made-up project, created on first request and
+    reused afterwards. Nothing is uploaded by the member; the review never uses AI (see engine)."""
+    ctx.require(P.WORKSPACE_CREATE)
+    ctx.require(P.REPO_ANALYZE)
+    # One sample per organization, even when two tabs ask at once.
+    await ctx.session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"sample:{ctx.org_id}"}
+    )
+    project = (
+        (
+            await ctx.session.execute(
+                select(Project).where(Project.settings["sample"].as_boolean().is_(True)).order_by(Project.created_at)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if project is not None:
+        latest = (
+            await ctx.session.execute(
+                select(Review).where(Review.project_id == project.id).order_by(Review.created_at.desc()).limit(1)
+            )
+        ).scalar_one_or_none()
+        if latest is not None and latest.status != "failed":
+            return ReviewOut.model_validate(latest)
+    else:
+        suffix = uuid.uuid4().hex[:8]
+        ws = Workspace(
+            organization_id=ctx.org_id,
+            name="Sample",
+            slug=f"sample-{suffix}",
+            description="A made-up project to show what a review looks like.",
+            settings={"sample": True},
+        )
+        ctx.session.add(ws)
+        await ctx.session.flush()
+        project = Project(
+            organization_id=ctx.org_id,
+            workspace_id=ws.id,
+            name=sample.SAMPLE_NAME,
+            slug=f"sample-orders-{suffix}",
+            description="Sample only: made-up code, not your project.",
+            settings={"sample": True},
+        )
+        ctx.session.add(project)
+        await ctx.session.flush()
+        await record(
+            ctx.session,
+            org_id=ctx.org_id,
+            actor=ctx.actor,
+            action="project.created",
+            resource_type="project",
+            resource_id=project.id,
+            details={"name": project.name, "slug": project.slug, "workspace_id": str(ws.id), "sample": True},
+            ip_address=ctx.ip,
+        )
+        await _store_archive(ctx, settings, project, sample.SAMPLE_ARCHIVE, sample.archive(), None, "archive")
+    return await start_review(project.id, ReviewIn(product_stage="early", target_cloud="aws"), ctx)
 
 
 SEVERITY_KEYS = ("critical", "high", "medium", "low", "info")
