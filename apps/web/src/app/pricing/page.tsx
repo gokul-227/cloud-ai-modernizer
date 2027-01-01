@@ -40,7 +40,7 @@ export default function Page() {
       <JsonLd data={productJsonLd()} />
       <JsonLd data={breadcrumbJsonLd([{ name: "Home", path: "/" }, { name: "Pricing", path: "/pricing/" }])} />
       <div className="mx-auto max-w-7xl space-y-4 px-3 py-5 sm:px-6 lg:px-8">
-        <section className="panel grid items-center gap-6 rounded-2xl p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10">
+        <section className="panel grid items-center gap-6 p-6 sm:grid-cols-[1.2fr_.8fr] sm:p-10">
           <div>
             <p className="font-semibold text-link">Simple launch pricing</p>
             <h1 className="mt-2 text-3xl font-bold sm:text-5xl">Start modernising for free.</h1>
@@ -49,7 +49,7 @@ export default function Page() {
             <Link href="/login/" className="action mt-5 bg-brand-600 text-white hover:bg-brand-700">Start free <ArrowRight size={18} aria-hidden /></Link>
             <p className="mt-4 text-sm text-fg-muted">EUR 0 during launch. No payment card needed. Your AI provider may charge for use.</p>
           </div>
-          <div className="rounded-lg border border-divider p-5">
+          <div className="border-divider max-sm:border-t max-sm:pt-5 sm:border-l sm:pl-6">
             <div className="flex items-center justify-between"><span className="text-sm font-semibold">Launch plan</span><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">Free</span></div>
             <p className="mt-4 text-4xl font-bold">€0</p>
             <p className="text-sm text-slate-500">No payment card needed</p>
@@ -67,7 +67,7 @@ export default function Page() {
           <div className="grid gap-3 md:grid-cols-3">
             {ways.map(({ icon: Icon, title, text}) => (
               <div key={title} className="panel flex gap-3 p-4">
-                <span className={`grid size-11 shrink-0 place-items-center rounded-xl bg-tint text-link`}><Icon size={21} aria-hidden /></span>
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-link"><Icon size={21} aria-hidden /></span>
                 <div><h3 className="text-[17px] font-semibold">{title}</h3><p className="mt-1 text-fg-muted">{text}</p></div>
               </div>
             ))}

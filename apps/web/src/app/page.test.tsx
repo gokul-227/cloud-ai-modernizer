@@ -65,3 +65,20 @@ it("uses the high contrast foreground on pressed guide labels", () => {
   expect(labels.length).toBeGreaterThan(0);
   labels.forEach(label => expect(label.classList.contains("text-fg")).toBe(true));
 });
+
+it("keeps the launch plan flat inside the pricing card, with no card inside a card", async () => {
+  const { default: Pricing } = await import("./pricing/page");
+  render(<Pricing />);
+  for (const card of document.querySelectorAll(".panel")) {
+    expect(card.className).not.toMatch(/rounded-2xl/);
+    const boxes = [...card.querySelectorAll("*")].filter(el => /\bborder\b/.test(el.getAttribute("class") ?? "") && /\brounded/.test(el.getAttribute("class") ?? ""));
+    expect(boxes.map(el => el.textContent?.slice(0, 30))).toEqual([]);
+  }
+  expect(screen.getByText("Launch plan")).toBeTruthy();
+});
+
+it.each(["privacy", "terms"])("uses the standard card radius on the %s page", async name => {
+  const { default: Page } = await import(`./${name}/page`);
+  render(<Page />);
+  expect(document.querySelector("article.panel")?.className).not.toMatch(/rounded-2xl/);
+});
