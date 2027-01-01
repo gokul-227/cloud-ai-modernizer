@@ -136,3 +136,18 @@ it("explains why a read-only member cannot start a review", async () => {
   expect(await screen.findByText("You cannot start reviews yet")).toBeTruthy();
   expect(screen.queryByText("Continue")).toBeNull();
 });
+
+it("confirms the latest archive before starting a review", async () => {
+  signIn({ organization: ["project:read", "repository:analyze"], scopes: {} });
+  fireEvent.click(await screen.findByText("Continue"));
+  fireEvent.click(screen.getByText("Upload code (.zip)"));
+  for (const name of ["orders.zip", "returns.zip"]) {
+    if (name === "returns.zip") fireEvent.click(screen.getByText("Back"));
+    fireEvent.change(screen.getByLabelText(/Code archive/), {
+      target: { files: [new File(["source"], name)] },
+    });
+    fireEvent.click(screen.getByText("Continue"));
+    expect(screen.getByText(name)).toBeTruthy();
+  }
+  expect(screen.queryByText("orders.zip")).toBeNull();
+});

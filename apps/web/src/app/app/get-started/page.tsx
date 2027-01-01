@@ -326,14 +326,14 @@ export default function GetStarted() {
                   <input
                     type="file"
                     accept=".zip,application/zip"
-                    className="text-sm"
+                    className="min-h-11 w-full text-sm file:min-h-11"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       setFile(f ?? null);
                       setSource({ ...source, file: f ? { name: f.name, size: f.size } : null });
                     }}
                   />
-                  {file && <span className="block text-xs text-slate-500">Selected: {file.name}</span>}
+                  {file && <span className="block text-xs text-fg-muted [overflow-wrap:anywhere]">Selected: {file.name}</span>}
                 </Field>
               )}
               </fieldset>
@@ -344,6 +344,11 @@ export default function GetStarted() {
 
           {step === "options" && (
             <>
+              {source.kind === "archive" && file && (
+                <p className="text-sm [overflow-wrap:anywhere]">
+                  Code archive: <strong>{file.name}</strong>
+                </p>
+              )}
               <Field label="Product stage">
                 <Select
                   value={opts.product_stage}
