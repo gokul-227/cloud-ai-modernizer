@@ -3,9 +3,10 @@
 import { InviteTeam, useInviteAccess } from "@/components/InviteTeam";
 
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Check, ChevronRight, FileCode2, FileSearch, Folder, KeyRound, Plug, Plus, Sparkles, Users, X, type LucideIcon } from "lucide-react";
+import { Activity, Check, ChevronRight, FileCode2, FileSearch, Folder, KeyRound, Plug, Upload, GitBranch, FolderGit2, Sparkles, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { ReviewRow } from "@/components/review/ReviewRow";
+import { Avatar } from "@/components/Avatar";
+import { ReviewResult, cloudLabel, stageLabel } from "@/components/review/ReviewRow";
 import { Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
 import { api, type AuditEvent, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
 import { auditKeys, auditTarget } from "@/lib/organization";
@@ -91,26 +92,61 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
-        actions={canReview && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700"><Plus size={18} aria-hidden />Start a review</Link>} />
+        />
+      <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,680px)_minmax(240px,360px)] min-[1100px]:justify-center">
+        <div className="flex flex-col gap-3">
+          {canReview && <section aria-label="New review" className="panel p-3">
+            <div className="flex items-center gap-2">
+              <Avatar name={me.data?.display_name || "Account"} id={me.data?.id ?? "account"} size="lg" />
+              <Link href="/app/get-started/" className="flex min-h-10 flex-1 items-center rounded-full bg-field px-4 text-lg text-fg-muted hover:bg-pressed">Start a review</Link>
+            </div>
+            <div className="mt-3 grid grid-cols-3 border-t border-divider pt-2">
+              {([["ZIP", "archive", Upload, "text-link"], ["Git link", "git", GitBranch, "text-success"], ["GitHub", "github", FolderGit2, "text-fg"]] as const).map(([label, kind, Icon, color]) => (
+                <Link key={kind} href={`/app/get-started/?source=${kind}`} className="flex min-h-11 flex-wrap items-center justify-center gap-1 rounded-md font-semibold hover:bg-hover">
+                  <Icon size={24} className={color} aria-hidden />{label}
+                </Link>
+              ))}
+            </div>
+          </section>}
       {(dismissed || !setup.some(item => item.id === "teammate")) && <InviteTeam />}
       {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} className="shrink-0 text-link" aria-hidden />{trialMessage(capabilities.data, canSetProvider)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
-      <div className="page-grid">
-        <div>
+
           <section aria-label="Summary" className="panel grid grid-cols-2 divide-divider overflow-hidden max-sm:[&>:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x [&>*]:border-divider">
             <Stat label="Projects" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
             <Stat label="Reviews" value={figure((s) => s.total)} href="/app/reviews/" />
             <Stat label="Critical + high, latest" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
             <Stat label="Members" value={members.error ? "–" : members.data ? String(members.data.length) : "…"} href="/app/members/" />
           </section>
-          <Card title="Latest reviews" actions={<Link className="font-semibold text-link" href="/app/reviews/">View all</Link>}>
+          <section aria-label="Latest reviews" className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold">Latest reviews</h2>
+              <Link className="font-semibold text-link" href="/app/reviews/">View all</Link>
+            </div>
             {reviews.isLoading ? <Loading /> : reviews.error ? <ErrorNotice error={reviews.error} onRetry={() => reviews.refetch()} /> : !latest.length ? (
-              <div className="py-6 text-center">
+              <div className="panel py-6 text-center">
                 <IllustratedEmpty title="Review your first product" tone="purple" scene="reviews"><p>{canReview ? "Create a project, add requirements or code, and get a report on risks, architecture, cloud and cost." : "Reports will appear here after a teammate runs a review."}</p>{canReview && <Link href="/app/get-started/" className="action soft mt-3">Get started</Link>}<SampleReviewButton /></IllustratedEmpty>
               </div>
             ) : (
-              <ul className="-mx-2 divide-y divide-divider">{latest.map((r) => <ReviewRow key={r.id} review={r} name={r.project_name ?? "Project"} />)}</ul>
+              <ul className="space-y-3">{latest.map(review => {
+                const href = `/app/reviews/detail/?id=${review.id}`;
+                const name = review.project_name || "Project";
+                return <li key={review.id} className="panel px-4 pt-3 pb-1">
+                  <Link href={href} className="flex items-center gap-2 hover:underline">
+                    <Avatar name={name} id={review.project_id} size="lg" />
+                    <span><strong className="block font-semibold">{name}</strong>
+                      <span className="text-xs text-fg-muted">{fmtDate(review.created_at)}</span>
+                    </span>
+                  </Link>
+                  <p className="my-3">{stageLabel(review.product_stage)} · {cloudLabel(review.target_cloud)}</p>
+                  <div className="mb-3"><ReviewResult review={review} /></div>
+                  <div className="flex border-t border-divider pt-1">
+                    {(review.status === "completed" ? [["Findings", "#findings"], ["Architecture", "#architecture"], ["Share", "#export"]] : [["View review", ""]]).map(([label, hash]) =>
+                      <Link key={label} href={href + hash} className="flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-md text-center font-semibold hover:bg-hover sm:min-h-8">{label}</Link>)}
+                  </div>
+                </li>;
+              })}</ul>
             )}
-          </Card>
+          </section>
           {canAudit && <Card title="Recent activity" actions={<Link className="font-semibold text-link" href="/app/audit/">Audit log</Link>}>
             {audit.isLoading ? <Loading /> : audit.error ? <ErrorNotice error={audit.error} onRetry={() => audit.refetch()} /> : !audit.data?.items.length ? (
               <IllustratedEmpty title="No recent activity" tone="blue" scene="audit"><p>Changes to projects and organization access will appear here.</p><Link href="/app/projects/" className="mt-2 inline-flex font-semibold text-link hover:underline">Explore projects</Link></IllustratedEmpty>
@@ -129,7 +165,19 @@ export default function Dashboard() {
             )}
           </Card>}
         </div>
-        <div>
+        <div className="flex flex-col gap-3">
+          {!!members.data?.length && <section>
+            <h2 className="px-2 text-lg font-semibold text-fg-muted">Team</h2>
+            {members.data.slice(0, 5).map(member => <Link key={member.user_id} href="/app/members/" className="flex items-center gap-2 rounded-lg p-2 font-medium hover:bg-hover">
+              <Avatar name={member.display_name || member.email} id={member.user_id} />{member.display_name || member.email}
+            </Link>)}
+          </section>}
+          {!!projects.data?.items.length && <section className="border-t border-divider pt-3">
+            <h2 className="px-2 text-lg font-semibold text-fg-muted">Recent projects</h2>
+            {projects.data.items.slice(0, 5).map(project => <Link key={project.id} href={`/app/projects/detail/?id=${project.id}`} className="flex min-h-11 items-center gap-2 rounded-lg px-2 font-medium hover:bg-hover">
+              <Folder className="shrink-0 text-link" aria-hidden />{project.name}
+            </Link>)}
+          </section>}
           {!dismissed && setup.length > 0 && <Card title="Your first steps" actions={<button type="button" className="round-control size-9! bg-transparent hover:bg-hover" aria-label="Dismiss checklist" onClick={() => { setDismissed(true); if (userId) localStorage.setItem(`first-run-dismissed:${userId}`, "1"); }}><X size={18} aria-hidden /></button>}>
             <ul className="-mx-2">
               {setup.map(({ id, label, href, done }) => (

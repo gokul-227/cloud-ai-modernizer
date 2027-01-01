@@ -17,6 +17,9 @@ it("links from empty activity and workspace panels to useful next steps", async 
     return Response.json({ items: [], next_cursor: null });
   });
   render(<Providers><Dashboard /></Providers>);
+  for (const [name, kind] of [["ZIP", "archive"], ["Git link", "git"], ["GitHub", "github"]]) {
+    expect(screen.getByRole("link", { name }).getAttribute("href")).toContain(`?source=${kind}`);
+  }
   expect(await screen.findByText("Create a workspace to group projects")).toBeTruthy();
   expect(screen.getByRole("link", { name: "Create a workspace" }).getAttribute("href")).toBe("/app/workspaces");
   expect(await screen.findByText("No recent activity")).toBeTruthy();

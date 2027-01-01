@@ -67,7 +67,12 @@ export default function GetStarted() {
   const [workspaceName, setWorkspaceName] = useState("");
   const [newName, setProjectName] = useState("");
   const [projectChoice, setProjectChoice] = useState<string | null>(null); // null = not chosen yet, "" = new project
-  const [source, setSource] = useState<SourceDraft>(emptySource);
+  const [source, setSource] = useState<SourceDraft>(() => {
+    const draft = emptySource();
+    const kind = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("source");
+    if (kind === "archive" || kind === "git" || kind === "github") draft.kind = kind;
+    return draft;
+  });
   const [file, setFile] = useState<File | null>(null);
   const [opts, setOpts] = useState<{ product_stage: string; target_cloud: string }>({ product_stage: "idea", target_cloud: "undecided" });
   const [stageTouched, setStageTouched] = useState(false);
