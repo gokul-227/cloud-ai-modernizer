@@ -505,7 +505,8 @@ function Report() {
 
           {tab === "cloud" && <CloudOptions view={cloudView(prof, r.target_cloud)} aiReason={r.coverage.ai?.used ? r.coverage.ai.partial_reason : r.coverage.ai?.reason} />}
 
-          {tab === "cost" && <CostEfficiency view={costView(prof)} />}
+          {tab === "cost" && (costView(prof) ? <CostEfficiency view={costView(prof)} />
+            : <Card><IllustratedEmpty title="No cost drivers found" scene="reviews"><p>This review found nothing that drives cloud cost, such as databases, queues, containers or infrastructure files. Add deployment or infrastructure files, or requirements, and run the review again.</p>{!isSample(project.data) && <Link className="action soft mt-3" href={`/app/projects/detail/?id=${r.project_id}#repository`}>Add files to the project</Link>}</IllustratedEmpty></Card>)}
 
           {tab === "export" && <>
           <ReportExport reviewId={r.id} canShare={canRun} />

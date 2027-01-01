@@ -45,3 +45,11 @@ it.each([[true, "First finding"], [false, null]])("opens the first finding on wi
   if (shown) expect(await within(detail).findByText(shown)).toBeTruthy();
   else expect(within(detail).getByText("Select a finding to see evidence and comments.")).toBeTruthy();
 });
+
+it("explains an empty cost section instead of showing a blank tab", async () => {
+  window.location.hash = "#cost";
+  serve();
+  render(<Providers><ReviewDetail /></Providers>);
+  expect(await screen.findByText("No cost drivers found")).toBeTruthy();
+  expect(screen.getAllByRole("link", { name: "Add files to the project" })[0].getAttribute("href")).toContain("id=p1#repository");
+});
