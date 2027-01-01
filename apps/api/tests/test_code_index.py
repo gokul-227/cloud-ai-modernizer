@@ -83,8 +83,8 @@ async def test_guard(monkeypatch):
     from acf.config import Settings
     from acf.domains.review import explore
 
-    async def complete(settings, system, user, max_tokens):
-        assert "sensitive_value" not in user
+    async def complete(settings, system, user, max_tokens, question):
+        assert "sensitive_value" not in user + question
         return {"claims": [{"id": 0, "text": "Supported"}, {"id": 1, "text": "Unknown"}]}, "test"
 
     monkeypatch.setattr(explore.gateway, "providers", lambda settings: [True])

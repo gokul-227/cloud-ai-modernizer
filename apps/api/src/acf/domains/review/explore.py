@@ -110,13 +110,14 @@ async def explain(settings: Settings, rows: list[Row], question: str = "") -> Ro
         'Return JSON {"claims":[{"text":"one supported sentence","id":0}]}. '
         "Each sentence must cite its supporting evidence ID. Omit unsupported claims."
     )
-    prompt = json.dumps(
-        dict(task=clean(question) if question else "Summarize the purpose of this code.", evidence=evidence)
-    )
+    # The member's question stays outside the untrusted evidence block.
+    task = clean(question) if question else "Summarize the purpose of this code."
     result.update(status="No supported answer available.", attempted=True)
     try:
         with usage.stage("ask" if question else "wiki"):
-            data, provider = await gateway.complete_json(settings, system, redact(prompt), max_tokens=500)
+            data, provider = await gateway.complete_json(
+                settings, system, redact(json.dumps(dict(evidence=evidence))), max_tokens=500, question=redact(task)
+            )
     except gateway.NoModelAvailable:
         return dict(result, status="The model is unavailable.")
     result.update(provider=provider)
