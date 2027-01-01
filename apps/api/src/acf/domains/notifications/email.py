@@ -70,7 +70,14 @@ def _html(settings: Settings, body: str) -> str:
             href = escape(base + "/app/settings/account/")
             safe = f'<a href="{href}">Manage email preferences or unsubscribe</a>'
         lines.append(safe)
-    return "<p>" + "<br>".join(lines) + "</p>"
+    origin = escape(base)
+    return (
+        '<div style="background:#f0f2f5;padding:16px;color:#080809;font:15px/20px system-ui,Arial,sans-serif">'
+        '<div style="max-width:560px;margin:auto;background:#fff;padding:16px;border-radius:8px">'
+        f'<picture><source media="(prefers-color-scheme: dark)" srcset="{origin}/dark-80.png">'
+        f'<img src="{origin}/light-80.png" width="40" height="40" alt="{escape(settings.brand_name)}"></picture>'
+        '<p style="overflow-wrap:anywhere">' + "<br>".join(lines) + "</p></div></div>"
+    )
 
 
 async def _brevo(settings: Settings, row: Any, transport: httpx.AsyncBaseTransport | None) -> None:
