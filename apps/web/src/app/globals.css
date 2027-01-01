@@ -87,6 +87,8 @@
   summary { align-content: center; }
   button, select, input:not([type=checkbox]), summary, a { min-height: 24px; }
   a { display: inline-block; }
+  /* Links inside running text stay inline so a sentence does not break around them (WCAG 2.5.8 inline exception). */
+  :is(p, dd, figcaption, blockquote) a { display: inline; }
   input, select, textarea, img, svg, pre { max-width: 100%; min-width: 0; }
   pre { overflow: auto; }
   :where(div, section, article, form, li, main, fieldset) { min-width: 0; }
@@ -96,6 +98,8 @@
   @media (width < 640px) {
     dialog { margin-bottom: 0; max-width: none; border-radius: 12px 12px 0 0; padding-bottom: max(1rem,env(safe-area-inset-bottom)); }
     button, select, input:not([type=checkbox]), summary { min-height: 44px; }
+    /* Standalone links get the phone target too; inline links in running text are exempt (display: inline). */
+    a { min-height: 44px; align-content: center; }
   }
 }
 @utility panel {

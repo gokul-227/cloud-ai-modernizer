@@ -21,3 +21,15 @@ describe("phone card layout", () => {
     }
   });
 });
+
+describe("links in running text", () => {
+  it("keeps links inside paragraphs inline so sentences do not break around them", () => {
+    expect(css).toMatch(/:is\(p, dd, figcaption, blockquote\) a \{ display: inline; \}/);
+    expect(css.indexOf(":is(p, dd, figcaption, blockquote) a")).toBeGreaterThan(css.indexOf("a { display: inline-block; }"));
+  });
+
+  it("gives standalone links the 44px phone target", () => {
+    const phone = css.slice(css.indexOf("@media (width < 640px)"));
+    expect(phone).toMatch(/a \{ min-height: 44px; align-content: center; \}/);
+  });
+});
