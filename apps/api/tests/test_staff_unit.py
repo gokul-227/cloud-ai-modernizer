@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 from uuid import uuid4
 
 import pytest
@@ -25,7 +25,13 @@ async def test_contract(kind, monkeypatch):
     app = FastAPI()
     install_error_handlers(app)
     app.include_router(staff.router)
-    app.dependency_overrides[get_session] = lambda: object()
+    session = AsyncMock()
+    session.begin_nested = Mock(return_value=AsyncMock())
+    session.execute.return_value = Mock()
+    session.execute.return_value.all.return_value = []
+    session.scalar.return_value = "ok"
+    monkeypatch.setattr(staff.notifier, "notify", Mock())
+    app.dependency_overrides[get_session] = lambda: session
     app.dependency_overrides[get_settings] = lambda: Settings.model_construct(
         auth_mode="demo" if kind == "demo" else "workos"
     )
@@ -57,28 +63,34 @@ async def test_contract(kind, monkeypatch):
     monkeypatch.setattr(staff.service, "change", AsyncMock(return_value="ok"))
     headers = {"Authorization": "Bearer acf_mcp"} if kind == "key" else {}
     paths = app.openapi()["paths"]
-    assert len(paths) == 16  # + /funnel (ASM-F-010)
+    assert len(paths) == 20  # Includes integrations and both Slack policy routes
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         malformed = await client.post(
             "/api/v1/staff/users/search", content="{", headers={"Content-Type": "application/json"}
         )
         assert malformed.status_code == 404
         for path, methods in paths.items():
-            url = path.format(target=target, directory="users")
+            url = path.format(target=target, directory="users", event="digest.daily")
             body = {"q": "test"} if "search" in url else {"reason": "test"}
+            if url.endswith("/intake"):
+                body.update(kind="support", reference=str(target))
             if "operators" in url:
                 body["value"] = "admin"
             if "flags" in url:
                 body["value"] = "on"
             if "status" in url:
                 body["value"] = "restore"
+            if "put" in methods:
+                body["enabled"] = "off"
             response = (
-                await client.post(url, json=body, headers=headers)
+                await client.put(url, json=body, headers=headers)
+                if "put" in methods
+                else await client.post(url, json=body, headers=headers)
                 if "post" in methods
                 else await client.get(url, headers=headers)
             )
             expected = 200
-            if "post" in methods and not url.endswith(("search", "reveal")):
+            if "put" in methods or ("post" in methods and not url.endswith(("search", "reveal"))):
                 expected = 403 if kind == "support" or ("operators" in url and kind != "owner") else 204
             assert response.status_code == (expected if privileged else 404), url
             assert "private" not in response.text

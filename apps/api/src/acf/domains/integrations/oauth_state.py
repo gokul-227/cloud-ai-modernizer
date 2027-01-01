@@ -3,6 +3,7 @@ carries the organization and user that started the flow; the audience binds it t
 
 from __future__ import annotations
 
+import secrets
 import time
 from typing import Any
 
@@ -15,7 +16,13 @@ TTL_SECONDS = 900
 
 def sign_state(settings: Settings, org_id: str, user_id: str, audience: str) -> str:
     return jwt.encode(
-        {"org": org_id, "sub": user_id, "exp": int(time.time()) + TTL_SECONDS, "aud": audience},
+        {
+            "org": org_id,
+            "sub": user_id,
+            "exp": int(time.time()) + TTL_SECONDS,
+            "aud": audience,
+            "nonce": secrets.token_urlsafe(16),  # lets a flow make its state single use
+        },
         settings.state_secret.get_secret_value(),
         algorithm="HS256",
     )

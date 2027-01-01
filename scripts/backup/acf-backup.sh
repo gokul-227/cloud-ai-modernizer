@@ -30,7 +30,7 @@ push() {  # push <up|down> <message>; silent no-op when no push monitor is confi
   curl -fsS -o /dev/null --max-time 10 --get --data-urlencode "status=$1" --data-urlencode "msg=$2" \
     "$ACF_KUMA_PUSH_URL" || echo "kuma push failed" >&2
 }
-trap 'push down "acf backup failed"' ERR
+trap 'push down "acf backup failed"; bash "$HERE/../ops/slack-notify.sh" incidents ":x: Nightly backup failed (see journal on the VM)" >/dev/null' ERR
 
 docker exec acf-postgres pg_dump -U acf_owner -d acf --format=custom --no-owner --no-privileges > "$work/acf.dump"
 # Sanity check: the dump must list tables, otherwise fail loudly.

@@ -101,6 +101,9 @@ async def record(
         action=action,
         details=details,
     )
+    from acf.domains.ops import producers
+
+    producers.on_audit(action, org_id, resource_type, rid)
     return event
 
 

@@ -125,4 +125,25 @@ async def webhook(
     event = stripe.verify(payload, stripe_signature, settings.stripe_webhook_secret.get_secret_value())
     if event.get("livemode") is True:
         raise ProblemError(400, "live_mode", "Live-mode events are not accepted")
-    return {"result": await stripe.apply(session, settings, load(), event)}
+    try:
+        result = await stripe.apply(session, settings, load(), event)
+    except Exception:
+        from acf.domains.ops import notifier
+
+        notifier.notify(
+            "payment.provider_failure",
+            ":credit_card: A Stripe webhook could not be applied",
+            dedup_key=f"stripe:{event.get('type')}",
+            fields={"event type": event.get("type"), "event id": event.get("id")},
+        )
+        raise
+    if event.get("type") in ("invoice.payment_failed", "checkout.session.completed", "customer.subscription.deleted"):
+        from acf.domains.ops import notifier
+
+        notifier.notify(
+            "payment.event",
+            f":credit_card: Stripe {event.get('type')}",
+            dedup_key=f"stripe-event:{event.get('id')}",
+            fields={"event id": event.get("id")},
+        )
+    return {"result": result}

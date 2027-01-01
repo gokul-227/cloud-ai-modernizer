@@ -105,6 +105,9 @@ async def authenticate_bearer(settings: Settings, session: AsyncSession, token: 
             else await asyncio.to_thread(_decode_workos, settings, token)
         )
     except jwt.PyJWTError as exc:
+        from acf.domains.ops import producers
+
+        producers.on_auth_failure()
         raise Unauthorized("Invalid or expired token") from exc
     subject = str(claims["sub"])
     if settings.auth_mode == "workos":

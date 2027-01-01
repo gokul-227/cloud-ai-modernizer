@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from acf.api.deps import SettingsDep, get_identity, get_session
 from acf.auth import API_KEY_PREFIX
 from acf.domains.analytics import service as analytics
+from acf.domains.ops import notifier
+from acf.domains.ops import producers as ops
 from acf.domains.platform import service
 from acf.errors import Forbidden, NotFound, ProblemError
 
@@ -48,6 +50,7 @@ async def authenticate(
     if not role:
         raise NotFound("Page")
     request.state.staff_authenticated = True
+    await ops.staff_device(session, identity.user_id, request.headers.get("user-agent", ""))
     return Operator(session, identity.user_id, role)
 
 
@@ -124,6 +127,17 @@ class Entry(BaseModel):
     target: str
     reason: str
     occurred_at: datetime
+
+
+class IntegrationRow(BaseModel):
+    id: UUID
+    organization_id: UUID
+    organization: str
+    provider: str
+    workspace: str
+    status: str
+    created_at: datetime | None = None
+    last_event_at: datetime | None = None
 
 
 class Page[T](BaseModel):
@@ -221,6 +235,7 @@ register("usage", Usage)
 register("flags", Feature)
 register("operators", StaffMember)
 register("audit", Entry)
+register("integrations", IntegrationRow)
 
 Directory = Literal["organizations", "users"]
 
@@ -237,20 +252,137 @@ async def detail(actor: Staff, directory: Directory, target: UUID) -> dict[str, 
 async def status(actor: Staff, directory: Directory, target: UUID, body: Status) -> None:
     actor.require_management(target if directory == "users" else None)
     await service.change(actor.session, directory, target, body.value, body.reason)
+    ops.on_staff_change(directory, body.value, str(target), actor.user_id)
 
 
 @router.post("/users/{target}/reveal")
 async def reveal(actor: Staff, target: UUID, body: Reason) -> dict[str, str]:
-    return {"email": await service.change(actor.session, "email", target, "reveal", body.reason)}
+    email = await service.change(actor.session, "email", target, "reveal", body.reason)
+    ops.on_staff_change("email", "reveal", str(target), actor.user_id)
+    return {"email": email}
 
 
 @router.post("/operators/{target}", status_code=204)
 async def assign(actor: Staff, target: UUID, body: Assignment) -> None:
     actor.require_management(target, owner_only=True)
     await service.change(actor.session, "operators", target, body.value, body.reason)
+    ops.on_staff_change("operators", body.value, str(target), actor.user_id)
 
 
 @router.post("/flags/new_report_links", status_code=204)
 async def toggle(actor: Staff, body: Flag) -> None:
     actor.require_management()
     await service.change(actor.session, "new_report_links", None, body.value, body.reason)
+    ops.on_staff_change("flag new_report_links", body.value, None, actor.user_id)
+
+
+class SlackEventOut(BaseModel):
+    event: str
+    label: str
+    channel: str
+    channel_configured: bool
+    severity: str
+    billing_gated: bool
+    enabled_override: bool | None = None
+    effective_enabled: bool
+    threshold_default: int | None = None
+    threshold_override: int | None = None
+    threshold_effective: int | None = None
+
+
+class SlackEvents(BaseModel):
+    ops_enabled: bool
+    dry_run: bool
+    billing_enabled: bool
+    events: list[SlackEventOut]
+
+
+class SlackPolicy(Reason):
+    enabled: Literal["on", "off", "default"]
+    threshold: int | None = Field(default=None, ge=1, le=100_000_000)
+
+
+@router.get("/slack-events", response_model=SlackEvents)
+async def slack_events(actor: Staff, settings: SettingsDep) -> dict[str, Any]:
+    """Owner Slack alerts: every event, its channel, on/off and threshold (defaults and staff overrides)."""
+    from sqlalchemy import text
+
+    rows = (await actor.session.execute(text("SELECT event, enabled, threshold FROM acf.slack_policies()"))).all()
+    overrides = {str(e): (en, th) for e, en, th in rows}
+    notifier.set_policies(overrides)
+    events = []
+    for name, spec in notifier.EVENTS.items():
+        en, th = overrides.get(name, (None, None))
+        events.append(
+            {
+                "event": name,
+                "label": spec.label,
+                "channel": spec.channel,
+                "channel_configured": bool(notifier.channel_id(settings, spec.channel)),
+                "severity": spec.severity,
+                "billing_gated": spec.billing,
+                "enabled_override": en,
+                "effective_enabled": notifier.is_enabled(name, settings),
+                "threshold_default": notifier.default_threshold(name, settings),
+                "threshold_override": th,
+                "threshold_effective": notifier.threshold(name, settings),
+            }
+        )
+    return {
+        "ops_enabled": settings.ops_slack_enabled,
+        "dry_run": settings.ops_slack_dry_run,
+        "billing_enabled": settings.billing_enabled,
+        "events": events,
+    }
+
+
+@router.put("/slack-events/{event}", status_code=204)
+async def set_slack_event(actor: Staff, event: str, body: SlackPolicy) -> None:
+    """Switch an owner alert on/off or override its threshold. Admin or owner; written to the platform audit."""
+    actor.require_management()
+    spec = notifier.EVENTS.get(event)
+    if spec is None:
+        raise NotFound("Event")
+    if body.threshold is not None and spec.threshold_setting is None:
+        raise ProblemError(422, "no_threshold", "This event has no threshold")
+    from sqlalchemy import text
+
+    result = await actor.session.scalar(
+        text("SELECT acf.staff_slack_policy(:e, :v, :t, :r)"),
+        {"e": event, "v": body.enabled, "t": body.threshold, "r": body.reason},
+    )
+    if result == "denied":
+        raise Forbidden("platform management")
+    rows = (await actor.session.execute(text("SELECT event, enabled, threshold FROM acf.slack_policies()"))).all()
+    notifier.set_policies({str(e): (en, th) for e, en, th in rows})
+    # Always announced, so switching alerts off is never silent.
+    notifier.notify(
+        "security.staff_change",
+        f":closed_lock_with_key: Slack alert policy changed: {event} {body.enabled}",
+        fields={"threshold": body.threshold, "by": str(actor.user_id)},
+        force=True,
+    )
+
+
+class Intake(Reason):
+    kind: Literal["support", "critical", "feedback", "inquiry"]
+    reference: UUID
+
+
+@router.post("/intake", status_code=204)
+async def record_intake(actor: Staff, body: Intake) -> None:
+    """Record an external case once. Slack receives only its reference."""
+    from sqlalchemy import text
+
+    actor.require_management()
+    created = await actor.session.scalar(
+        text("SELECT acf.staff_intake(:kind,:ref,:reason)"),
+        {"kind": body.kind, "ref": body.reference, "reason": body.reason},
+    )
+    if not created:
+        return
+    fields = {"reference": str(body.reference)}
+    if body.kind == "critical":
+        notifier.notify("support.critical", "Critical support request", fields=fields)
+    elif body.kind == "inquiry":
+        notifier.notify("growth.inquiry", "Enterprise inquiry", fields=fields)

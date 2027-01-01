@@ -2,6 +2,7 @@
 
 import { McpSetup } from "@/components/McpSetup";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Activity, Bot, Cloud, Code2, MessageSquare, Ticket } from "lucide-react";
 import Link from "next/link";
@@ -84,6 +85,24 @@ export default function IntegrationsHub() {
     },
   });
   const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  // Slack returns here with code and state in the fragment; the signed-in member finishes the install.
+  const completeSlack = useMutation({
+    mutationFn: (body: { code: string; state: string }) =>
+      api("/api/v1/integrations/slack/complete", { method: "POST", body }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["integrations"] });
+      window.history.replaceState(null, "", "?connected=slack");
+    },
+  });
+  const { mutate: finishSlack } = completeSlack;
+  useEffect(() => {
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    const code = hash.get("slack_code");
+    const state = hash.get("slack_state");
+    if (!code || !state) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    finishSlack({ code, state });
+  }, [finishSlack]);
   const disconnect = useMutation({
     mutationFn: (id: string) => api(`/api/v1/integrations/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["integrations"] }),
@@ -103,7 +122,8 @@ export default function IntegrationsHub() {
           </p>
         )}
         {params?.get("error") && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">Connection failed: {params.get("error")?.replaceAll("_", " ")}.</p>}
-        <ErrorNotice error={connectGithub.error ?? connectSlack.error ?? connectTracker.error} />
+        {completeSlack.isPending && <Loading />}
+        <ErrorNotice error={connectGithub.error ?? connectSlack.error ?? connectTracker.error ?? completeSlack.error} />
         <Card title="Connected">
           {installed.isLoading ? <Loading /> : installed.error ? <ErrorNotice error={installed.error} onRetry={() => installed.refetch()} /> : !installed.data?.length ? (
             <IllustratedEmpty title="No services connected yet" tone="blue" scene="integrations"><p>Connect a provider to link code, tickets or cloud accounts. You can also <Link className="font-semibold text-link hover:underline" href="/app/projects/">add uploads and public repositories to a project</Link> without connecting a service.</p></IllustratedEmpty>

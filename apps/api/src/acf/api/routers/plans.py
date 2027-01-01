@@ -88,6 +88,9 @@ async def save(ctx: OrgDep, plan: MigrationPlan, action: str, details: Row) -> R
         details=dict(version=plan.version, revision=plan.revision, **details),
         ip_address=ctx.ip,
     )
+    from acf.domains.integrations import slack_bot
+
+    slack_bot.queue_plan(ctx.org_id, plan.project_id, plan.version, action)
     return serialize(plan)
 
 

@@ -99,7 +99,13 @@ def create_app() -> FastAPI:
             cleanup = asyncio.create_task(run_forever(settings.retention_interval_hours))
         email.start()
         archive_retention.start()
+        from acf.domains.ops import producers as ops
+
+        ops_loop = asyncio.create_task(ops.run_forever()) if settings.environment != "test" else None
         yield
+        if ops_loop:
+            ops_loop.cancel()
+            await asyncio.gather(ops_loop, return_exceptions=True)
         await archive_retention.stop()
         await email.stop()
         if cleanup:
@@ -168,8 +174,16 @@ def create_app() -> FastAPI:
 
     @app.get("/health/ready", tags=["health"])
     async def ready() -> dict[str, str]:
-        async with sessionmaker()() as s:
-            await s.execute(text("SELECT 1"))
+        try:
+            async with sessionmaker()() as s:
+                await s.execute(text("SELECT 1"))
+        except Exception:
+            from acf.domains.ops import notifier
+
+            notifier.notify(
+                "health.degraded", ":red_circle: API readiness check failed: database unreachable", dedup_key="ready:db"
+            )
+            raise
         return {"status": "ready", "redis": "ok" if await limiter.healthy() else "unavailable"}
 
     for r in (

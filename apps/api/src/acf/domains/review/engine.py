@@ -156,7 +156,11 @@ async def _set(org: uuid.UUID, review_id: uuid.UUID, **values: object) -> bool:
         )
         if changed and values.get("status") == "failed":
             await finish_trial(s, org, review_id, False)
-        return bool(changed)
+    if changed and values.get("status") == "failed":
+        from acf.domains.ops import producers
+
+        producers.on_review_failed(org, review_id)
+    return bool(changed)
 
 
 async def _ai_settings(

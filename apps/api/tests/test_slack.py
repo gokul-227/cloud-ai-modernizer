@@ -77,7 +77,17 @@ async def connect(client, u, code="code-a"):
     q = parse_qs(urlparse(url).query)
     assert set(q["scope"][0].split(",")) == {"app_mentions:read", "chat:write", "commands", "im:history", "im:write"}
     r = await client.get(f"/api/v1/integrations/slack/callback?code={code}&state={q['state'][0]}")
-    return r.headers["location"]
+    location = r.headers["location"]
+    if "#" not in location:
+        return location
+    # The callback connects nothing; the signed-in member who started finishes it.
+    frag = parse_qs(location.split("#", 1)[1])
+    done = await client.post(
+        "/api/v1/integrations/slack/complete",
+        headers=u.h(),
+        json={"code": frag["slack_code"][0], "state": frag["slack_state"][0]},
+    )
+    return "?connected=slack" if done.status_code == 200 else f"?error={done.json()['code']}"
 
 
 async def link_user(client, u, slack_app, slack_user="U1", team="T0AAAAAAA"):

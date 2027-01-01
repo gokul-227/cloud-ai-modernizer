@@ -39,7 +39,10 @@ finish() {
   rm -rf "$work"
   mkdir -p "$OUT"
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $(basename "${archive:-none}") result=$result $detail" >> "$LOG"
-  if [ "$result" = ok ]; then push up "restore drill ok $detail"; else push down "restore drill failed $detail"; fi
+  if [ "$result" = ok ]; then push up "restore drill ok $detail"; else
+    push down "restore drill failed $detail"
+    bash "$HERE/../ops/slack-notify.sh" incidents ":x: Restore drill failed: $detail" >/dev/null || true
+  fi
   exit "$code"
 }
 trap finish EXIT
