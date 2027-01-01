@@ -1,5 +1,6 @@
 "use client";
 
+import { Choices } from "./Choices";
 import { ArchiveNotice } from "@/components/review/ArchiveNotice";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import clsx from "clsx";
@@ -38,7 +39,7 @@ const STEP_HEADING: Record<Step, string> = {
 const KIND_ICON = { requirements: FileText, git: GitBranch, github: FolderGit2, archive: Upload };
 function KindIcon({ kind }: { kind: SourceDraft["kind"] }) {
   const Icon = KIND_ICON[kind];
-  return <span className="grid size-7 shrink-0 place-items-center rounded-full bg-panel text-link"><Icon size={16} aria-hidden /></span>;
+  return <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#5a1f4a] text-white group-even:bg-[#0c4a40] group-last:bg-[#ffc46b] group-last:text-[#230d05]"><Icon size={28} aria-hidden /></span>;
 }
 const OUTCOMES = [
   { icon: Gauge, text: "A score for each area we could check" },
@@ -254,7 +255,7 @@ export default function GetStarted() {
                     <label
                       key={k.kind}
                       className={clsx(
-                        "flex cursor-pointer items-center gap-2 rounded-2xl p-2 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
+                        "group flex cursor-pointer items-center gap-2 rounded-2xl p-2 sm:p-4 motion-safe:transition-transform motion-safe:hover:-translate-y-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
                         source.kind === k.kind ? "bg-brand-50 ring-2 ring-brand-600 dark:bg-brand-700/20" : "bg-slate-50 hover:brightness-95 dark:bg-slate-800",
                       )}
                     >
@@ -277,7 +278,6 @@ export default function GetStarted() {
               </fieldset>
 
               <fieldset disabled={done.source} className="space-y-2">
-              <p className="text-sm text-fg-muted">{SOURCE_KINDS.find(k => k.kind === source.kind)?.hint}</p>
               {source.kind !== "requirements" && <ArchiveNotice />}
               {source.kind === "requirements" && (
                 <Field label="Requirements or product description" hint="Who it is for, what it does, expected scale, constraints. At least 20 characters.">
@@ -326,7 +326,7 @@ export default function GetStarted() {
                 <Field label="Code archive" hint="A .zip up to 50 MB. node_modules, build output and .git are ignored.">
                   <FilePicker
                     accept=".zip,application/zip"
-                    prompt="Choose a .zip file"
+                    prompt={file ? "Replace archive" : "Choose a .zip file"}
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       setFile(f ?? null);
@@ -349,26 +349,12 @@ export default function GetStarted() {
                   Code archive: <strong>{file.name}</strong>
                 </p>
               )}
-              <Field label="Product stage">
-                <Select
-                  value={opts.product_stage}
-                  onChange={(e) => {
-                    setStageTouched(true);
-                    setOpts({ ...opts, product_stage: e.target.value });
-                  }}
-                >
-                  {STAGES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                </Select>
-              </Field>
-              <Field label="Preferred cloud">
-                <Select value={opts.target_cloud} onChange={(e) => setOpts({ ...opts, target_cloud: e.target.value })}>
-                  {CLOUDS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </Select>
-              </Field>
-              <p className="text-sm text-fg-muted">
-                {chosen ? "Starting adds your source to" : "Starting creates the project"} <strong>{projectName.trim()}</strong>{chosen ? " and queues the review." : ", adds your source and queues the review."} You will land on the
-                review page while it runs.
-              </p>
+              <Choices value={opts.product_stage} choose={product_stage => {
+                setStageTouched(true);
+                setOpts({ ...opts, product_stage });
+              }} />
+              <Choices cloud value={opts.target_cloud} choose={target_cloud => setOpts({ ...opts, target_cloud })} />
+              <p className="text-sm">{chosen ? "Add source to" : "Create project"} <strong>{projectName.trim()}</strong> and run review.</p>
               <p className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-800">
                 Your source will be stored in this organization. Review context may go to your configured AI provider or a platform provider if enabled. Remove secrets before starting.
                 {" "}<Link href="/privacy/" className="font-semibold text-link underline" target="_blank" rel="noopener noreferrer">Privacy notice (new tab)</Link>

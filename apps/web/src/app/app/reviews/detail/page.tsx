@@ -30,7 +30,8 @@ import { ApiEndpoints, type EndpointInventory } from "@/components/review/ApiEnd
 import { ModuleGraph, type ModuleGraphData } from "@/components/review/ModuleGraph";
 import { useMe } from "@/lib/hooks";
 import { AiNudge } from "@/components/review/AiNudge";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { Pipeline } from "./Pipeline";
+import { ArrowLeft } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
 import {
@@ -322,11 +323,11 @@ function Report() {
       {isSample(project.data) && <SampleNotice />}
       <section className="panel mb-3 overflow-hidden" aria-label="Review overview">
         {tab !== "findings" && <div className="flex flex-wrap items-center gap-4 p-4">
-          <ScoreRing score={done ? r.overall_score : null} size={64} />
+          <ScoreRing score={done ? r.overall_score : null} size={88} />
           {done && <Celebrate id={r.id} />}
           <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold">{done ? "What we found, and what to do first" : running ? "Your review is running" : "This review did not finish"}</p>
-            <p className="text-sm text-fg-muted">{done ? "Start with the highest risks. Every finding shows the file and line it came from." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p>
+            <p className="text-[17px] font-semibold">{done ? "Overall health" : running ? "Your review is running" : "This review did not finish"}</p>
+            <p className="text-sm text-fg-muted">{done ? "Select an area to see its findings." : running ? "You can leave this page. The report appears here when it is ready." : "Nothing in your project was changed. You can run it again."}</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge tone={statusTone(r.status)}>{sentence(r.status)}</Badge>
               {r.finished_at && <span className="text-xs text-fg-muted">{done ? "Finished" : "Stopped"} {fmtDate(r.finished_at)}</span>}
@@ -357,7 +358,7 @@ function Report() {
           <div>
             <Card title={running ? "Progress" : "What happened"}>
               <div className="flex flex-wrap items-center gap-3">
-                {running && <Loader2 className="size-5 animate-spin text-link" aria-hidden />}
+                {running && <Pipeline stage={r.stage} />}
                 <Badge tone={statusTone(r.status)}>{sentence(r.status)}</Badge>
                 {running && <span role="status">{r.stage ? `${sentence(r.stage)}…` : "Waiting to start…"}</span>}
                 {r.error && <span className="text-red-700 dark:text-red-300">{r.error}</span>}
@@ -398,6 +399,33 @@ function Report() {
       {done && (
         <div className="space-y-3">
           {tab === "overview" && <>
+          <div id="review-scores" className="scroll-mt-20"><Card title="Scores by area">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+              {areas.map((a) => {
+                const v = r.scores[a];
+                return (
+                  <button
+                    key={a}
+                    onClick={() => {
+                      setArea(area === a ? "all" : a);
+                      if (area !== a) location.hash = "findings";
+                    }}
+                    data-score={v == null ? "none" : v >= 90 ? "good" : v >= 60 ? "fair" : "poor"}
+                    title={`Show ${AREA_LABEL[a]} findings`}
+                    aria-pressed={area === a}
+                    className={clsx("flex flex-col justify-start rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
+                  >
+                    <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
+                    <div className={"score-value text-2xl font-bold"}>{v ?? "—"}</div>
+                    {v == null && <div className="text-xs text-slate-500">Not checked</div>}
+                  </button>
+                );
+              })}
+            </div>
+          </Card></div>
+
+          <details id="review-explanation">
+            <summary className="cursor-pointer p-3 font-semibold">Summary, scoring and coverage</summary>
           <div className="grid items-start gap-3 xl:grid-cols-3">
             <div id="review-health" className="scroll-mt-20"><Card title="Overall health">
               <div className={clsx("text-2xl font-bold", r.overall_score != null && scoreColor(r.overall_score))}>
@@ -440,31 +468,7 @@ function Report() {
             </Card>
           </div>
 
-          <div id="review-scores" className="scroll-mt-20"><Card title="Scores by area">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-              {areas.map((a) => {
-                const v = r.scores[a];
-                return (
-                  <button
-                    key={a}
-                    onClick={() => {
-                      setArea(area === a ? "all" : a);
-                      if (area !== a) location.hash = "findings";
-                    }}
-                    data-score={v == null ? "none" : v >= 90 ? "good" : v >= 60 ? "fair" : "poor"}
-                    title={`Show ${AREA_LABEL[a]} findings`}
-                    aria-pressed={area === a}
-                    className={clsx("flex flex-col justify-start rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
-                  >
-                    <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
-                    <div className={"score-value text-2xl font-bold"}>{v ?? "—"}</div>
-                    {v == null && <div className="text-xs text-slate-500">Not checked</div>}
-                  </button>
-                );
-              })}
-            </div>
-          </Card></div>
-
+          </details>
           <CoveragePanel coverage={r.coverage} />
 
           {!!ai?.requirements_refined?.length && (

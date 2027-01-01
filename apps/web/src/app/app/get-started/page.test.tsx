@@ -35,12 +35,16 @@ it("discloses processing, locks submitted input and retries only the failed revi
   const text = "Order reporting service for local stores.";
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: text } });
   fireEvent.click(screen.getByText("Continue"));
+  fireEvent.click(screen.getByRole("radio", { name: "Live and growing" }));
+  fireEvent.click(screen.getByRole("radio", { name: "Azure" }));
   expect(screen.getByText(/Your source will be stored/)).toBeTruthy();
   fireEvent.click(screen.getByText("Start review"));
   await screen.findByText("Review unavailable");
   fireEvent.click(screen.getByText("Back"));
   expect(screen.getByDisplayValue(text).matches(":disabled")).toBe(true);
   fireEvent.click(screen.getByText("Continue"));
+  expect(screen.getByRole("radio", { name: "Live and growing", checked: true })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: "Azure", checked: true })).toBeTruthy();
   fireEvent.click(screen.getByText("Start review"));
   await waitFor(() => expect(push).toHaveBeenCalledWith("/app/reviews/detail/?id=review"));
   expect(submitted).toEqual([
@@ -120,7 +124,7 @@ it("lets someone who cannot create projects review an existing one", async () =>
   expect(screen.queryByLabelText(/Project name/)).toBeNull();
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: "Order reports for local stores." } });
   fireEvent.click(screen.getByText("Continue"));
-  expect(screen.getByText(/Starting adds your source to/)).toBeTruthy();
+  expect(screen.getByText(/Add source to/)).toBeTruthy();
   fireEvent.click(screen.getByText("Start review"));
   await waitFor(() => expect(push).toHaveBeenCalled());
   expect(writes).toEqual(["/api/v1/projects/shop/sources/requirements", "/api/v1/projects/shop/reviews"]);
