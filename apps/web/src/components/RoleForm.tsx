@@ -27,8 +27,11 @@ export function RoleForm() {
   });
 
   return (
-    <Card title="Create a role">
+    <Card title="Your own roles">
       <p className="mb-3 text-slate-500">Combine permissions into a role of your own, then give it to members. Permissions you do not hold yourself are not listed.</p>
+      <details className="role-new">
+      <summary className="action soft w-fit cursor-pointer list-none">Create a role</summary>
+      <div className="mt-4">
       {permissions.isLoading ? <Loading /> : permissions.error ? <ErrorNotice error={permissions.error} /> :
         !permissions.data?.length ? <Empty title="No permissions available" /> : (
           <form className="space-y-4" onSubmit={event => {
@@ -60,6 +63,8 @@ export function RoleForm() {
             <Button type="submit" loading={create.isPending}>Create role</Button>
           </form>
         )}
+      </div>
+      </details>
     </Card>
   );
 }
