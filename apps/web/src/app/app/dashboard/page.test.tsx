@@ -87,3 +87,20 @@ it("lists open critical and high findings that have no one assigned", async () =
   for (const hidden of ["c", "d", "e"]) expect(screen.queryByRole("link", { name: new RegExp(`Finding ${hidden}`) })).toBeNull();
   expect(screen.getByRole("link", { name: "Open finding" }).getAttribute("href")).toBe("/app/reviews/detail?id=r1&finding=b#findings");
 });
+
+it("says once that the person just joined through an invitation, then not again", async () => {
+  session.setToken(crypto.randomUUID());
+  session.setOrg("active");
+  sessionStorage.setItem("acf.joined", "active");
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.endsWith("/me")) return Response.json({ id: "user", memberships: [{ role_key: "role", role_name: "Developer", organization: { id: "active", name: "Team" } }] });
+    if (url.endsWith("/roles")) return Response.json([{ key: "role", permissions: [] }]);
+    if (url.endsWith("/review-capabilities")) return Response.json({ platform_fallback: false, ai_providers: [] });
+    if (url.endsWith("/integrations") || url.endsWith("/members")) return Response.json([]);
+    return Response.json({ items: [] });
+  });
+  render(<Providers><Dashboard /></Providers>);
+  expect(await screen.findByText(/You joined Team as Developer/)).toBeTruthy();
+  expect(sessionStorage.getItem("acf.joined")).toBeNull();
+});

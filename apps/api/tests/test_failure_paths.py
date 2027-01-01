@@ -127,7 +127,7 @@ async def test_model_provider_down_still_finishes_the_review_and_says_what_to_do
     rv = await _requirements_review(client, await make_user("fail-ai"))
     cov = rv["coverage"]["ai"]
     assert rv["status"] == "completed" and cov["used"] is False
-    assert "Ask an admin to add or check an AI key in Settings" in cov["reason"]
+    assert "The AI provider did not answer. Check the key and model in Settings" in cov["reason"]
     assert "review_retry" not in cov  # a refused key is not retried for ever
 
 

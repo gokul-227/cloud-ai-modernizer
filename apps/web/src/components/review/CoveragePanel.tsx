@@ -17,6 +17,8 @@ const STATE: Record<StepState, { tone: "green" | "amber" | "red" | "slate"; labe
 export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
   const steps = aiSteps(coverage.ai);
   const excluded = excludedRows(coverage.excluded);
+  // The same reason on every step is said once, under the list.
+  const shared = steps.length > 1 && steps.every((s) => s.detail && s.detail === steps[0].detail) ? steps[0].detail : null;
   const ticking = steps.some((s) => s.state === "pending" && s.retry?.next_attempt_at);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -48,7 +50,7 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
                       </span>
                     )}
                     {s.model && s.state === "done" && <span className="text-xs text-slate-500">{s.model}</span>}
-                    {s.detail && <span className="text-xs text-slate-500">{s.detail}</span>}
+                    {s.detail && !shared && <span className="text-xs text-slate-500">{s.detail}</span>}
                     {s.retry?.last_error && s.state !== "done" && (
                       <span className="w-full truncate text-xs text-slate-500" title={s.retry.last_error}>Last error: {s.retry.last_error}</span>
                     )}
@@ -57,6 +59,7 @@ export function CoveragePanel({ coverage }: { coverage: Review["coverage"] }) {
               })}
             </ul>
           )}
+          {shared && <p className="mt-2 text-xs text-fg-muted">{shared}</p>}
           {steps.some((s) => s.state === "pending") && (
             <p className="mt-2 text-xs text-slate-500" role="status">Retries run in the background; this page refreshes every 30 seconds.</p>
           )}

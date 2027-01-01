@@ -29,3 +29,18 @@ export function takeInvitation(): string | null {
 export function pendingInvitation(item: Invitation) {
   return !item.revoked_at && !item.accepted_at && Date.parse(item.expires_at) > Date.now();
 }
+
+const joinedKey = "acf.joined";
+
+/** Remembers, for the next page only, that the person just joined an organization, so the dashboard can say so. */
+export function noteJoined(organizationId: string) {
+  try { sessionStorage.setItem(joinedKey, organizationId); } catch { /* The dashboard still opens; only the welcome line is lost. */ }
+}
+
+export function takeJoined(): string | null {
+  try {
+    const id = sessionStorage.getItem(joinedKey);
+    sessionStorage.removeItem(joinedKey);
+    return id;
+  } catch { return null; }
+}

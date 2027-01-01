@@ -29,6 +29,7 @@ import { FindingWork, FindingWorkBadges } from "@/components/review/FindingWork"
 import { ApiEndpoints, type EndpointInventory } from "@/components/review/ApiEndpoints";
 import { ModuleGraph, type ModuleGraphData } from "@/components/review/ModuleGraph";
 import { useMe } from "@/lib/hooks";
+import { AiNudge } from "@/components/review/AiNudge";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
 import { Badge, Button, Card, ErrorNotice, Input, Loading, Facts, PageHeader, Select, fmtDate, sentence } from "@/components/ui";
@@ -434,8 +435,7 @@ function Report() {
                 </p>
               )}
               {r.coverage.ai?.partial && !cloudOptionsPending(r) && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis partial: {r.coverage.ai.partial_reason}</p>}
-              {!r.coverage.ai?.used && r.coverage.ai?.reason && <p className="mt-2 text-xs text-amber-800 dark:text-amber-300">AI analysis unavailable: {r.coverage.ai.reason}{" "}
-                <Link className="text-link underline" href="/app/settings/ai-provider/">Settings → AI provider</Link></p>}
+              {!r.coverage.ai?.used && r.coverage.ai?.reason && r.coverage.ai.reason !== "no sources" && <AiNudge reason={r.coverage.ai.reason} />}
               {r.coverage.dependencies?.error && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{r.coverage.dependencies.error}</p>}
             </Card>
           </div>

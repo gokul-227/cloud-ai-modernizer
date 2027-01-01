@@ -1,6 +1,7 @@
 "use client";
 
-import { rememberInvitation, validInvite } from "@/lib/invitations";
+import { noteJoined, rememberInvitation, validInvite } from "@/lib/invitations";
+import { useMe } from "@/lib/hooks";
 import { chooseOrganization } from "@/lib/organization";
 
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,6 +26,7 @@ function Accept() {
   const qc = useQueryClient();
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const me = useMe();
 
   // The stored session is only known in the browser, so the server render assumes one.
   const signedOut = useSyncExternalStore(subscribeHash, () => !session.token(), () => false);
@@ -43,6 +45,7 @@ function Accept() {
     try {
       const r = await api<{ organization_id: string }>("/api/v1/invitations/accept", { body: { token }, org: false });
       chooseOrganization(qc, r.organization_id);
+      noteJoined(r.organization_id);
       router.replace("/app/dashboard/");
     } catch (e) {
       setError(e);
@@ -58,7 +61,7 @@ function Accept() {
         </span>
         <div>
           <h2 className="text-[17px] font-semibold">Team invitation</h2>
-          <p>Confirm the organization and your role with the sender. Accepting adds you to that team and opens its dashboard.</p>
+          <p>Accepting adds you to the team that invited you and opens its dashboard, with its projects and reviews.</p>
         </div>
       </div>
       {!token && (
@@ -73,6 +76,7 @@ function Accept() {
         </>
       ) : (
         <>
+          {me.data?.email && <p className="rounded-md bg-field px-3 py-2 text-sm">Signed in as <strong className="break-all">{me.data.email}</strong>. The invitation only works for the address it was sent to.</p>}
           <ErrorNotice error={error} />
           {!!error && (
             <p>{error instanceof ApiError && error.status === 404

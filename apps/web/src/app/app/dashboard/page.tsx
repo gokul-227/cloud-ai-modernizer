@@ -8,13 +8,15 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { IconTile, type Tone as StatTone } from "@/components/StatTiles";
 import { ReviewResult, cloudLabel, stageLabel } from "@/components/review/ReviewRow";
-import { Badge, Card, ErrorNotice, Loading, PageHeader, fmtDate, sentence } from "@/components/ui";
+import { Badge, Card, ErrorNotice, Loading, PageHeader, SuccessNotice, fmtDate, sentence } from "@/components/ui";
+import { DrawnCheck } from "@/components/motion/Motion";
+import { takeJoined } from "@/lib/invitations";
 import { api, type AuditEvent, type Finding, type Integration, type Member, type Page, type Review, type ReviewSummary } from "@/lib/api";
 import { auditKeys, auditTarget } from "@/lib/organization";
 import { isActive, pageTotal, useRecentProjects, useReviewSummary, useWorkspaces } from "@/lib/lists";
 import { firstRunChecklist, trialMessage } from "@/lib/firstRun";
 import { IllustratedEmpty } from "@/components/CloudIllustration";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMemberNames } from "@/components/RecentChanges";
 import { useAccess } from "@/lib/access";
 import { providerName } from "@/lib/providers";
@@ -128,6 +130,9 @@ export default function Dashboard() {
   const capabilities = useQuery({ queryKey: ["review-capabilities"], queryFn: () => api<{trial_exhausted:boolean;has_org_provider:boolean;platform_fallback:boolean;ai_providers:string[] }>("/api/v1/review-capabilities"), retry:false });
   const userId = me.data?.id;
   const [dismissedNow, setDismissed] = useState(false);
+  // Set once by the accept page; read after the first render so the static page still matches.
+  const [joined, setJoined] = useState<string | null>(null);
+  useEffect(() => { const id = takeJoined(); if (id) queueMicrotask(() => setJoined(id)); }, []);
   // The id only exists after the client fetch, so the first render matches the static page.
   const dismissed = dismissedNow || !userId || localStorage.getItem(`first-run-dismissed:${userId}`) === "1";
 
@@ -147,6 +152,9 @@ export default function Dashboard() {
     <>
       <PageHeader scene="overview" title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
         />
+      {joined && joined === membership?.organization.id && <div className="mb-3 flex items-center gap-2"><SuccessNotice>
+        <DrawnCheck size={16} className="mr-1 inline align-[-3px]" />You joined {membership.organization.name} as {membership.role_name}. Its projects and reviews are below.
+      </SuccessNotice></div>}
       <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,680px)_minmax(240px,360px)] min-[1100px]:justify-center">
         <div className="flex flex-col gap-3">
           {canReview && <section aria-label="New review" className="panel p-3">

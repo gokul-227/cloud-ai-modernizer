@@ -440,7 +440,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
         except NoModelAvailable as exc:
             ai_status = {
                 "used": False,
-                "reason": f"Ask an admin to add or check an AI key in Settings. Model providers failed: {exc}",
+                "reason": f"The AI provider did not answer. Check the key and model in Settings. Details: {exc}",
             }
             if ai.retryable(exc):
                 # Summary/findings, cloud options and narrative all re-run in the background.
@@ -458,7 +458,7 @@ async def _run(settings: Settings, org_id: uuid.UUID, review_id: uuid.UUID) -> b
     else:
         ai_status = {
             "used": False,
-            "reason": "No model provider configured. Ask an admin to add an AI key in Settings."
+            "reason": "No AI provider is set up for this organization yet."
             if snap or reqs
             else "no sources",
         }
