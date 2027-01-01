@@ -2,11 +2,12 @@
 
 import { McpSetup } from "@/components/McpSetup";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import "./integrations.css";
 import { Dialog } from "@/components/Dialog";
 import { Activity, Bot, Cloud, Code2, MessageSquare, Ticket } from "lucide-react";
 import Link from "next/link";
-import { Badge, Button, Card, ErrorNotice, Loading, PageHeader, Table, Td, fmtDate } from "@/components/ui";
+import { Badge, Button, Card, ErrorNotice, Loading, fmtDate } from "@/components/ui";
 import { CloudConnect } from "@/components/cloud/CloudConnect";
 import { api, isTracker, needsReconnect, skippedSites, type Connector, type Integration, type Tracker } from "@/lib/api";
 import { useAccess } from "@/lib/access";
@@ -66,6 +67,7 @@ export default function IntegrationsHub() {
   const catalogue = useQuery({ queryKey: ["catalogue"], queryFn: () => api<Connector[]>("/api/v1/integrations/catalogue") });
   const installed = useQuery({ queryKey: ["integrations"], queryFn: () => api<Integration[]>("/api/v1/integrations") });
   const rows = useSteps(installed.data);
+  const [group, setGroup] = useState<Connector["category"] | "all">("all");
   const connectGithub = useMutation({
     mutationFn: () => api<{ url: string }>("/api/v1/integrations/github/install"),
     onSuccess: (d) => {
@@ -110,10 +112,16 @@ export default function IntegrationsHub() {
 
   return (
     <>
-      <PageHeader scene="integrations"
-        title="Integrations"
-        description="Connect where your product lives. Every connection is read-only by default; anything that changes your systems needs an approval."
-      />
+      <section className="tool-head" aria-labelledby="ig-title">
+        <div>
+          <h1 id="ig-title">Integrations</h1>
+          <p className="tool-counts" aria-label="Integrations overview">
+            <span data-tone="teal">{installed.data ? `${installed.data.length} connected` : installed.error ? "Connections unavailable" : "Connections loading"}</span>
+            <span data-tone="orange">{catalogue.data ? `${catalogue.data.filter((c) => c.status === "available").length} ready to connect` : "Catalogue loading"}</span>
+            <span data-tone="plum">Read-only by default</span>
+          </p>
+        </div>
+      </section>
       <div className="space-y-3">
         {params?.get("connected") && <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{providerName(params.get("connected")!)} is connected.</p>}
         {skippedSites(params).length > 0 && (
@@ -124,55 +132,55 @@ export default function IntegrationsHub() {
         {params?.get("error") && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{params.get("error") === "no_repository_access" ? "GitHub did not confirm that you can see every repository in this installation, so nothing was connected. Start again with Connect GitHub, or ask the repository owner to do it." : `Connection failed: ${params.get("error")?.replaceAll("_", " ")}.`}</p>}
         {completeSlack.isPending && <Loading />}
         <ErrorNotice error={connectGithub.error ?? connectSlack.error ?? connectTracker.error ?? completeSlack.error} />
-        <Card title="Connected">
+        <Card title="Connected" className="ig-block">
           {installed.isLoading ? <Loading /> : installed.error ? <ErrorNotice error={installed.error} onRetry={() => installed.refetch()} /> : !installed.data?.length ? (
             <IllustratedEmpty title="No services connected yet" tone="blue" scene="integrations"><p>Connect a provider to link code, tickets or cloud accounts. You can also <Link className="font-semibold text-link hover:underline" href="/app/projects/">add uploads and public repositories to a project</Link> without connecting a service.</p></IllustratedEmpty>
           ) : (
-            <Table responsive head={["Connector", "Account", "Status", "Connected", ""]}>
+            <ul className="ig-connected">
               {rows.items?.map((i) => (
-                <tr key={i.id}>
-                  <Td label="Connector"><span className="flex items-center gap-2.5 font-semibold"><ConnectorIcon name={i.provider} small />{providerName(i.provider)}</span></Td>
-                  <Td label="Account">{i.display_name}</Td>
-                  <Td label="Status">
-                    {needsReconnect(i) ? (
-                      <span className="flex flex-wrap items-center gap-2">
-                        <Badge tone="amber">Reconnect</Badge>
-                        {canManage && isTracker(i.provider) && (
-                          <Button variant="ghost" onClick={() => connectTracker.mutate(i.provider as Tracker)} disabled={connectTracker.isPending}>
-                            Reconnect
-                          </Button>
-                        )}
-                      </span>
-                    ) : (
-                      <Badge tone={integrationStatus(i.status)[1]}>{integrationStatus(i.status)[0]}</Badge>
-                    )}
-                  </Td>
-                  <Td label="Connected" className="text-slate-500">{fmtDate(i.created_at)}</Td>
-                  <Td className="text-right">{canManage && <Dialog title="Disconnect integration?" trigger={open => <Button variant="ghost" onClick={open}>Disconnect</Button>}>
+                <li key={i.id}>
+                  <ConnectorIcon name={i.provider} />
+                  <span className="min-w-0 flex-1"><b>{providerName(i.provider)}</b><span>{i.display_name} · since {fmtDate(i.created_at)}</span></span>
+                  {needsReconnect(i) ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <Badge tone="amber">Reconnect</Badge>
+                      {canManage && isTracker(i.provider) && (
+                        <Button variant="secondary" onClick={() => connectTracker.mutate(i.provider as Tracker)} disabled={connectTracker.isPending}>Reconnect</Button>
+                      )}
+                    </span>
+                  ) : <Badge tone={integrationStatus(i.status)[1]}>{integrationStatus(i.status)[0]}</Badge>}
+                  {canManage && <Dialog title="Disconnect integration?" trigger={open => <Button variant="ghost" onClick={open}>Disconnect</Button>}>
                     {close => <div className="space-y-4"><p>Disconnect <strong>{i.display_name}</strong> ({providerName(i.provider)})? Features that rely on this connection will stop working until it is connected again.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={close}>Cancel</Button><Button variant="danger" loading={disconnect.isPending} onClick={() => { close(); disconnect.mutate(i.id); }}>Disconnect integration</Button></div></div>}
-                  </Dialog>}</Td>
-                </tr>
+                  </Dialog>}
+                </li>
               ))}
-            </Table>
+            </ul>
           )}
           <ListFooter {...rows.footer} />
           <ErrorNotice error={disconnect.error} />
+          {disconnect.isSuccess && <p role="status" className="rv-result mt-3">Disconnected. Connect it again from the list below at any time.</p>}
         </Card>
 
         {installed.data?.some((i) => i.provider === "slack") && <MySlackLink />}
 
         {catalogue.isLoading ? <Loading /> : catalogue.error ? <ErrorNotice error={catalogue.error} onRetry={() => catalogue.refetch()} /> : !catalogue.data?.length ? <p className="panel p-4">No integrations are available in the catalogue right now. You can still <Link className="font-semibold text-link hover:underline" href="/app/projects/">add a repository to a project</Link>.</p> : (
-          CATEGORIES.map(({ key, label, icon: Icon }) => {
+          <>
+          <nav className="ig-filter" aria-label="Integration groups">
+            <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>All</button>
+            {CATEGORIES.filter(({ key }) => catalogue.data?.some((c) => c.category === key)).map(({ key, label, icon: Icon }) =>
+              <button key={key} type="button" data-group={key} aria-pressed={group === key} onClick={() => setGroup(key)}><Icon size={18} aria-hidden />{label}</button>)}
+          </nav>
+          {CATEGORIES.filter(({ key }) => group === "all" || group === key).map(({ key, label, icon: Icon }) => {
             const items = catalogue.data?.filter((c) => c.category === key) ?? [];
             if (!items.length) return null;
             return (
               <section key={key}>
-                <h2 className="mb-2 flex flex-wrap items-center gap-2 text-[17px] font-semibold">
-                  <span className="brand-gradient grid size-9 place-items-center rounded-full"><Icon className="size-5" aria-hidden /></span> {label}
+                <h2 className="ig-group" data-group={key}>
+                  <span aria-hidden><Icon /></span> {label}
                 </h2>
-                <div className="flex flex-wrap gap-3">
+                <div className="ig-cards">
                   {items.map((c) => (
-                    <div key={c.key} data-card className="panel lift relative min-w-0 flex-[1_1_18rem] overflow-hidden p-4">
+                    <div key={c.key} data-card data-group={key} className="ig-card">
                       
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <span className="flex items-center gap-2.5 font-semibold"><ConnectorIcon name={c.key} />{c.name}</span>
@@ -182,8 +190,11 @@ export default function IntegrationsHub() {
                         </span>
                       </div>
                       <p className="text-sm text-fg-muted">{c.description}</p>
-                      {!!c.reads.length && <p className="mt-2 text-xs text-slate-500">Reads: {c.reads.join(", ")}</p>}
-                      {!!c.actions.length && <p className="text-xs text-slate-500">Can: {c.actions.join(", ")}</p>}
+                      {(!!c.reads.length || !!c.actions.length) && <details className="ig-fold">
+                        <summary>What it reads and can do</summary>
+                        {!!c.reads.length && <p>Reads: {c.reads.join(", ")}</p>}
+                        {!!c.actions.length && <p>Can: {c.actions.join(", ")}</p>}
+                      </details>}
                       {canManage && c.key === "github" && c.status === "available" && (
                         <Button className="mt-3" loading={connectGithub.isPending} onClick={() => connectGithub.mutate()}>Connect GitHub</Button>
                       )}
@@ -210,7 +221,8 @@ export default function IntegrationsHub() {
                 </div>
               </section>
             );
-          })
+          })}
+          </>
         )}
         <McpSetup />
       </div>

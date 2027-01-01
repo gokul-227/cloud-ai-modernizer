@@ -1,0 +1,30 @@
+/* Integrations: connected cards, group chips, catalogue cards with one clear connect action. */
+.ig-block { margin-bottom: 4px; }
+.ig-connected { display: grid; gap: 10px; }
+.ig-connected > li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 22px; background: var(--bg-app); }
+.ig-connected b { display: block; font-size: 1.125rem; }
+.ig-connected li > span > span { display: block; font-size: .9375rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.ig-filter { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 8px; }
+.ig-filter button { display: inline-flex; flex: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 99px; font-weight: 700; background: var(--bg-surface); }
+.ig-filter button[aria-pressed="true"] { color: #fff; background: #983e20; }
+.ig-group { display: flex; align-items: center; gap: 10px; margin: 18px 4px 12px; font-size: clamp(1.5rem, 2vw, 1.75rem); line-height: 1.14; letter-spacing: -.03em; font-weight: 800; }
+.ig-group > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #fff; background: var(--g, linear-gradient(135deg, #b5512f, #d97757)); }
+.ig-group > span svg { width: 22px; height: 22px; }
+[data-group="code"] { --g: linear-gradient(135deg, #82366d, #b3477f); }
+[data-group="agent"] { --g: linear-gradient(135deg, #b5512f, #d97757); }
+[data-group="chat"] { --g: linear-gradient(135deg, #0f766e, #1a9e8e); }
+[data-group="tickets"] { --g: linear-gradient(135deg, #e9a23b, #f5c46b); }
+[data-group="cloud"] { --g: linear-gradient(135deg, #1a6e9e, #0f766e); }
+[data-group="observability"] { --g: linear-gradient(135deg, #b63a3a, #d9625a); }
+.ig-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.ig-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 22px 20px 20px; border-radius: 28px; overflow: hidden; background: var(--bg-surface); overflow-wrap: anywhere; }
+.ig-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--g, #b5512f); }
+.ig-card > p { font-size: 1rem; }
+.ig-card > .action, .ig-card > a { margin-top: auto !important; }
+:root:root .ig-card > .action { min-height: 48px; border-radius: 14px; }
+.ig-fold > summary { display: flex; align-items: center; min-height: 40px; font-weight: 700; color: var(--link); cursor: pointer; }
+.ig-fold p { font-size: .9375rem; color: var(--text-secondary); }
+@media (prefers-reduced-motion: no-preference) {
+  .ig-card { transition: transform .2s, box-shadow .2s; }
+  .ig-card:hover { transform: translateY(-4px); box-shadow: 0 20px 36px -22px rgb(60 20 5 / .45); }
+}

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../../providers";
 import Integrations from "./page";
@@ -36,4 +36,20 @@ it("finishes a Slack install from the URL fragment with a POST, then clears the 
   expect(JSON.parse(String(done?.init?.body))).toEqual({ code: "c0de", state: "st4te" });
   expect(window.location.hash).toBe("");
   expect(window.location.href).not.toContain("c0de");
+});
+
+it("narrows the catalogue to one group and keeps reads and actions folded", async () => {
+  const card = (key: string, name: string, category: string) => ({ key, name, category, status: "planned", description: `${name} link`, reads: ["repositories"], actions: [] });
+  vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+    const url = String(input);
+    if (url.includes("/integrations/catalogue")) return Response.json([card("github", "GitHub", "code"), card("jira", "Jira", "tickets")]);
+    if (url.includes("/integrations")) return Response.json([]);
+    return Response.json({ items: [] });
+  });
+  render(<Providers><Integrations /></Providers>);
+  expect(await screen.findByText("Jira link")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Code" }));
+  expect(screen.queryByText("Jira link")).toBeNull();
+  expect(screen.getByText("GitHub link")).toBeTruthy();
+  expect(screen.getAllByText("What it reads and can do")).toHaveLength(1);
 });
