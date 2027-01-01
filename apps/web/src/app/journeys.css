@@ -56,3 +56,12 @@
   :root:root #app-main [data-page-head]:has(> svg[data-scene-tone].absolute) { padding-right: 240px; }
 }
 @media (max-width: 900px) { :root:root #app-main [data-page-head] > svg { display: none; } }
+
+/* Guides: topic chips on the library, larger reading text in articles. */
+.gl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-weight: 600; background: var(--bg-surface); color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); }
+.gl-chip span { font-size: .8125rem; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.gl-chip[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(135deg, #9c3f24, #b5512f); }
+.gl-chip[aria-pressed="true"] span { background: rgb(255 255 255 / .22); }
+.gl-chip:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.guide-body :is(p, li) { font-size: 17px; line-height: 1.7; }

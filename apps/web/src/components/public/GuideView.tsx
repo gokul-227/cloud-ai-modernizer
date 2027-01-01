@@ -3,7 +3,7 @@ import { CategoryChip } from "@/components/public/CategoryChip";
 import { categoryLook } from "@/lib/palette";
 import Link from "next/link";
 import { ArrowRight, CheckSquare } from "lucide-react";
-import { PublicCta, PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
+import { PublicPageFrame, StartFreeButton } from "@/components/public/PublicArticle";
 import { type Guide, getGuide } from "@/lib/guides";
 import { BRAND_NAME, publicPageConfig, articleJsonLd, faqJsonLd } from "@/lib/publicPages";
 
@@ -42,7 +42,7 @@ export function GuideView({ guide }: { guide: Guide }) {
             <span>{BRAND_NAME}</span>
           </div>
           {guide.slug === "java-8-to-17-checklist" && <Link className="text-link underline" lang="de" hrefLang="de" href="/guides/java-8-auf-17-migrieren/">Java 8 auf 17 migrieren</Link>}
-          <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{guide.headline}</h1>
+          <h1 className="mt-3 text-[2.5rem] font-bold leading-tight sm:text-5xl">{guide.headline}</h1>
           <div className="mt-4 space-y-3 text-slate-700 dark:text-slate-300">
             {guide.intro.map((paragraph, index) => (
               <p key={index}>{paragraph}</p>
@@ -51,12 +51,6 @@ export function GuideView({ guide }: { guide: Guide }) {
           <div className="mt-5 flex flex-wrap gap-2">
             <StartFreeButton />
             <Link href="/quick-scan/" className="action soft max-sm:w-full">Try the free quick scan</Link>
-            <a
-              href="#how-product-helps"
-              className="action bg-slate-100 hover:brightness-95 max-sm:w-full dark:bg-slate-800"
-            >
-              How AI Software Modernizer helps
-            </a>
           </div>
         </header>
 
@@ -78,10 +72,10 @@ export function GuideView({ guide }: { guide: Guide }) {
           </ol>
         </nav>
 
-        <div className="panel divide-y divide-slate-200 px-5 sm:px-8 dark:divide-slate-800">
+        <div className="panel guide-body divide-y divide-slate-200 px-5 sm:px-8 dark:divide-slate-800">
           {guide.sections.map((section) => (
             <section key={section.id} id={section.id} className="space-y-3 py-6">
-              <h2 className="text-xl font-bold">{section.heading}</h2>
+              <h2 className="text-[1.625rem] font-bold leading-snug">{section.heading}</h2>
               {section.paragraphs?.map((paragraph, index) => (
                 <p key={index} className="leading-relaxed text-slate-700 dark:text-slate-300">
                   {paragraph}
@@ -120,7 +114,7 @@ export function GuideView({ guide }: { guide: Guide }) {
           ))}
 
           <section id="how-product-helps" className="space-y-3 py-6">
-            <h2 className="text-xl font-bold">How AI Software Modernizer helps</h2>
+            <h2 className="text-[1.625rem] font-bold leading-snug">How AI Software Modernizer helps</h2>
             <p className="leading-relaxed text-slate-700 dark:text-slate-300">
               {guide.howProductHelps.intro}
             </p>
@@ -182,7 +176,6 @@ export function GuideView({ guide }: { guide: Guide }) {
           </div>
         </section>
 
-        <PublicCta />
       </article>
     </PublicPageFrame>
   );
