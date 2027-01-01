@@ -15,7 +15,8 @@ import { TabBar, useHashTab } from "@/components/Tabs";
 import { cloudLabel, stageLabel } from "@/components/review/ReviewRow";
 import { useAccess } from "@/lib/access";
 import { ListFooter } from "@/components/ListFooter";
-import { useSteps } from "@/lib/lists";
+import { useProjectReviews, useSteps } from "@/lib/lists";
+import { History } from "@/components/review/History";
 import { Architecture } from "@/components/review/Architecture";
 import { CloudOptions } from "@/components/review/CloudOptions";
 import { DataPipelines } from "@/components/review/DataPipelines";
@@ -272,6 +273,7 @@ function Report() {
   });
   const members = useQuery({ queryKey: ["members"], queryFn: () => api<Member[]>("/api/v1/members"), enabled: done, retry: false });
   const me = useMe();
+  const projectReviews = useProjectReviews(done ? review.data?.project_id ?? "" : "");
   const meId = me.data?.id;
   const trackers = useMemo(
     () => (integrations.data ?? []).filter((i) => isTracker(i.provider) && i.status === "active"),
@@ -412,6 +414,7 @@ function Report() {
           {tab === "overview" && <>
           <AreaCards areas={areas} scores={r.scores} picked={area} addHref={isSample(project.data) ? undefined : `/app/projects/detail/?id=${r.project_id}#repository`}
             onPick={(a) => { setArea(a); location.hash = "findings"; }} />
+          <History rows={projectReviews.items ?? []} current={r.id} />
           {!r.coverage.ai?.used && r.coverage.ai?.reason && r.coverage.ai.reason !== "no sources" && <div className="rv-nudge"><AiNudge reason={r.coverage.ai.reason} /></div>}
 
           <details id="review-explanation">

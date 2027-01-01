@@ -230,15 +230,7 @@ export function MigrationPlan({projectId}:{projectId:string}) {
           <div><p className="font-semibold">{reviewed ? data.can_edit ? "Choose a destination" : "No plan yet" : "Run a review first"}</p>
             <p className="text-fg-muted">{!reviewed ? "The plan is built from what a review finds, or from an uploaded code archive." : data.can_edit ? "We’ll look for services and dependencies in the latest review or indexed archive." : "Someone who can run reviews on this project can create one."}</p></div>
         </div>}
-        {plan && <ol className={styles.path} aria-label="Migration order">
-          {Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b).map(w=>{
-            const estimate=plan.effort_ranges?.waves.find(e=>e.wave===w);
-            const group=plan.components.filter(c=>c.wave===w);
-            return <li key={w}><strong>Step {w} → {group[0].name}{group.length>1 && ` +${group.length-1}`}</strong>
-              <span>{estimate ? days(estimate,plan.effort_ranges!.unit) : count(group.length)}</span></li>;
-          })}
-        </ol>}
-        {plan ? <details><summary className="cursor-pointer font-semibold">Versions and downloads</summary>{controls}</details> : controls}
+        {!plan && controls}
         {write.error?.message.includes("No components found") && <Link className="action soft" href={`/app/projects/detail/?id=${projectId}#review`}>Add deployment files and review again</Link>}
         <ErrorNotice error={write.error}/>
         {plan && <>
@@ -246,6 +238,15 @@ export function MigrationPlan({projectId}:{projectId:string}) {
             <p className="mp-chips"><span data-status={plan.status}>{providerName(plan.cloud)} · {sentence(plan.status)}</span><span>Version {plan.version}</span><span>Cost compared with other clouds: {plan.cost}</span></p>
             {plan.effort_ranges && plan.effort_ranges.total.high > 0 && <p className="mp-total"><b>{days(plan.effort_ranges.total, plan.effort_ranges.unit)}</b><span>Whole plan estimate. {plan.effort_ranges.label}.</span></p>}
           </div>
+        <ol className={styles.path} aria-label="Migration order">
+          {Array.from(new Set(plan.components.map(c=>c.wave))).sort((a,b)=>a-b).map(w=>{
+            const estimate=plan.effort_ranges?.waves.find(e=>e.wave===w);
+            const group=plan.components.filter(c=>c.wave===w);
+            return <li key={w}><strong>Step {w} → {group[0].name}{group.length>1 && ` +${group.length-1}`}</strong>
+              <span>{estimate ? days(estimate,plan.effort_ranges!.unit) : count(group.length)}</span></li>;
+          })}
+        </ol>
+          <details><summary className="cursor-pointer font-semibold">Versions and downloads</summary>{controls}</details>
           {progress.data?.tracking && <div className="space-y-1">
             <p><strong>Progress: {progress.data.percent}% of components done.</strong> {data.can_track ? "Set each component's status on the Waves tab." : "People who manage migrations on this project update the status."}</p>
             {progress.data.history.length > 0 && <details><summary className="cursor-pointer text-sm">Recent changes ({progress.data.history.length})</summary>
