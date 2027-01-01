@@ -34,7 +34,16 @@ def _effective_status(key: str, status: str, settings: Settings) -> str:
 @router.get("/integrations/catalogue")
 async def catalogue(ctx: OrgDep, settings: SettingsDep) -> list[dict[str, object]]:
     ctx.require(P.INTEGRATION_READ)
-    return [{**asdict(c), "status": _effective_status(c.key, c.status, settings)} for c in CATALOGUE]
+    out = [{**asdict(c), "status": _effective_status(c.key, c.status, settings)} for c in CATALOGUE]
+    if settings.github_pull_requests:
+        for c in out:
+            if c["key"] == "github":
+                c["description"] = (
+                    "Install the GitHub App on the repositories you choose: private-code reviews and, "
+                    "where you switch it on, one review comment per pull request."
+                )
+                c["reads"], c["actions"] = ("source code of chosen repositories", "pull requests"), ("comment",)
+    return out
 
 
 class IntegrationOut(BaseModel):

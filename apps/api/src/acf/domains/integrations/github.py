@@ -25,7 +25,13 @@ class GitHubNotConfigured(RuntimeError):
 
 
 def configured(settings: Settings) -> bool:
-    return bool(settings.github_app_id and settings.github_app_slug and settings.github_private_key)
+    return bool(
+        settings.github_app_id
+        and settings.github_app_slug
+        and settings.github_private_key
+        and settings.github_client_id
+        and settings.github_client_secret
+    )
 
 
 def _client(settings: Settings, token: str | None = None) -> httpx.AsyncClient:
@@ -89,6 +95,40 @@ async def repositories(settings: Settings, installation_id: int) -> list[dict[st
     return out
 
 
+async def user_sees_installation(settings: Settings, code: str, installation_id: int) -> bool:
+    """True when the GitHub user behind this one-time code can see every repository of the installation.
+
+    The installation id arrives in the browser's address, so it proves nothing by itself. Someone with access to
+    only some of the repositories must not connect the rest. The user token is used here and never stored."""
+    if not configured(settings):
+        raise GitHubNotConfigured("GitHub App is not registered for this platform")
+    assert settings.github_client_secret is not None
+    async with httpx.AsyncClient(timeout=30, transport=transport, headers={"Accept": "application/json"}) as c:
+        r = await c.post(
+            "https://github.com/login/oauth/access_token",
+            data={
+                "client_id": settings.github_client_id,
+                "client_secret": settings.github_client_secret.get_secret_value(),
+                "code": code,
+            },
+        )
+        r.raise_for_status()
+        token = r.json().get("access_token")
+    if not token:
+        return False  # used, expired or made-up code
+    query = {"per_page": 1}
+    async with _client(settings, str(token)) as c:
+        r = await c.get(f"/user/installations/{installation_id}/repositories", params=query)
+        if r.status_code in (401, 403, 404):
+            return False
+        r.raise_for_status()
+        visible = int(r.json()["total_count"])
+    async with _client(settings, await installation_token(settings, installation_id)) as c:
+        r = await c.get("/installation/repositories", params=query)
+        r.raise_for_status()
+        return visible >= int(r.json()["total_count"])
+
+
 async def snapshot(settings: Settings, installation_id: int, full_name: str, ref: str | None) -> bytes:
     token = await installation_token(settings, installation_id)
     buf = bytearray()
@@ -126,17 +166,12 @@ def manifest(settings: Settings, name: str) -> dict[str, Any]:
         "url": settings.public_base_url,
         "hook_attributes": {"url": f"{base}/webhooks/github", "active": not base.startswith("http://127.")},
         "redirect_url": f"{base}/api/v1/integrations/github/manifest-callback",
-        "setup_url": f"{base}/api/v1/integrations/github/callback",
-        "setup_on_update": True,
+        "callback_urls": [f"{base}/api/v1/integrations/github/callback"],
+        "request_oauth_on_install": True,
         "public": True,
-        "default_permissions": {
-            "contents": "read",
-            "metadata": "read",
-            "pull_requests": "write",
-            "issues": "write",
-            "checks": "write",
-        },
-        "default_events": ["pull_request", "issue_comment", "push", "installation_repositories"],
+        "default_permissions": {"contents": "read", "metadata": "read"}
+        | ({"pull_requests": "write", "issues": "write", "checks": "write"} if settings.github_pull_requests else {}),
+        "default_events": ["push"] + (["pull_request", "issue_comment"] if settings.github_pull_requests else []),
     }
 
 

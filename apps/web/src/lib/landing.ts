@@ -8,7 +8,7 @@ export const LANDING_INTEGRATIONS: LandingIntegration[] = [
   { key: "upload", name: "Code upload (.zip)", category: "Code", status: "available", text: "Upload a snapshot of any codebase." },
   { key: "public_git", name: "Public Git URL", category: "Code", status: "available", text: "Import a public repository by URL." },
   { key: "mcp", name: "MCP clients", category: "Agents", status: "available", text: "Use reviews from Claude, Cursor, VS Code or any MCP client." },
-  { key: "github", name: "GitHub", category: "Code", status: "planned", text: "Private repositories through a GitHub App." },
+  { key: "github", name: "GitHub", category: "Code", status: "available", text: "Private repositories through a read-only GitHub App." },
   { key: "slack", name: "Slack", category: "Chat", status: "planned", text: "Ask the bot for status and start reviews from Slack." },
   { key: "jira", name: "Jira", category: "Tickets", status: "planned", text: "Turn findings into Jira issues." },
   { key: "linear", name: "Linear", category: "Tickets", status: "planned", text: "Turn findings into Linear issues." },

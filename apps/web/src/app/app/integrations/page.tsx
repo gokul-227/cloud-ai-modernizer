@@ -121,7 +121,7 @@ export default function IntegrationsHub() {
             Skipped {skippedSites(params).join(", ")}: already connected to another organization. Disconnect it there first, then reconnect here.
           </p>
         )}
-        {params?.get("error") && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">Connection failed: {params.get("error")?.replaceAll("_", " ")}.</p>}
+        {params?.get("error") && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{params.get("error") === "no_repository_access" ? "GitHub did not confirm that you can see every repository in this installation, so nothing was connected. Start again with Connect GitHub, or ask the repository owner to do it." : `Connection failed: ${params.get("error")?.replaceAll("_", " ")}.`}</p>}
         {completeSlack.isPending && <Loading />}
         <ErrorNotice error={connectGithub.error ?? connectSlack.error ?? connectTracker.error ?? completeSlack.error} />
         <Card title="Connected">

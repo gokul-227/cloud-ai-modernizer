@@ -17,6 +17,12 @@ export function GitHubLinkCard({ project, canEdit = true }: { project: Project; 
     queryKey: ["integrations"],
     queryFn: () => api<Integration[]>("/api/v1/integrations"),
   });
+  const catalogue = useQuery({
+    queryKey: ["catalogue"],
+    queryFn: () => api<{ key: string; actions?: string[] }[]>("/api/v1/integrations/catalogue"),
+  });
+  // Pull-request reviews are offered only where the registered GitHub App may comment.
+  const canReviewPrs = !!catalogue.data?.find((c) => c.key === "github")?.actions?.includes("comment");
   const github = (integrations.data ?? []).filter((i) => i.provider === "github" && i.status === "active");
   const [integrationId, setIntegrationId] = useState<string>("");
   const chosen = integrationId || current?.integration_id || github[0]?.id || "";
@@ -38,7 +44,7 @@ export function GitHubLinkCard({ project, canEdit = true }: { project: Project; 
     mutationFn: () =>
       api<GitHubLink>(`/api/v1/projects/${project.id}/github`, {
         method: "PUT",
-        body: { integration_id: chosen, repository: repo, review_prs: review },
+        body: { integration_id: chosen, repository: repo, review_prs: canReviewPrs && review },
       }),
     onSuccess: done,
   });
@@ -55,7 +61,7 @@ export function GitHubLinkCard({ project, canEdit = true }: { project: Project; 
           <a className="font-mono text-link hover:underline" href={`https://github.com/${current.repository}`} target="_blank" rel="noreferrer">
             {current.repository}
           </a>
-          <Badge tone={current.review_prs ? "green" : "slate"}>{current.review_prs ? "PR reviews on" : "PR reviews off"}</Badge>
+          {canReviewPrs && <Badge tone={current.review_prs ? "green" : "slate"}>{current.review_prs ? "PR reviews on" : "PR reviews off"}</Badge>}
           {canEdit && <Button variant="ghost" loading={unlink.isPending} onClick={() => unlink.mutate()}>
             Unlink
           </Button>}
@@ -104,13 +110,15 @@ export function GitHubLinkCard({ project, canEdit = true }: { project: Project; 
               </Select>
             )}
           </Field>
-          <label className="flex items-center gap-2 text-sm">
+          {canReviewPrs ? <><label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={review} onChange={(e) => setReviewPrs(e.target.checked)} />
             Review pull requests automatically
           </label>
           <p className="text-xs text-slate-500">
             The bot posts one comment per pull request listing only new issues in the changed files, and updates it on new commits.
-          </p>
+          </p></> : (
+            <p className="text-xs text-slate-500">The GitHub App is read-only: it reads the repositories you chose and cannot change them.</p>
+          )}
           <ErrorNotice error={repos.error ?? save.error ?? unlink.error} />
           <Button type="submit" loading={save.isPending} disabled={!repo}>
             Save

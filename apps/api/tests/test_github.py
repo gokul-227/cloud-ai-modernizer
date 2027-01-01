@@ -16,6 +16,7 @@ from tests.test_reviews_api import setup_project
 
 INSTALL = 4242
 REPOS = [{"full_name": "acme/shop", "private": True, "default_branch": "main"}]
+VISIBLE = {"ghu_owner": 1, "ghu_partial": 0}  # repositories each GitHub user can see; the installation has one
 
 
 def handler(req: httpx.Request) -> httpx.Response:
@@ -32,9 +33,17 @@ def handler(req: httpx.Request) -> httpx.Response:
         )
     if p == f"/app/installations/{INSTALL}/access_tokens":
         return httpx.Response(201, json={"token": "ghs_test"})
+    if p == "/login/oauth/access_token":
+        code = parse_qs(req.content.decode())["code"][0]
+        return httpx.Response(200, json={"access_token": f"ghu_{code}"} if code != "used" else {"error": "bad_code"})
+    if p == f"/user/installations/{INSTALL}/repositories":
+        user = req.headers["authorization"].removeprefix("Bearer ")
+        if user not in VISIBLE:
+            return httpx.Response(404, json={})
+        return httpx.Response(200, json={"total_count": VISIBLE[user]})
     if p == "/installation/repositories":
         assert req.headers["authorization"] == "Bearer ghs_test"
-        return httpx.Response(200, json={"repositories": REPOS})
+        return httpx.Response(200, json={"total_count": len(REPOS), "repositories": REPOS})
     if p == "/repos/acme/shop/zipball":
         return httpx.Response(200, content=make_zip(SAMPLE))
     return httpx.Response(404, json={})
@@ -50,10 +59,21 @@ def github_app():
     saved = (s.github_app_id, s.github_app_slug, s.github_private_key, s.github_webhook_secret)
     s.github_app_id, s.github_app_slug = "123", "acf-test"
     s.github_private_key, s.github_webhook_secret = SecretStr(pem), SecretStr("whsec")
+    client = (s.github_client_id, s.github_client_secret, s.github_pull_requests)
+    s.github_client_id, s.github_client_secret = "Iv1.test", SecretStr("oauth")
     gh.transport = httpx.MockTransport(handler)
     yield s
+    s.github_client_id, s.github_client_secret, s.github_pull_requests = client
     s.github_app_id, s.github_app_slug, s.github_private_key, s.github_webhook_secret = saved
     gh.transport = None
+
+
+@pytest.fixture(autouse=True)
+async def _free_installation(owner_db):
+    """The installation id is globally unique; release it around each test."""
+    await owner_db.execute("DELETE FROM integrations WHERE provider = 'github' AND external_id = $1", str(INSTALL))
+    yield
+    await owner_db.execute("DELETE FROM integrations WHERE provider = 'github' AND external_id = $1", str(INSTALL))
 
 
 def sign(body: bytes) -> str:
@@ -63,7 +83,7 @@ def sign(body: bytes) -> str:
 async def connect(client, u):
     url = (await client.get("/api/v1/integrations/github/install", headers=u.h())).json()["url"]
     state = parse_qs(urlparse(url).query)["state"][0]
-    r = await client.get(f"/api/v1/integrations/github/callback?installation_id={INSTALL}&state={state}")
+    r = await client.get(f"/api/v1/integrations/github/callback?installation_id={INSTALL}&state={state}&code=owner")
     assert r.status_code == 303 and "connected=github" in r.headers["location"], r.headers.get("location")
     return (await client.get("/api/v1/integrations", headers=u.h())).json()[0]
 
@@ -138,7 +158,41 @@ async def test_forged_state_and_other_tenant(client, make_user, github_app):
     integ = await connect(client, a)
     url = (await client.get("/api/v1/integrations/github/install", headers=b.h())).json()["url"]
     state = parse_qs(urlparse(url).query)["state"][0]
-    stolen = await client.get(f"/api/v1/integrations/github/callback?installation_id={INSTALL}&state={state}")
+    stolen = await client.get(
+        f"/api/v1/integrations/github/callback?installation_id={INSTALL}&state={state}&code=owner"
+    )
     assert "error=already_connected" in stolen.headers["location"]  # one installation, one organization
     hidden = await client.get(f"/api/v1/integrations/{integ['id']}/repositories", headers=b.h())
     assert hidden.status_code == 404
+
+
+@pytest.mark.parametrize("code", ["", "&code=used", "&code=stranger", "&code=partial"])
+async def test_installer_must_see_every_repository(client, make_user, github_app, code):
+    """The installation id alone connects nothing: no code, a spent code, a stranger or a partial view is refused."""
+    u = await make_user("ghx")
+    await u.create_org()
+    url = (await client.get("/api/v1/integrations/github/install", headers=u.h())).json()["url"]
+    state = parse_qs(urlparse(url).query)["state"][0]
+    r = await client.get(f"/api/v1/integrations/github/callback?installation_id={INSTALL}&state={state}{code}")
+    assert r.status_code == 303 and "error=no_repository_access" in r.headers["location"]
+    assert (await client.get("/api/v1/integrations", headers=u.h())).json() == []
+
+
+async def test_pull_request_reviews_follow_the_app_permission(client, make_user, github_app):
+    u = await make_user("ghp")
+    pid = await setup_project(u)
+    integ = await connect(client, u)
+    body = {"integration_id": integ["id"], "repository": "acme/shop", "review_prs": True}
+    off = await client.put(f"/api/v1/projects/{pid}/github", headers=u.h(), json=body)
+    assert off.status_code == 200 and off.json()["review_prs"] is False
+    assert gh.manifest(github_app, "x")["default_permissions"] == {"contents": "read", "metadata": "read"}
+    github_app.github_pull_requests = True
+    on = await client.put(f"/api/v1/projects/{pid}/github", headers=u.h(), json=body)
+    assert on.json()["review_prs"] is True
+
+
+def test_private_key_on_one_line_is_restored():
+    from acf.config import Settings
+
+    key = Settings(github_private_key="-----BEGIN-----\\nabc\\n-----END-----").github_private_key
+    assert key is not None and key.get_secret_value() == "-----BEGIN-----\nabc\n-----END-----"

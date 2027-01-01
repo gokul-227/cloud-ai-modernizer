@@ -114,6 +114,14 @@ def test_comment_location_without_line_and_cell_escaping():
 
 
 @pytest.fixture(autouse=True)
+def pull_requests_on():
+    s = get_settings()
+    s.github_pull_requests, saved = True, s.github_pull_requests
+    yield
+    s.github_pull_requests = saved
+
+
+@pytest.fixture(autouse=True)
 async def _free_installation(owner_db):
     """The installation id is globally unique; release it around each test."""
     await owner_db.execute("DELETE FROM integrations WHERE provider = 'github' AND external_id = $1", str(INSTALL))

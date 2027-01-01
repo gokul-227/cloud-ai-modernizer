@@ -59,12 +59,19 @@ CATALOGUE: tuple[Connector, ...] = (
         "GitHub",
         "code",
         "app_install",
-        "Install the GitHub App on chosen repositories: private-repo reviews, review on every pull request, "
-        "@mentions in PR comments, fix pull requests.",
-        ("repositories", "pull requests", "issues"),
-        ("comment", "open pull request (approval)"),
+        "Install the read-only GitHub App on the repositories you choose and review private code. "
+        "It cannot change your code, issues or pull requests.",
+        ("source code of chosen repositories",),
+        (),
         "needs_platform_setup",
-        ("ACF_GITHUB_APP_ID", "ACF_GITHUB_APP_SLUG", "ACF_GITHUB_PRIVATE_KEY", "ACF_GITHUB_WEBHOOK_SECRET"),
+        (
+            "ACF_GITHUB_APP_ID",
+            "ACF_GITHUB_APP_SLUG",
+            "ACF_GITHUB_PRIVATE_KEY",
+            "ACF_GITHUB_WEBHOOK_SECRET",
+            "ACF_GITHUB_CLIENT_ID",
+            "ACF_GITHUB_CLIENT_SECRET",
+        ),
     ),
     Connector(
         "slack",

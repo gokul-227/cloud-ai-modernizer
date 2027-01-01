@@ -64,8 +64,8 @@ export const PRODUCT_CAPABILITIES: ProductCapability[] = [
     summary:
       "Transparent status across built-in sources, optional connectors that need platform setup and planned tools — no hidden placeholders.",
     highlights: [
-      "Available now: .zip upload, public Git URL and MCP server",
-      "Implemented, pending setup: GitHub App, Slack, Jira, Linear, AWS, Azure, GCP",
+      "Available now: .zip upload, public Git URL, read-only GitHub App and MCP server",
+      "Implemented, pending setup: Slack, Jira, Linear, AWS, Azure, GCP",
       "Read-only cloud roles by default; Azure and GCP remain unverified",
     ],
   },

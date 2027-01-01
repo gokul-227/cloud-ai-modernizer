@@ -113,7 +113,8 @@ export default function SecurityPage() {
             or a configured Ollama server.
           </li>
           <li>
-            <strong>Connector maturity:</strong> GitHub App, Slack, Jira, Linear, AWS, Azure and GCP
+            <strong>Connector maturity:</strong> The GitHub App is read-only and sees only the
+            repositories you choose. Slack, Jira, Linear, AWS, Azure and GCP
             connectors are marked honestly as needing platform setup and live verification.
           </li>
         </ul>

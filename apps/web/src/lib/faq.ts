@@ -83,7 +83,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Which integrations work right out of the box?",
         answer:
-          "Three inputs work immediately: uploading a .zip archive, importing a public Git snapshot URL (GitHub, GitLab or Bitbucket) and connecting an MCP client with an API key. GitHub App, Slack, Jira, Linear, AWS, Azure and Google Cloud connectors are implemented in code but require platform setup and live verification.",
+          "Four inputs work immediately: uploading a .zip archive, importing a public Git snapshot URL (GitHub, GitLab or Bitbucket), installing the read-only GitHub App for private repositories and connecting an MCP client with an API key. Slack, Jira, Linear, AWS, Azure and Google Cloud connectors are implemented in code but require platform setup and live verification.",
         link: { label: "Check integration statuses", href: "/product/integrations/" },
       },
       {

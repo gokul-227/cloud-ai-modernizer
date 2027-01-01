@@ -80,6 +80,11 @@ class Settings(BaseSettings):
     github_app_slug: str | None = None
     github_private_key: SecretStr | None = None
     github_webhook_secret: SecretStr | None = None
+    github_client_id: str | None = None
+    github_client_secret: SecretStr | None = None
+    # Pull-request reviews need an app registration with write permission on pull requests. The registered app is
+    # read-only, so the option is offered only where the owner switches this on.
+    github_pull_requests: bool = False
     github_api_url: str = "https://api.github.com"
     state_secret: SecretStr = SecretStr(_DEFAULT_STATE_SECRET)
 
@@ -171,6 +176,7 @@ class Settings(BaseSettings):
         "encryption_old_keys",
         "github_private_key",
         "github_webhook_secret",
+        "github_client_secret",
         "demo_passcode",
         "workos_api_key",
         "slack_client_secret",
@@ -194,6 +200,12 @@ class Settings(BaseSettings):
         # Compose passes `${VAR:-}`, i.e. an empty string, when a secret is not configured. SecretStr("") is truthy,
         # so without this an empty signing secret would be used as an (empty) HMAC key instead of disabling the feature.
         return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("github_private_key", mode="before")
+    @classmethod
+    def _pem_line_breaks(cls, value: object) -> object:
+        # Env files hold one line per value, so the key is stored with a literal backslash-n for each line break.
+        return value.replace("\\n", "\n") if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def _stripe_test_only(self) -> Settings:

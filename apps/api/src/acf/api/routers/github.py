@@ -58,6 +58,7 @@ async def install_callback(
     settings: SettingsDep,
     installation_id: int = Query(...),
     state: str = Query(...),
+    code: str | None = Query(default=None, max_length=200),
     setup_action: str | None = None,
 ) -> RedirectResponse:
     """GitHub redirects the browser here after installation. The signed state carries the org and user."""
@@ -77,6 +78,8 @@ async def install_callback(
     if not member:
         return RedirectResponse(f"{web}?error=not_a_member", status_code=303)
     try:
+        if not code or not await gh.user_sees_installation(settings, code, installation_id):
+            return RedirectResponse(f"{web}?error=no_repository_access", status_code=303)
         info = await gh.installation(settings, installation_id)
     except httpx.HTTPError:
         return RedirectResponse(f"{web}?error=github_unreachable", status_code=303)
@@ -208,7 +211,8 @@ async def webhook(
         repo = (payload.get("repository") or {}).get("full_name")
         details |= {"repository": repo, "number": pr.get("number")}
         if (
-            action in ("opened", "synchronize", "reopened", "ready_for_review")
+            settings.github_pull_requests
+            and action in ("opened", "synchronize", "reopened", "ready_for_review")
             and i.status == "active"
             and not pr.get("draft")
         ):
@@ -274,6 +278,8 @@ async def manifest_callback(settings: SettingsDep, code: str = Query(..., max_le
                 "ACF_GITHUB_APP_SLUG": d["slug"],
                 "ACF_GITHUB_PRIVATE_KEY": d["pem"],
                 "ACF_GITHUB_WEBHOOK_SECRET": d.get("webhook_secret"),
+                "ACF_GITHUB_CLIENT_ID": d.get("client_id"),
+                "ACF_GITHUB_CLIENT_SECRET": d.get("client_secret"),
             },
             f,
         )
@@ -306,7 +312,9 @@ async def link_repository(
         raise ProblemError(502, "github_error", "GitHub request failed") from exc
     if body.repository not in allowed:
         raise Forbidden("repository not included in this GitHub installation")
-    link = {"integration_id": str(i.id), "repository": body.repository, "review_prs": body.review_prs}
+    # Never store an opt-in that the registered app has no permission to carry out.
+    review_prs = body.review_prs and settings.github_pull_requests
+    link = {"integration_id": str(i.id), "repository": body.repository, "review_prs": review_prs}
     p.settings = {**(p.settings or {}), "github": link}
     await record(
         ctx.session,
