@@ -23,3 +23,14 @@ it("keeps the staff route available without memberships", () => {
   expect(router.push).toHaveBeenCalledWith("/staff/");
   expect(router.replace).not.toHaveBeenCalled();
 });
+
+it("opens a sole membership when no organization is selected", async () => {
+  vi.spyOn(session, "token").mockReturnValue(crypto.randomUUID());
+  vi.spyOn(session, "org").mockReturnValue(null);
+  const save = vi.spyOn(session, "setOrg").mockImplementation(() => {});
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(["me"], { memberships: [{ organization: { id: "sole", name: "Team" } }] });
+  render(<QueryClientProvider client={client}><SelectOrganization /></QueryClientProvider>);
+  await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/app/dashboard/"));
+  expect(save).toHaveBeenCalledWith("sole");
+});
