@@ -125,7 +125,12 @@ export const NO_PREFERENCE_HEADING = "No strong preference: any of the three clo
 /** Copy for the recommendation line. When it differs from the customer's preference, the note
  * explains why, using the rationale from the review data. */
 export function recommendationCopy(view: CloudView): { heading: string; reason: string | null; note: string | null } | null {
-  if (view.undecided) return { heading: `${RECOMMENDATION_HEADING}: ${NO_PREFERENCE_HEADING}`, reason: view.reason, note: null };
+  if (view.undecided) {
+    // The rule-based reason repeats the heading ("No strong preference: any of the three clouds fits this workload. ...").
+    const repeated = NO_PREFERENCE_HEADING.replace(/\.$/, "");
+    const reason = view.reason?.startsWith(repeated) ? view.reason.replace(/^[^.]*\.\s*/, "") || null : view.reason;
+    return { heading: `${RECOMMENDATION_HEADING}: ${NO_PREFERENCE_HEADING}`, reason, note: null };
+  }
   if (!view.recommended) return null;
   const heading = `${RECOMMENDATION_HEADING}: ${CLOUD_NAME[view.recommended]}${view.lowConfidence ? " (low confidence)" : ""}.`;
   if (view.preferred && view.preferred !== view.recommended) {

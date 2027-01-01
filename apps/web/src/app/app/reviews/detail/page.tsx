@@ -496,7 +496,7 @@ function Report() {
           </>}
 
           {tab === "architecture" && (archView ? <div id="review-architecture"><Architecture view={archView} narrativePending={narrativePending(review.data)} /></div>
-            : <Card><IllustratedEmpty title="No architecture map for this review" scene="reviews"><p>Add code or infrastructure files to the project and run the review again to map components.</p></IllustratedEmpty></Card>)}
+            : <Card><IllustratedEmpty title="No architecture map for this review" scene="reviews"><p>Add code or infrastructure files to the project and run the review again to map components.</p>{!isSample(project.data) && <Link className="action soft mt-3" href={`/app/projects/detail/?id=${r.project_id}#repository`}>Add files to the project</Link>}</IllustratedEmpty></Card>)}
           {tab === "architecture" && <div className="mt-3 space-y-3"><ModuleGraph data={prof.module_graph as ModuleGraphData | undefined} /><ApiEndpoints data={prof.api_endpoints as EndpointInventory | undefined} /></div>}
 
           {tab === "pipelines" && r.profile.pipelines && (

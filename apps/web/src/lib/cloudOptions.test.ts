@@ -57,4 +57,10 @@ describe("recommendationCopy", () => {
     expect(undecided?.note).toBeNull();
     expect(recommendationCopy(cloudView({ ai: { cloud_options: all } }, "aws"))).toBeNull();
   });
+
+  it("does not repeat the no-preference heading in the reason", () => {
+    const view = { ...cloudView({ ai: { cloud_options: all } }, null), undecided: true,
+      reason: "No strong preference: any of the three clouds fits this workload. Pick based on your team's skills." };
+    expect(recommendationCopy(view)).toEqual({ heading: "Our recommendation: No strong preference: any of the three clouds fits.", reason: "Pick based on your team's skills.", note: null });
+  });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import Link from "next/link";
 import { useState } from "react";
 import { Badge, Card, ScrollArea } from "@/components/ui";
 import { CLOUD_KEYS, CLOUD_NAME, COST_LABEL, recommendationCopy, type CloudKey, type CloudOption, type CloudView, type Ranking } from "@/lib/cloudOptions";
@@ -137,6 +138,7 @@ export function CloudOptions({ view, aiReason }: { view: CloudView; aiReason?: s
         <>
           <p className="mb-3 text-sm text-amber-800 dark:text-amber-300">
             AI cloud proposals are not available for this review{aiReason ? `: ${aiReason.replace(/\.$/, "")}` : ""}. The ranking and service mapping below are computed without AI.
+            {/provider/i.test(aiReason ?? "") && <> <Link className="font-semibold text-link hover:underline" href="/app/settings/ai-provider/">Set up an AI provider</Link></>}
           </p>
           {copy && (
             <p className="mb-3 text-sm">
