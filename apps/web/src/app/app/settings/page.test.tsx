@@ -40,3 +40,17 @@ it("requires the named organization slug before deleting the organization", asyn
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(fetcher.mock.calls.length).toBe(count);
 });
+
+it("lines up the general settings fields from the top", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.includes("/organizations/current")) return Response.json({ id: "org-1", name: "Northwind", slug: "northwind", created_at: "2026-01-01T00:00:00Z" });
+    if (url.includes("/workspaces") || url.includes("/projects")) return Response.json({ items: [], next_cursor: null });
+    if (url.includes("/audit-events")) return Response.json({ items: [] });
+    return Response.json([]);
+  });
+  render(<Providers><Settings /></Providers>);
+  const form = await screen.findByRole("form", { name: "General settings" });
+  expect(form.className).toContain("items-start");
+  expect(form.className).not.toContain("items-end");
+});

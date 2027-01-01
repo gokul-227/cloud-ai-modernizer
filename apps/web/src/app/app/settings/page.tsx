@@ -93,7 +93,8 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
         </section>
         <Card title="General">
           <form
-            className="grid items-end gap-3 md:grid-cols-[1fr_1fr_auto]"
+            aria-label="General settings"
+            className="grid items-start gap-3 md:grid-cols-2"
             onSubmit={(e) => {
               e.preventDefault();
               setSubmitted(true);
@@ -113,9 +114,9 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
             <Field label="Short name (slug)">
               <Input value={current.slug} disabled />
             </Field>
-            {canEdit && <Button type="submit" disabled={save.isPending || (name.trim() === current.name && days === (current.archive_days ?? 0))} loading={save.isPending}>
+            {canEdit && <div className="md:col-span-2"><Button type="submit" disabled={save.isPending || (name.trim() === current.name && days === (current.archive_days ?? 0))} loading={save.isPending}>
               Save
-            </Button>}
+            </Button></div>}
           </form>
           {!access.loading && !canEdit && <p className="mt-3 text-xs text-slate-500">Only owners and admins can change the name.</p>}
           {save.isSuccess && <div className="mt-3"><SuccessNotice>Organization settings saved.</SuccessNotice></div>}
