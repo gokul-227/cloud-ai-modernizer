@@ -111,12 +111,12 @@ it("says self-service is unavailable while the person's account is suspended", a
   expect(screen.queryByRole("button", { name: "Delete my account" })).toBeNull();
 });
 
-it("styles the danger zone with the v4 danger token", async () => {
+it("marks the danger zone with the danger text colour and no coloured card edge", async () => {
   mockApi(() => new Response(null, { status: 204 }));
   render(<Providers><Account /></Providers>);
   const heading = await screen.findByRole("heading", { name: "Delete my account" });
   expect(heading.className).toContain("text-danger-fg");
-  expect(heading.closest("section")!.className).toContain("border-danger");
+  expect(heading.closest("section")!.className).not.toContain("border-danger");
   expect(heading.closest("section")!.className).not.toMatch(/red-\d/);
 });
 

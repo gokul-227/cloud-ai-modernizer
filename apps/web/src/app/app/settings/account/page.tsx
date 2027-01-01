@@ -77,7 +77,7 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
             <div className={download.error ? "mt-3" : undefined}><ErrorNotice error={download.error} onRetry={() => download.mutate()} /></div>
           </Card>
 
-          <section aria-labelledby="danger-zone" className="panel border border-danger">
+          <section aria-labelledby="danger-zone" className="panel">
             <header className="px-4 pt-3"><h2 id="danger-zone" className="text-[17px] font-bold text-danger-fg">Delete my account</h2></header>
             <div className="p-4 pt-2 text-sm">
               <p>Deleting your account cannot be undone. When you delete it:</p>
