@@ -91,7 +91,7 @@ it("searches every project on the server", async () => {
     return Response.json({ display_name: "Tester", email: "tester@example.org", memberships: [{ organization: { id: "team", name: "Team" }, role_name: "Member" }] });
   });
   render(<QueryClientProvider client={new QueryClient()}><AppLayout>Private workspace</AppLayout></QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: "Search pages and projects" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Search AI Software Modernizer: pages and projects" }));
   fireEvent.change(screen.getByLabelText("Page or project name"), { target: { value: "ledger" } });
   expect((await screen.findByRole("link", { name: "Ledger" })).getAttribute("href")).toContain("id=p");
   expect(screen.getByText(/1 of 9 matching projects/)).toBeTruthy();
@@ -150,7 +150,7 @@ it("tells a suspended person that self-service is unavailable and how to reach u
 it("lets keyboard and screen-reader users open search at every width", async () => {
   openWith(() => undefined);
   await screen.findByText("Private workspace");
-  const trigger = screen.getByRole("button", { name: "Search pages and projects" });
+  const trigger = screen.getByRole("button", { name: "Search AI Software Modernizer: pages and projects" });
   expect(trigger.getAttribute("aria-hidden")).toBeNull();
   expect(trigger.tabIndex).not.toBe(-1);
   expect(trigger.className).not.toMatch(/(^|\s)(hidden|md:hidden)(\s|$)/);

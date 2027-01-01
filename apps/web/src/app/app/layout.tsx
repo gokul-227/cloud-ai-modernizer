@@ -173,7 +173,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const start = () => { setQuery(""); setRecent(readRecent()); setSearching(true); open(); };
     return <>
       {/* One focusable control: a round icon button on phones, the search pill from 768px. */}
-      <button type="button" aria-label="Search pages and projects" onClick={start}
+      <button type="button" aria-label={`Search ${BRAND}: pages and projects`} onClick={start}
         className="inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full bg-pressed text-fg hover:brightness-95 sm:size-10 md:w-60 md:min-w-0 md:shrink md:justify-start md:bg-field md:px-3 md:text-left md:text-fg-muted dark:hover:brightness-125">
         <Search size={18} aria-hidden className="shrink-0" /><span className="truncate max-md:sr-only" aria-hidden>Search {BRAND}</span>
       </button>
