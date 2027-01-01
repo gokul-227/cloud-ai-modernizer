@@ -98,11 +98,13 @@ export function Overview({ actor }: { actor: string }) {
             <IconTile icon={Icon} tone={key.startsWith("failures") && (data[key] ?? 0) > 0 ? tone : "slate"} />
             <span className="min-w-0">
               <span className="block text-2xl font-bold leading-7 tabular-nums">{data[key]?.toLocaleString() ?? "Not recorded"}</span>
-              <span className="block text-xs text-slate-500">{label}</span>
+              <span className="block text-xs text-fg-muted">{label}</span>
             </span>
           </>;
-          const look = "panel flex h-full w-full items-center gap-3 p-3 sm:p-4";
-          return <li key={key}>{view ? <a href={"#" + view} className={look + " hover:bg-hover"}>{body}</a> : <div className={look}>{body}</div>}</li>;
+          const alarm = key.startsWith("failures");
+          const look = "flex h-full w-full items-center gap-3 p-3 sm:p-4";
+          const stat = alarm ? ((data[key] ?? 0) > 0 ? "red" : "green") : tone;
+          return <li key={key}>{view ? <a href={"#" + view} data-stat={stat} className={look + " lift"}>{body}</a> : <div data-stat={stat} className={look}>{body}</div>}</li>;
         })}
       </ul>}
     <div className="mt-3"><FunnelCard actor={actor} /></div>

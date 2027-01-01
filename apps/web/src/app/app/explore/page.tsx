@@ -58,8 +58,8 @@ export default function Explore() {
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {SECTIONS.map(group => {
         const [Icon, tone] = SECTION_LOOK[group.key] ?? [Folder, "ink"];
-        return <section key={group.key} className="panel overflow-hidden">
-          <h2 className="flex items-center gap-3 border-b border-divider p-4 font-semibold">
+        return <section key={group.key} data-tone={tone} className="panel overflow-hidden">
+          <h2 className="area-head flex items-center gap-3 p-4 font-semibold">
             <span className={`grid size-10 place-items-center rounded-lg text-white ${TONE_SOLID[tone]}`}><Icon size={20} aria-hidden /></span>{group.label}
           </h2>
           <div className="p-2">

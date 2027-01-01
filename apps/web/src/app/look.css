@@ -1,0 +1,113 @@
+/* Design standard 108 for every screen, imported last: big titles on full-colour heads, solid tiles, warm surfaces.
+   Every --fill below carries white text at 4.5:1 or more. */
+@font-face { font-family: "Geist"; src: url("./fonts/Geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("./fonts/GeistMono-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+.head-surface { --fill: #b5451f; --fill-2: #e8743f; }
+[data-tone="orange"] { --fill: #b5451f; --fill-2: #e8743f; }
+[data-tone="coral"] { --fill: #b0302c; --fill-2: #f0623f; }
+[data-tone="gold"] { --fill: #8a5200; --fill-2: #d98a14; }
+[data-tone="teal"] { --fill: #0b5a4c; --fill-2: #17a08a; }
+[data-tone="plum"] { --fill: #5d1f52; --fill-2: #b0448f; }
+[data-tone="ink"] { --fill: #2a120a; --fill-2: #c2552c; }
+[data-stat="blue"] { --fill: #b5451f; }
+[data-stat="purple"] { --fill: #6a2560; }
+[data-stat="teal"] { --fill: #0b6354; }
+[data-stat="gold"], [data-stat="amber"] { --fill: #8a5200; }
+[data-stat="green"] { --fill: #1d6b3a; }
+[data-stat="red"] { --fill: #b3203a; }
+[data-stat="slate"] { --fill: #5a4034; }
+
+.head-surface:has([data-scene-tone="coral"]) { --fill: #b0302c; --fill-2: #f0623f; }
+.head-surface:has([data-scene-tone="gold"]) { --fill: #8a5200; --fill-2: #d98a14; }
+.head-surface:has([data-scene-tone="teal"]) { --fill: #0b5a4c; --fill-2: #17a08a; }
+.head-surface:has([data-scene-tone="plum"]) { --fill: #5d1f52; --fill-2: #b0448f; }
+.head-surface:has([data-scene-tone="ink"]) { --fill: #2a120a; --fill-2: #c2552c; }
+
+/* Page heads */
+:root:root .head-surface {
+  min-height: 200px; padding: 30px 34px; border-radius: 30px; color: #fff; box-shadow: none;
+  background: radial-gradient(46% 120% at 96% 0%, var(--fill-2), transparent 72%), var(--fill, #b5451f);
+  --text-primary: #fff; --text-secondary: #ffece2; --color-fg: #fff; --color-fg-muted: #ffece2; --color-link: #fff; --color-slate-500: #ffece2; --head-muted: #ffece2; --link: #fff; --head-link: #fff;
+}
+:root:root .head-surface h1 { font-size: clamp(32px, 4vw, 54px); font-weight: 700; line-height: 1.02; letter-spacing: -.04em; text-wrap: balance; }
+:root:root .head-surface p { max-width: 38em; font-size: 17px; line-height: 1.45; color: var(--head-muted); }
+:root:root .head-surface .action { min-height: 46px; padding-inline: 20px; border-radius: 14px; background: #fff; color: #240d05; }
+:root:root .head-surface .action ~ .action { background: rgb(0 0 0 / .28); color: #fff; }
+
+/* Number and info tiles */
+:root:root [data-stat] { min-height: 112px; align-items: flex-end; padding: 18px; border-radius: 22px; color: #fff; background: var(--fill); --color-fg: #fff; --color-fg-muted: #ffece2; }
+:root:root [data-stat] p.font-bold { font-size: 30px; line-height: 1.05; letter-spacing: -.03em; }
+:root:root [data-stat] p.font-bold.text-sm { font-size: 18px; }
+:root:root [data-stat] > span:first-child { order: 2; margin-left: auto; align-self: flex-start; background: rgb(255 255 255 / .2); color: #fff; }
+
+/* Side menu: each row has its own solid colour */
+.rail-tile { --fill: #b5451f; }
+:is(nav, aside) a:nth-of-type(6n + 2) .rail-tile { --fill: #0b6354; }
+:is(nav, aside) a:nth-of-type(6n + 3) .rail-tile { --fill: #6a2560; }
+:is(nav, aside) a:nth-of-type(6n + 4) .rail-tile { --fill: #8a5200; }
+:is(nav, aside) a:nth-of-type(6n + 5) .rail-tile { --fill: #22508f; }
+:is(nav, aside) a:nth-of-type(6n) .rail-tile { --fill: #7c3520; }
+:root:root .rail-tile { width: 40px; height: 40px; border-radius: 13px; color: #fff; background: var(--fill); }
+
+:root:root .panel { border-radius: 22px; }
+:root:root .panel .panel { border-radius: 16px; }
+:root:root :is(h2, h3) { letter-spacing: -.02em; }
+:root:root .action { border-radius: 13px; }
+.dark .panel { box-shadow: inset 0 0 0 1px var(--divider); }
+
+@media (width < 680px) {
+  :root:root .head-surface { min-height: 0; margin-inline: 0; padding: 24px 20px; border-radius: 24px; }
+  :root:root #app-main .panel:not(.panel .panel, dialog .panel) { margin-inline: 0; border-radius: 20px; }
+}
+
+/* Ways to add code, Explore area heads and review scores */
+:root:root [data-source] { border-radius: 18px; color: #240d05; background: #ff9465; }
+:root:root [data-source="git"] { background: #ffc46b; }
+:root:root [data-source="github"] { background: #8fe3d2; }
+.source-icon { border-radius: 13px; color: #fff; background: #240d05; }
+:root:root .area-head { min-height: 92px; align-items: flex-end; font-size: 22px; color: #fff; background: radial-gradient(70% 150% at 100% 0%, var(--fill-2), transparent 75%), var(--fill); }
+:root:root .area-head > span { order: 2; margin-left: auto; align-self: flex-start; background: rgb(255 255 255 / .2); }
+:root:root [data-score] { min-height: 96px; justify-content: flex-end; border-radius: 18px; color: #fff; --color-slate-500: #fff; }
+:root:root [data-score] .score-value { font-size: 32px; line-height: 1; letter-spacing: -.03em; }
+:root:root [data-score="good"] { background: #0b6354; }
+:root:root [data-score="fair"] { background: #8a5200; }
+:root:root [data-score="poor"] { background: #b3203a; }
+:root:root [data-score="none"] { color: var(--text-primary); background: var(--bg-pressed); --color-slate-500: var(--text-secondary); }
+:root:root [data-score][aria-pressed="true"] { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+
+/* White cards inside a coloured head keep normal text colours. */
+:root:root .head-surface :is(.bg-surface, .bg-panel, .panel, form) { --text-primary: #240d05; --text-secondary: #745648; --color-fg: #240d05; --color-fg-muted: #745648; --color-link: #a14121; --color-slate-500: #745648; --link: #a14121; --head-muted: #745648; --head-link: #a14121; color: #240d05; --color-surface: #fff; --color-panel: #fff; --color-app: #fff3ea; --color-pressed: #fde4d5; --color-slate-950: #fff3ea; --color-slate-100: #4a3228; --color-divider: #f0d3c2; --bg-app: #fff3ea; --bg-pressed: #fde4d5; --bg-surface: #fff; --bg-hover: #fff0e6; --divider: #f0d3c2; color-scheme: light; }
+/* Words and drawing never share the same space. */
+:root:root .head-surface > svg[data-scene-tone].absolute { display: none; }
+@media (width >= 1180px) {
+  :root:root .head-surface:has(> svg[data-scene-tone].absolute) { padding-right: 372px; }
+  :root:root .head-surface > svg[data-scene-tone].absolute { display: block; }
+}
+
+/* Public Home */
+:root:root .home-hero { padding: 0; border-radius: 0; border: 0; background: radial-gradient(50% 90% at 88% 6%, #e8743f, transparent 68%), radial-gradient(36% 70% at 4% 104%, #7c2a5e, transparent 70%), #240d05; }
+:root:root .home-hero h1 { max-width: 13em; font-size: clamp(38px, 5.2vw, 68px); }
+:root:root .home-hero > div { padding-block: clamp(40px, 7vw, 92px); }
+:root:root .home-hero .action { min-height: 52px; }
+:root:root .fill-card { border-radius: 24px; color: #fff; --color-fg-muted: #ffece2; background: radial-gradient(70% 90% at 100% 0%, var(--fill-2), transparent 75%), var(--fill); }
+:root:root .fill-card h3 { font-size: 22px; line-height: 1.15; }
+:root:root .soft-card { border-radius: 24px; background: color-mix(in srgb, var(--fill-2) 24%, var(--bg-surface)); --color-fg-muted: var(--text-primary); }
+:root:root .soft-card h3 { font-size: 22px; line-height: 1.2; }
+:root:root main h2.text-2xl { font-size: clamp(26px, 3vw, 38px); line-height: 1.08; letter-spacing: -.035em; }
+
+/* Public cards: each in its own light tint */
+:root:root :is(.public-content .grid > .panel, [data-card]) { --tint: #ff9465; background: color-mix(in srgb, var(--tint) 20%, var(--bg-surface)); --color-fg-muted: color-mix(in srgb, var(--text-primary) 82%, var(--tint)); }
+:root:root :is(.public-content .grid > .panel, [data-card]):nth-child(5n + 2) { --tint: #8fe3d2; }
+:root:root :is(.public-content .grid > .panel, [data-card]):nth-child(5n + 3) { --tint: #ffc46b; }
+:root:root :is(.public-content .grid > .panel, [data-card]):nth-child(5n + 4) { --tint: #e6a3d6; }
+:root:root :is(.public-content .grid > .panel, [data-card]):nth-child(5n) { --tint: #ff8a78; }
+
+/* Sign-in */
+@media (width >= 768px) {
+  :root:root .login-hero { padding: 44px; border-radius: 30px; color: #fff; background: radial-gradient(70% 60% at 100% 0%, #e8743f, transparent 70%), radial-gradient(60% 50% at 0% 100%, #7c2a5e, transparent 70%), #240d05; --color-fg: #fff; --color-fg-muted: #ffece2; --color-link: #fff; --text-primary: #fff; --text-secondary: #ffece2; --link: #ffb594; }
+}
+@media (width < 480px) { :root:root [data-source] { flex-direction: column; padding-block: 12px; } }
+
+/* Links inside a sentence are recognisable without colour. */
+:root:root :is(p, dd, li > span) > a:not(.action) { text-decoration: underline; text-underline-offset: 3px; }

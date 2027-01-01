@@ -4,6 +4,7 @@ import { InviteTeam, useInviteAccess } from "@/components/InviteTeam";
 
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Check, ChevronRight, Loader2, UserRoundX, FileCode2, FileSearch, Folder, KeyRound, Plug, Upload, GitBranch, FolderGit2, Sparkles, TriangleAlert, Users, X, type LucideIcon } from "lucide-react";
+import { TONE_SOLID, toneFor } from "@/lib/palette";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { IconTile, type Tone as StatTone } from "@/components/StatTiles";
@@ -27,7 +28,7 @@ import { SEV_TONE, groupFindings } from "@/lib/reviewDetails";
 /** One figure in the summary strip. Values come from the API; "–" means it could not be loaded. */
 function Stat({ label, value, href, icon, tone }: { label: string; value: string; href: string; icon: LucideIcon; tone: StatTone }) {
   return (
-    <Link href={href} className="flex min-w-0 items-center gap-3 px-4 py-3 hover:bg-hover">
+    <Link href={href} data-stat={value === "0" && (tone === "red" || tone === "amber") ? "slate" : tone} className="lift flex min-w-0 items-center gap-3 px-4 py-3">
       {/* A status colour on a zero figure would signal a problem that is not there. */}
       <IconTile icon={icon} tone={value === "0" && (tone === "red" || tone === "amber") ? "slate" : tone} />
       <span className="flex min-w-0 flex-col">
@@ -41,7 +42,7 @@ function Stat({ label, value, href, icon, tone }: { label: string; value: string
 /** Icon by the kind of thing an audit action touched, for example "review.started". */
 function ActivityIcon({ action }: { action: string }) {
   const Icon = ACTIVITY.find(([pattern]) => pattern.test(action))?.[1] ?? Activity;
-  return <span className="grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg"><Icon size={17} aria-hidden /></span>;
+  return <span className={`grid size-10 shrink-0 place-items-center rounded-xl text-white ${TONE_SOLID[toneFor(action.split(".")[0])]}`}><Icon size={18} aria-hidden /></span>;
 }
 const ACTIVITY: [RegExp, LucideIcon][] = [
   [/review|finding/, FileSearch],
@@ -140,6 +141,7 @@ export default function Dashboard() {
   const activityTarget = (e: AuditEvent) => auditTarget(e) ?? projects.data?.items.find((p) => p.id === e.resource_id || p.id === e.details?.project_id)?.name;
   const latest = reviews.data?.items ?? [];
   const figure = (value: (s: ReviewSummary) => number) => (summary.data ? String(value(summary.data)) : summary.error ? "–" : "…");
+  const urgent = (summary.data?.findings?.critical ?? 0) + (summary.data?.findings?.high ?? 0);
   const connected = integrations.data?.filter((i) => i.status === "active") ?? [];
   const setup = firstRunChecklist({
     projects: projects.data?.items.length ?? 0,
@@ -150,8 +152,8 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader scene="overview" title={membership?.organization.name ?? "Dashboard"} description="Reviews, risks and recent changes across your projects."
-        />
+      <PageHeader scene="overview" title={membership?.organization.name ?? "Dashboard"} description={urgent ? `${urgent} critical or high ${urgent === 1 ? "finding" : "findings"} to fix first, from your latest reviews.` : "Reviews, risks and recent changes across your projects."}
+        actions={<>{urgent > 0 && <Link href="/app/reviews/" className="action">Open findings</Link>}{canReview && <Link href="/app/get-started/" className="action">Start a review</Link>}</>} />
       {joined && joined === membership?.organization.id && <div className="mb-3 flex items-center gap-2"><SuccessNotice>
         <DrawnCheck size={16} className="mr-1 inline align-[-3px]" />You joined {membership.organization.name} as {membership.role_name}. Its projects and reviews are below.
       </SuccessNotice></div>}
@@ -162,10 +164,10 @@ export default function Dashboard() {
               <Avatar name={me.data?.display_name || "Account"} id={me.data?.id ?? "account"} size="lg" />
               <Link href="/app/get-started/" className="flex min-h-10 flex-1 items-center rounded-full bg-field px-4 text-lg text-fg-muted hover:bg-pressed">Start a review</Link>
             </div>
-            <div className="mt-3 grid grid-cols-3 border-t border-divider pt-2">
-              {([["ZIP", "archive", Upload, "text-link"], ["Git link", "git", GitBranch, "text-success"], ["GitHub", "github", FolderGit2, "text-fg"]] as const).map(([label, kind, Icon, color]) => (
-                <Link key={kind} href={`/app/get-started/?source=${kind}`} className="flex min-h-11 flex-wrap items-center justify-center gap-1 rounded-md font-semibold hover:bg-hover">
-                  <Icon size={24} className={color} aria-hidden />{label}
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {([["ZIP", "archive", Upload], ["Git link", "git", GitBranch], ["GitHub", "github", FolderGit2]] as const).map(([label, kind, Icon]) => (
+                <Link key={kind} href={`/app/get-started/?source=${kind}`} data-source={kind} className="lift flex min-h-20 flex-wrap items-center justify-center gap-2 font-semibold">
+                  <span className="source-icon grid size-10 place-items-center"><Icon size={20} aria-hidden /></span>{label}
                 </Link>
               ))}
             </div>
@@ -173,7 +175,7 @@ export default function Dashboard() {
       {(dismissed || !setup.some(item => item.id === "teammate")) && <InviteTeam />}
       {capabilities.data && <div className="panel mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"><p className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={16} className="shrink-0 text-link" aria-hidden />{trialMessage(capabilities.data, canSetProvider)}</p>{canSetProvider && <Link className="action soft" href="/app/settings/ai-provider/">{capabilities.data.has_org_provider ? "Manage AI providers" : "Add an AI key"}</Link>}</div>}
 
-          <section aria-label="Summary" className="panel grid grid-cols-2 divide-divider overflow-hidden max-sm:[&>:nth-child(n+3)]:border-t sm:grid-cols-4 sm:divide-x [&>*]:border-divider">
+          <section aria-label="Summary" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Projects" icon={Folder} tone="blue" value={projects.error ? "–" : count(projects.data)} href="/app/projects/" />
             <Stat label="Reviews" icon={FileSearch} tone="teal" value={figure((s) => s.total)} href="/app/reviews/" />
             <Stat label="Critical + high, latest" icon={TriangleAlert} tone="red" value={figure((s) => (s.findings?.critical ?? 0) + (s.findings?.high ?? 0))} href="/app/reviews/" />
@@ -266,7 +268,7 @@ export default function Dashboard() {
                   const total = w.project_count;
                   return (
                     <li key={w.id} className="flex items-center gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-pressed font-bold" aria-hidden>{w.name.slice(0, 1).toUpperCase()}</span>
+                      <span className={`grid size-10 shrink-0 place-items-center rounded-xl font-bold text-white ${TONE_SOLID[toneFor(w.name)]}`} aria-hidden>{w.name.slice(0, 1).toUpperCase()}</span>
                       <span className="min-w-0 flex-1 line-clamp-2 font-semibold">{w.name}</span>
                       {total != null && <span className="shrink-0 text-xs text-fg-muted tabular-nums">{total} {total === 1 ? "project" : "projects"}</span>}
                     </li>

@@ -12,3 +12,6 @@ paid image services or third-party illustration sets are used, and no people are
 | Product logo | `apps/web/public/*-*.png` | Owner's logo files, unchanged | Owner |
 
 The home page shows an example report built from invented sample data and labelled "Example report".
+
+Typeface: Geist and Geist Mono (latin subset), SIL Open Font License 1.1, served from `apps/web/src/app/fonts/`.
+The code maps on page heads (`HeadScene` in `Art.tsx`) are drawn in code for this product.

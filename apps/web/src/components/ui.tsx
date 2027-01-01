@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { Art, type ArtScene } from "@/components/Art";
+import { HeadScene, sceneTone, type ArtScene } from "@/components/Art";
 import { AlertTriangle, ChevronRight, Loader2, Search, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -187,15 +187,15 @@ export function PageHeader({ title, description, actions, crumbs, scene }: { tit
         </ol>
       </nav>
     )}
-    <div data-page-head className="head-surface relative mb-4 flex items-center gap-4 overflow-hidden rounded-lg px-4 py-4 shadow-card sm:px-5 sm:py-5">
+    <div data-page-head data-tone={scene ? sceneTone(scene) : "orange"} className="head-surface relative mb-4 flex items-center gap-4 overflow-hidden rounded-lg px-4 py-4 shadow-card sm:px-5 sm:py-5">
       <div className="flex min-w-0 flex-1 flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold">{title}</h1>
           {description && <p className="mt-1 max-w-3xl text-sm text-fg-muted">{description}</p>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {actions && <div className="flex basis-full flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {scene && <Art scene={scene} size={176} className="-my-3 -mr-2 hidden shrink-0 md:block" />}
+      {scene && <HeadScene scene={scene} className="-my-2 hidden shrink-0 md:block" />}
     </div>
     </>
   );

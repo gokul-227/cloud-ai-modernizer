@@ -49,7 +49,7 @@ function remember(term: string) {
 }
 
 const railRow = "flex min-h-[52px] items-center gap-3 rounded-lg px-2 py-1 font-medium text-fg hover:bg-hover aria-[current=page]:bg-hover aria-[current=page]:text-link";
-const railIcon = "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white";
+const railIcon = "rail-tile grid size-9 shrink-0 place-items-center";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
@@ -221,15 +221,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             </>}
           </Dialog>
         </div>
-        <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 flex h-14 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,.15)] lg:static lg:h-14 lg:w-[560px] lg:gap-1 lg:pb-0 lg:shadow-none">
+        <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-30 flex h-14 bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,.15)] lg:static lg:h-14 lg:w-[610px] lg:gap-1 lg:pb-0 lg:shadow-none">
           {SECTIONS.map(({ key, label, href }) => {
             const Icon = sectionIcons[key];
             const on = isActive(key);
             return <Link key={key} href={href} title={label} aria-label={label} aria-current={on ? "page" : undefined}
-              className={clsx("group relative flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:my-1 lg:rounded-lg lg:hover:bg-hover", on && "text-link")}>
-              <Icon size={24} aria-hidden fill={on ? "currentColor" : "none"} />
-              <span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4 lg:sr-only">{label}</span>
-              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-brand-600 lg:-bottom-1" />}
+              className={clsx("group relative flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:my-1 lg:flex-row lg:gap-2 lg:rounded-xl", on ? "text-link lg:bg-brand-600 lg:text-white" : "lg:hover:bg-hover")}>
+              <Icon size={22} aria-hidden />
+              <span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4 lg:text-[15px]">{label}</span>
+              {on && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] rounded-t bg-brand-600 lg:hidden" />}
             </Link>;
           })}
           <Dialog title="Menu" trigger={open => <button className="flex min-w-0 flex-1 flex-col items-center justify-center text-fg-muted lg:hidden" aria-label="Open menu" onClick={open}><MenuIcon size={24} /><span aria-hidden className="text-[12px] max-[380px]:sr-only font-semibold leading-4">Menu</span></button>}>

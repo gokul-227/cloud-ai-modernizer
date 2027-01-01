@@ -61,7 +61,7 @@ it("shows free EUR pricing and lists only public canonical pages", async () => {
 
 it("colours each guide category consistently with token chips", () => {
   render(<Landing />);
-  const chips = [...document.querySelectorAll("[data-tone]")];
+  const chips = [...document.querySelectorAll("span[data-tone]")];
   expect(chips.length).toBeGreaterThan(0);
   chips.forEach(chip => expect(chip.className).toMatch(new RegExp(`bg-cat-${chip.getAttribute("data-tone")}-soft text-cat-`)));
   const runtime = chips.filter(chip => chip.textContent === "Runtime Upgrade").map(chip => chip.getAttribute("data-tone"));

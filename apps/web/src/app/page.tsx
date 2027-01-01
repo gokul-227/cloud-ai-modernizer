@@ -55,10 +55,10 @@ export default function Landing() {
   return (
     <PublicShell landing>
       {siteJsonLd().map((data) => <JsonLd key={data["@type"]} data={data} />)}
-      <section aria-labelledby="hero" className="head-surface relative overflow-hidden border-b border-divider">
+      <section aria-labelledby="hero" data-tone="ink" className="head-surface home-hero relative overflow-hidden border-b border-divider">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[5fr_6fr] lg:py-12">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-sm font-semibold text-link shadow-card"><Workflow size={18} aria-hidden /> Legacy code review and migration planning</p>
+            <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold text-white"><Workflow size={18} aria-hidden /> Legacy code review and migration planning</p>
             <h1 id="hero" className="mt-3 max-w-xl text-[30px] leading-9 font-extrabold tracking-tight sm:text-[40px] sm:leading-[46px]">Know what your system does, what could break and what to fix first.</h1>
             <p className="mt-3 max-w-lg text-[17px] leading-6 text-fg-muted">
               AI Software Modernizer reads your code, requirements and infrastructure files without running them.
@@ -91,10 +91,10 @@ export default function Landing() {
 
         <section id="how" className="py-4">
           <h2 className="mb-3 text-2xl font-bold">How it works</h2>
-          <ol className="panel grid divide-divider sm:grid-cols-2 sm:divide-x lg:grid-cols-4 max-sm:divide-y">
+          <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map(({ icon: Icon, title, text }, index) => (
-              <li key={title} className="p-4">
-                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-fg-muted"><span className={tile(index)}><Icon size={20} aria-hidden /></span><span className="brand-gradient rounded-full px-2 py-0.5">Step {index + 1}</span></div>
+              <li key={title} data-tone={TONES[index % TONES.length]} className="fill-card reveal p-5">
+                <div className="mb-10 flex items-center gap-2 text-xs font-semibold text-fg-muted"><span className={tile(index)}><Icon size={20} aria-hidden /></span><span className="rounded-full bg-black/25 px-2.5 py-1 text-white">Step {index + 1}</span></div>
                 <h3 className="text-[17px] font-semibold">{title}</h3>
                 <p className="mt-1 text-sm text-fg-muted">{text}</p>
               </li>
@@ -102,13 +102,13 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section id="report" className="panel my-4 p-5">
+        <section id="report" className="my-10">
           <h2 className="text-2xl font-bold">What you get</h2>
           <p className="mt-1 text-fg-muted">Report sections depend on your sources, product stage and which checks finish.</p>
-          <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {outputs.map(({ icon: Icon, title, text }, i) => (
-              <li key={title} className="flex gap-3">
-                <span className={tile(i)}><Icon size={20} aria-hidden /></span>
+              <li key={title} data-tone={TONES[(i + 2) % TONES.length]} className="soft-card lift reveal flex min-h-44 flex-col justify-between gap-6 p-6">
+                <span className={tile(i + 2)}><Icon size={20} aria-hidden /></span>
                 <div><h3 className="text-[17px] font-semibold">{title}</h3>
                   <p className="text-sm text-fg-muted">{text}</p>
                 </div>

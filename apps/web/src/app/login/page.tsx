@@ -43,7 +43,7 @@ export default function Login() {
   return (
     <PublicShell compact>
       <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-8 md:min-h-[calc(100dvh-7.5rem)] md:py-12 md:grid-cols-[minmax(0,1fr)_396px] md:px-6 lg:gap-16">
-        <header className="max-md:text-center md:head-surface md:rounded-2xl md:p-8 md:shadow-card">
+        <header className="max-md:text-center login-hero md:rounded-2xl md:p-8">
           <h1 className="flex items-center gap-3 text-[28px] leading-8 font-bold text-link max-md:justify-center md:text-[32px] md:leading-9">
             <Mark size={48} /> {BRAND}
           </h1>

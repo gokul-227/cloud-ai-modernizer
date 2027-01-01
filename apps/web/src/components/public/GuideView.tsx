@@ -111,7 +111,7 @@ export function GuideView({ guide }: { guide: Guide }) {
                       {section.code.label}
                     </figcaption>
                   )}
-                  <pre className="overflow-x-auto p-4 text-xs leading-relaxed">
+                  <pre tabIndex={0} className="overflow-x-auto p-4 text-xs leading-relaxed">
                     <code>{section.code.content}</code>
                   </pre>
                 </figure>

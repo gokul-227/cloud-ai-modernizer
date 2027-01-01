@@ -2,6 +2,7 @@ import { brandColors } from "@/lib/brandColors";
 import type { Metadata, Viewport } from "next";
 import { ViewTransition } from "react";
 import "./globals.css";
+import "./look.css";
 import { Providers } from "./providers";
 
 import { BRAND as brand } from "@/components/Brand";

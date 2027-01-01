@@ -87,3 +87,37 @@ export function Art({ scene, size = 240, className }: { scene: ArtScene; size?: 
     </svg>
   );
 }
+
+const NODE_ICONS: LucideIcon[] = [Code2, ShieldCheck, Cloud];
+// Three layouts of the same code map, so neighbouring pages do not show the identical drawing.
+const MAPS: [number, number][][] = [
+  [[20, 74], [132, 12], [132, 128], [256, 70]], [[20, 20], [140, 74], [20, 132], [256, 74]], [[20, 74], [140, 74], [256, 16], [256, 130]],
+];
+const LINKS: [number, number][][] = [[[0, 1], [0, 2], [1, 3], [2, 3]], [[0, 1], [2, 1], [1, 3]], [[0, 1], [1, 2], [1, 3]]];
+
+/** A small code map on a coloured page head: the page's own icon in the large node, the lines draw themselves once. */
+export function HeadScene({ scene, size = 300, className }: { scene: ArtScene; size?: number; className?: string }) {
+  const [Icon, tone, motif] = SCENES[scene];
+  const layout = ["bars", "flow", "shield"].includes(motif) ? 0 : ["graph", "cloud", "people"].includes(motif) ? 2 : 1;
+  const nodes = MAPS[layout];
+  const main = layout === 0 ? 3 : 1;
+  const fills = ["#ffb38e", "#ffc46b", "#ff7a66", "#8fe3d2"];
+  let small = 0;
+  return (
+    <svg viewBox="0 0 340 204" width={size} height={Math.round(size * .6)} aria-hidden focusable="false" className={className} data-art={scene} data-scene-tone={tone}>
+      {LINKS[layout].map(([a, b]) => {
+        const [x1, y1] = [nodes[a][0] + 64, nodes[a][1] + 28], [x2, y2] = [nodes[b][0], nodes[b][1] + 28];
+        return <path key={`${a}${b}`} className="draw" d={`M${x1} ${y1} C ${(x1 + x2) / 2} ${y1}, ${(x1 + x2) / 2} ${y2}, ${x2} ${y2}`} fill="none" stroke="#ffe3d3" strokeOpacity=".85" strokeWidth="3" />;
+      })}
+      {nodes.map(([x, y], i) => {
+        const big = i === main;
+        const Node = big ? Icon : NODE_ICONS[small++];
+        const [w, h] = big ? [80, 72] : [64, 56];
+        return <g key={i} transform={`translate(${x} ${big ? y - 8 : y})`}>
+          <rect width={w} height={h} rx="18" fill={fills[i]} />
+          <Node x={w / 2 - (big ? 18 : 13)} y={h / 2 - (big ? 18 : 13)} width={big ? 36 : 26} height={big ? 36 : 26} color="#240d05" strokeWidth={2} />
+        </g>;
+      })}
+    </svg>
+  );
+}

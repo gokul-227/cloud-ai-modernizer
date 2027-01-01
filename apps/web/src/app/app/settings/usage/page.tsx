@@ -79,7 +79,7 @@ export default function UsagePage() {
       <StatTiles items={[
         { icon: Activity, tone: "purple", label: "AI calls", value: n(totals.calls) },
         { icon: Sparkles, tone: "blue", label: "Tokens in / out", value: `${n(totals.tokens_in)} / ${n(totals.tokens_out)}` },
-        { icon: Server, tone: "slate", label: "Calls on platform AI", value: n(totals.platform_calls) },
+        { icon: Server, tone: "gold", label: "Calls on platform AI", value: n(totals.platform_calls) },
         { icon: Gift, tone: "green", label: "Free trial reviews left",
           value: trial.applies ? `${trial.remaining} of ${trial.limit}` : "Not used" },
       ]} />

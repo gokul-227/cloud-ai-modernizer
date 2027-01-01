@@ -451,12 +451,13 @@ function Report() {
                       setArea(area === a ? "all" : a);
                       if (area !== a) location.hash = "findings";
                     }}
+                    data-score={v == null ? "none" : v >= 90 ? "good" : v >= 60 ? "fair" : "poor"}
                     title={`Show ${AREA_LABEL[a]} findings`}
                     aria-pressed={area === a}
                     className={clsx("flex flex-col justify-start rounded-md p-3 text-left", area === a ? "soft" : "bg-app hover:bg-hover")}
                   >
                     <div className="text-xs text-slate-500">{AREA_LABEL[a]}</div>
-                    <div className={clsx("text-2xl font-semibold", v != null ? scoreColor(v) : "text-slate-500")}>{v ?? "—"}</div>
+                    <div className={"score-value text-2xl font-bold"}>{v ?? "—"}</div>
                     {v == null && <div className="text-xs text-slate-500">Not checked</div>}
                   </button>
                 );

@@ -72,7 +72,7 @@ export default function ApiKeys() {
         { icon: KeyRound, tone: "blue", label: "Active keys", value: figure(tally("active")) },
         { icon: Clock3, tone: "amber", label: "Expire within 30 days", value: figure(live.filter((k) => k.expires_at && Date.parse(k.expires_at) - keys.dataUpdatedAt < 30 * 864e5).length) },
         { icon: EyeOff, tone: "purple", label: "Active but never used", value: figure(live.filter((k) => !k.last_used_at).length) },
-        { icon: Ban, tone: "slate", label: "Expired or revoked", value: figure(tally("expired") + tally("revoked")) },
+        { icon: Ban, tone: "teal", label: "Expired or revoked", value: figure(tally("expired") + tally("revoked")) },
       ]} />
       <div className="page-grid">
         <div>

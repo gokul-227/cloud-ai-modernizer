@@ -3,8 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --text-xs: 13px; --text-xs--line-height: 16px;
   --text-sm: 15px; --text-sm--line-height: 20px;
   --text-base: 15px; --text-base--line-height: 20px;
@@ -15,7 +15,7 @@
   --text-4xl: 28px; --text-4xl--line-height: 32px;
   --text-5xl: 32px; --text-5xl--line-height: 36px;
   --text-micro: 12px; --text-micro--line-height: 16px;
-  --radius-md: 6px; --radius-lg: 8px; --radius-xl: 8px; --radius-2xl: 12px;
+  --radius-md: 12px; --radius-lg: 20px; --radius-xl: 14px; --radius-2xl: 26px;
   --color-brand-50: #fff1ea;
   --color-brand-100: #ffdfcf;
   --color-brand-200: #ffc2a7;
@@ -26,17 +26,17 @@
   --color-brand-700: #983e20;
   --color-brand-800: #81341e;
   --color-brand-900: #682917;
-  --color-slate-50: #f0f2f5;
-  --color-slate-100: #e2e5e9;
-  --color-slate-200: #ced0d4;
-  --color-slate-300: #bcc0c4;
-  --color-slate-400: #b0b3b8;
-  --color-slate-500: #65686c;
-  --color-slate-600: #505357;
-  --color-slate-700: #3e4042;
-  --color-slate-800: #3a3b3c;
-  --color-slate-900: #080809;
-  --color-slate-950: #1c1c1d;
+  --color-slate-50: #fff3ea;
+  --color-slate-100: #fbe3d4;
+  --color-slate-200: #f0d3c2;
+  --color-slate-300: #d9b7a4;
+  --color-slate-400: #c09c89;
+  --color-slate-500: #745648;
+  --color-slate-600: #5f4437;
+  --color-slate-700: #4a3228;
+  --color-slate-800: #38251c;
+  --color-slate-900: #240d05;
+  --color-slate-950: #170e0a;
   --color-success: #31a24c;
   --color-warning: #f7b928;
   --color-danger: #e41e3f;
@@ -60,15 +60,15 @@
   --color-cat-teal: var(--cat-teal); --color-cat-teal-soft: var(--cat-teal-soft); --color-cat-teal-solid: #0f766e;
   --color-cat-plum: var(--cat-plum); --color-cat-plum-soft: var(--cat-plum-soft); --color-cat-plum-solid: #7e3a83;
   --color-cat-ink: var(--cat-ink); --color-cat-ink-soft: var(--cat-ink-soft); --color-cat-ink-solid: #1f1b16;
-  --shadow-card: 0 1px 2px rgba(0,0,0,.2);
+  --shadow-card: 0 0 0 0 transparent;
   --shadow-raise: var(--raise);
   --shadow-menu: 0 12px 28px rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.1);
 }
 :root {
   color-scheme: light;
   --brand: #b5512f; --brand-hover: #983e20; --brand-tint: #fff1ea;
-  --bg-app: #f0f2f5; --bg-surface: #ffffff; --bg-hover: #f2f2f2; --bg-pressed: #e2e5e9; --bg-input: #f0f2f5;
-  --text-primary: #080809; --text-secondary: #65686c; --text-disabled: #bcc0c4; --divider: #ced0d4;
+  --bg-app: #fff3ea; --bg-surface: #ffffff; --bg-hover: #fff0e6; --bg-pressed: #fde4d5; --bg-input: #fff3ea;
+  --text-primary: #240d05; --text-secondary: #745648; --text-disabled: #c09c89; --divider: #f0d3c2;
   --link: #a14121;
   --danger-text: #b3132f; --danger-tint: #fdecee;
   /* Visual layer. Decorative gradients carry no text; --gradient-brand reaches 4.5:1 with white at every stop. */
@@ -96,13 +96,13 @@
 .dark {
   color-scheme: dark;
   --brand: #ff9e78; --brand-hover: #ffb594; --brand-tint: rgb(217 119 87 / 20%);
-  --bg-app: #1c1c1d; --bg-surface: #252728; --bg-hover: #3a3b3c; --bg-pressed: #333334; --bg-input: #333334;
-  --text-primary: #e2e5e9; --text-secondary: #b0b3b8; --text-disabled: #6b6e72; --divider: #3a3b3c;
+  --bg-app: #170e0a; --bg-surface: #251811; --bg-hover: #38251c; --bg-pressed: #3b281f; --bg-input: #33221a;
+  --text-primary: #fdeee6; --text-secondary: #d3b8aa; --text-disabled: #84695c; --divider: #412b20;
   --link: #ff9e78;
   --danger-text: #ff8a99; --danger-tint: rgb(228 30 63 / 18%);
-  --gradient-head: linear-gradient(115deg, #3a2a22 0%, #2a2624 50%, #33291a 100%);
+  --gradient-head: linear-gradient(115deg, #3a2015 0%, #2b1a11 50%, #3a2710 100%);
   --glow-head: radial-gradient(55% 140% at 88% 0%, rgb(233 162 59 / 18%), transparent 70%), radial-gradient(40% 120% at 60% 110%, rgb(217 119 87 / 14%), transparent 70%);
-  --head-muted: #c3c6cb; --head-link: #ffb594; --on-brand: #1c1c1d;
+  --head-muted: #c3c6cb; --head-link: #ffb594; --on-brand: #240d05;
   --art-paper: #2f2b29; --art-line: #4a403a; --art-ink: #f3ede8;
   --raise: 0 10px 28px rgb(0 0 0 / 45%), 0 2px 6px rgb(0 0 0 / 30%);
   --cat-orange: #ffb594; --cat-orange-soft: rgb(217 119 87 / 20%);
@@ -114,9 +114,9 @@
   --mesh: radial-gradient(40% 55% at 12% 18%, rgb(233 162 59 / 22%), transparent 70%), radial-gradient(45% 60% at 86% 12%, rgb(217 119 87 / 26%), transparent 70%),
     radial-gradient(50% 60% at 70% 92%, rgb(245 196 107 / 16%), transparent 70%), radial-gradient(35% 45% at 30% 88%, rgb(181 81 47 / 20%), transparent 70%), #211c19;
   --deep: #141110; --deep-2: #1f1915;
-  --color-slate-500: #b0b3b8;
-  --color-slate-600: #b0b3b8;
-  --color-slate-700: #c8cbcf;
+  --color-slate-500: #d3b8aa;
+  --color-slate-600: #d3b8aa;
+  --color-slate-700: #e3cdc1;
 }
 @layer base {
   body {
@@ -221,7 +221,8 @@
 }
 @keyframes aurora { 0% { background-position: 0% 0% } 50% { background-position: 100% 40% } 100% { background-position: 30% 100% } }
 @keyframes float { 0%, 100% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(0, -8px, 0) } }
-@keyframes reveal { from { opacity: 0; transform: translate3d(0, 24px, 0) scale(.98) } to { opacity: 1; transform: none } }
+/* Movement only: content stays readable in print, previews and before scrolling. */
+@keyframes reveal { from { transform: translate3d(0, 24px, 0) scale(.98) } to { transform: none } }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none } }
 @keyframes draw { from { stroke-dashoffset: var(--len, 200) } to { stroke-dashoffset: 0 } }
 @keyframes beam { 0% { transform: translate3d(0, -100%, 0); opacity: 0 } 15%, 85% { opacity: 1 } 100% { transform: translate3d(0, 900%, 0); opacity: 0 } }

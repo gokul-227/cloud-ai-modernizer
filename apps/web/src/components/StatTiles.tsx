@@ -20,7 +20,7 @@ export function StatTiles({ items }: { items: { icon: LucideIcon; label: string;
   return (
     <ul className={`mb-3 grid grid-cols-2 gap-3 ${items.length === 3 ? "sm:grid-cols-3 [&>:last-child]:max-sm:col-span-2" : "lg:grid-cols-4"}`}>
       {items.map(({ icon, label, value, tone }) => (
-        <li key={label} className="panel flex items-center gap-3 p-3">
+        <li key={label} data-stat={(value === 0 || value === "0") && (tone === "red" || tone === "amber") ? "slate" : tone} className="panel flex items-center gap-3 p-3">
           {/* A status colour on a zero figure would signal a problem that is not there. */}
           <IconTile icon={icon} tone={value === 0 || value === "0" ? "slate" : tone} />
           <div className="flex min-w-0 flex-col-reverse">
@@ -38,7 +38,7 @@ export function InfoTiles({ items }: { items: { icon: LucideIcon; title: string;
   return (
     <ul className="mb-3 grid gap-3 sm:grid-cols-3">
       {items.map(({ icon, title, text, tone }) => (
-        <li key={title} className="panel flex items-start gap-3 p-3">
+        <li key={title} data-stat={tone} className="panel flex items-start gap-3 p-3">
           <IconTile icon={icon} tone={tone} />
           <div><p className="text-sm font-semibold">{title}</p><p className="mt-1 text-xs text-fg-muted">{text}</p></div>
         </li>
