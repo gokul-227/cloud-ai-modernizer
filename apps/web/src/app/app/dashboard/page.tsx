@@ -56,7 +56,7 @@ const ACTIVITY: [RegExp, LucideIcon][] = [
 const count = (p?: Page<unknown>) => (p ? String(pageTotal(p)) : "…");
 
 /** Review steps in the order the review engine runs them; optional ones are skipped for some sources. */
-export const REVIEW_STEPS = ["loading sources", "static analysis", "dependency vulnerabilities", "cloud inventory (read-only)", "AI architecture, product and cost review"];
+const REVIEW_STEPS = ["loading sources", "static analysis", "dependency vulnerabilities", "cloud inventory (read-only)", "AI architecture, product and cost review"];
 
 /** Steps a running review has reached: earlier ones are behind it, the current one is in progress. */
 function ReviewSteps({ review }: { review: Review }) {

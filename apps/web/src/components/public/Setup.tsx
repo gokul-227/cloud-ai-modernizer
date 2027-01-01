@@ -28,7 +28,7 @@ export function Setup({ title, children, onSignIn, signedOut = false, invite = f
 
   return (
     <PublicShell onSignIn={onSignIn} account={!signedOut} compact>
-      <div className="mx-auto grid max-w-5xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[320px_1fr] md:gap-6 md:py-10">
+      <div className="mx-auto grid max-w-7xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[2fr_3fr] md:gap-6 md:py-10">
         <aside aria-label="Account setup" className="panel overflow-hidden">
           <div className="head-surface hidden border-b border-divider p-4 md:block">
             <Art scene={invite ? "members" : create ? "workspaces" : "login"} size={240} className="mx-auto -mt-1 mb-1" />

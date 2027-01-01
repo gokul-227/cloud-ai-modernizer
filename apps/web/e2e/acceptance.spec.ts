@@ -67,19 +67,19 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
 
   // Guided first review: project, code archive, options.
   await page.waitForURL(/\/app\/get-started\//);
-  await expect(page.getByRole("heading", { name: "What do you want to review?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Get started" })).toBeVisible();
   await axe(page, "get-started");
   const project = `Orders ${stamp}`;
   await page.getByLabel("Project name").fill(project);
-  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "What can you share?" })).toBeVisible();
   await page.getByText("Upload code (.zip)").click();
   await page.getByLabel("Code archive").setInputFiles({ name: "orders.zip", mimeType: "application/zip", buffer: FIXTURE });
   await expect(page.getByText("Selected: orders.zip")).toBeVisible();
   await expect(page.getByText(/archives and indexes are kept until deleted/)).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByLabel("Product stage")).toBeVisible();
-  await page.getByLabel("Preferred cloud").selectOption("aws");
+  await expect(page.getByRole("group", { name: "Product stage" })).toBeVisible();
+  await page.getByRole("group", { name: "Preferred cloud" }).getByText("AWS", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: "AWS" })).toBeChecked();
   await page.getByRole("button", { name: "Start review" }).click();
 
   // The review runs in the API (deterministic analyzers; no AI provider is configured in the test stack).

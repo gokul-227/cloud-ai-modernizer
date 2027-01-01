@@ -22,7 +22,7 @@ function Actions({ finding }: { finding: Finding }) {
       client.invalidateQueries({ queryKey: ["reviews"] }),
     ]),
   });
-  return <div className="mt-2 flex flex-wrap items-center gap-2 print:hidden">
+  return <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-panel p-2 text-fg print:hidden">
     <Button disabled={update.isPending} onClick={() => update.mutate("fixed")}>Done</Button>
     <Button disabled={update.isPending} variant="secondary" onClick={() => update.mutate("accepted")}>Accept</Button>
     <Button disabled={update.isPending} variant="ghost" onClick={() => update.mutate("dismissed")}>Ignore as irrelevant</Button>
@@ -35,14 +35,18 @@ export function Priorities({ rows, canTriage }: { rows: Finding[]; canTriage: bo
   if (!top.length) return <p className="mb-4">No open findings.</p>;
   return <Card title={top.length === 1 ? "Do this first" : `Do these ${["", "", "two", "three"][top.length] ?? top.length} things first`}>
     <ol className="divide-y divide-border text-sm">
-      {top.map(f => {
+      {top.map((f, index) => {
         const file = f.evidence.find(e => e?.path);
-        return <li key={f.id} className="break-inside-avoid py-3 [overflow-wrap:anywhere]">
-          <strong>{f.title}</strong> · {f.severity}
+        return <li key={f.id} className="break-inside-avoid py-3 first:rounded-2xl first:bg-[#5a1f4a] first:p-4 first:text-white [overflow-wrap:anywhere]">
+          <div className="font-semibold">{f.severity} · {f.effort ?? "Effort unknown"}</div>
+          <strong className="text-lg">{f.title}</strong>
           {file && <code className="block">{file.path}{file.line ? `:${file.line}` : ""}</code>}
-          <p>{f.description}</p>
+          <details open={index === 0 || undefined}>
+            <summary className="cursor-pointer py-2 font-semibold">How to fix</summary>
+            <p>{f.description}</p>
           <p className="font-medium">{f.recommendation}</p>
           {canTriage && <Actions finding={f} />}
+          </details>
         </li>;
       })}
     </ol>

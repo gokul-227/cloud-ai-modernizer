@@ -42,7 +42,7 @@ export default function Login() {
 
   return (
     <PublicShell compact>
-      <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-8 md:min-h-[calc(100dvh-7.5rem)] md:py-12 md:grid-cols-[minmax(0,1fr)_396px] md:px-6 lg:gap-16">
+      <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 md:min-h-[calc(100dvh-7.5rem)] md:py-12 md:grid-cols-[repeat(2,minmax(0,1fr))] md:px-6 lg:gap-16">
         <header className="max-md:text-center login-hero md:rounded-2xl md:p-8">
           <h1 className="flex items-center gap-3 text-[28px] leading-8 font-bold text-link max-md:justify-center md:text-[32px] md:leading-9">
             <Mark size={48} /> {BRAND}
@@ -55,7 +55,7 @@ export default function Login() {
               <li key={text} className="flex items-start gap-2"><Check size={18} className="mt-0.5 shrink-0 text-link" aria-hidden />{text}</li>
             ))}
           </ul>
-          <Art scene="reviews" size={320} className="mt-6 hidden md:block" />
+          <Art scene="reviews" size={420} className="max-w-full mt-6 hidden md:block" />
         </header>
 
         <div className="space-y-4">

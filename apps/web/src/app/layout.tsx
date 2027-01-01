@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { ViewTransition } from "react";
 import "./globals.css";
 import "./look.css";
+import "./journeys.css";
 import { Providers } from "./providers";
 
 import { BRAND as brand } from "@/components/Brand";
