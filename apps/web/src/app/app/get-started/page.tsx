@@ -191,12 +191,12 @@ export default function GetStarted() {
   return (
     <>
       {header}
-      <div className="page-grid">
+      <div className="grid items-start gap-4 min-[800px]:grid-cols-[360px_minmax(0,1fr)]">
       <div><div className="panel">
         <ol aria-label="Progress" className="grid grid-cols-3 border-b border-divider">
           {STEPS.map((s, i) => (
             <li key={s} aria-current={s === step ? "step" : undefined}
-              className={clsx("flex flex-col items-center gap-1 border-b-[3px] px-2 py-3 text-center sm:flex-row sm:gap-2 sm:px-4 sm:text-left", i === idx ? "border-brand-600" : "border-transparent")}>
+              className={clsx("flex flex-col items-center gap-1 border-b-[3px] px-2 py-3 text-center", i === idx ? "border-brand-600" : "border-transparent")}>
               <span className={clsx("grid size-8 shrink-0 place-items-center rounded-full font-semibold", i <= idx ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-slate-800")}>
                 {i < idx ? <Check className="size-4" aria-hidden /> : i + 1}
               </span>
@@ -249,7 +249,7 @@ export default function GetStarted() {
             <>
               <fieldset disabled={done.source}>
                 <legend className="sr-only">What can you share?</legend>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <div className="mt-2 grid gap-2">
                   {SOURCE_KINDS.map((k) => (
                     <label
                       key={k.kind}
@@ -387,7 +387,8 @@ export default function GetStarted() {
         </form>
       </div>
       </div>
-      <div>
+      <section aria-label="Review preview" className="space-y-3">
+        <Card title="Review inputs"><dl className="grid gap-2 text-sm"><div className="border-b border-divider py-2 last:border-0"><dt className="text-xs text-slate-500">Project</dt><dd className="mt-1 font-semibold">{projectName || "Not named yet"}</dd></div><div className="border-b border-divider py-2 last:border-0"><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 font-semibold">{source.kind === "requirements" ? "Requirements" : SOURCE_KINDS.find((kind) => kind.kind === source.kind)?.label ?? source.kind}</dd></div><div className="border-b border-divider py-2 last:border-0"><dt className="text-xs text-slate-500">Product stage</dt><dd className="mt-1 font-semibold">{STAGES.find((stage) => stage.value === opts.product_stage)?.label ?? opts.product_stage}</dd></div><div className="border-b border-divider py-2 last:border-0"><dt className="text-xs text-slate-500">Preferred cloud</dt><dd className="mt-1 font-semibold">{CLOUDS.find((cloud) => cloud.value === opts.target_cloud)?.label ?? "No preference"}</dd></div></dl></Card>
         <Card title="What you get">
           <ul className="space-y-3">
             {OUTCOMES.map(({ icon: Icon, text }) => (
@@ -398,8 +399,7 @@ export default function GetStarted() {
             ))}
           </ul>
         </Card>
-        <Card title="Review inputs"><dl className="grid gap-2 text-sm"><div className="rounded-lg bg-app p-3"><dt className="text-xs text-slate-500">Project</dt><dd className="mt-1 truncate font-semibold">{projectName || "Not named yet"}</dd></div><div className="rounded-lg bg-app p-3"><dt className="text-xs text-slate-500">Source</dt><dd className="mt-1 font-semibold">{source.kind === "requirements" ? "Requirements" : SOURCE_KINDS.find((kind) => kind.kind === source.kind)?.label ?? source.kind}</dd></div><div className="rounded-lg bg-app p-3"><dt className="text-xs text-slate-500">Product stage</dt><dd className="mt-1 font-semibold">{STAGES.find((stage) => stage.value === opts.product_stage)?.label ?? opts.product_stage}</dd></div><div className="rounded-lg bg-app p-3"><dt className="text-xs text-slate-500">Preferred cloud</dt><dd className="mt-1 font-semibold">{CLOUDS.find((cloud) => cloud.value === opts.target_cloud)?.label ?? "No preference"}</dd></div></dl></Card>
-      </div>
+      </section>
       </div>
     </>
   );

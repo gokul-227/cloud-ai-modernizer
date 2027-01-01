@@ -31,6 +31,7 @@ it("discloses processing, locks submitted input and retries only the failed revi
   });
   render(<Providers><GetStarted /></Providers>);
   fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: "Orders" } });
+  expect(screen.getByRole("region", { name: "Review preview" }).textContent).toContain("Orders");
   fireEvent.click(screen.getByText("Continue"));
   const text = "Order reporting service for local stores.";
   fireEvent.change(screen.getByLabelText(/Requirements or product description/), { target: { value: text } });
