@@ -82,3 +82,18 @@ it("explains why the only owner cannot leave and disables the button", async () 
   expect(screen.queryByText(/You are the only owner/)).toBeNull();
   localStorage.clear();
 });
+
+it("shows the organization's facts in one profile card", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.includes("/organizations/current")) return Response.json({ id: "org-1", name: "Northwind", slug: "northwind", created_at: "2026-01-01T00:00:00Z" });
+    if (url.includes("/workspaces") || url.includes("/projects")) return Response.json({ items: [], next_cursor: null, total: 2 });
+    if (url.includes("/audit-events")) return Response.json({ items: [] });
+    return Response.json([]);
+  });
+  render(<Providers><Settings /></Providers>);
+  const card = await screen.findByRole("region", { name: "About this organization" });
+  expect(card.textContent).toContain("Northwind");
+  expect(card.textContent).toContain("Organization ID");
+  expect(screen.queryByRole("heading", { name: "About this organization" })).toBeNull();
+});

@@ -1,11 +1,13 @@
 "use client";
 
+import "./settings.css";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { Button, Card, ErrorNotice, Facts, Field, Input, Loading, Select, PageHeader, SuccessNotice, fmtDate, sentence } from "@/components/ui";
+import { Button, Card, ErrorNotice, Field, Input, Loading, Select, fmtDate, sentence } from "@/components/ui";
 import { RecentChanges } from "@/components/RecentChanges";
 import { api, session, type Member, type Org, type Page, type Role } from "@/lib/api";
 import { pageTotal, useRecentProjects, useWorkspaces } from "@/lib/lists";
@@ -80,9 +82,25 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
 
   return (
     <>
-      <PageHeader scene="settings" title="Organization settings" description="Name, ownership and the people in charge of this organization." />
-      <div className="page-grid">
-        <div>
+      <section className="tool-head" aria-labelledby="os-title"><div><h1 id="os-title">Organization settings</h1></div></section>
+      <section className="st-profile" aria-label="About this organization">
+        <span className="st-org-mark" aria-hidden>{current.name.slice(0, 1).toUpperCase()}</span>
+        <div className="min-w-0">
+          <p className="st-name">{current.name}</p>
+          <ul className="st-orgs">
+            <li>Your role · <b>{membership?.role_name ?? "–"}</b></li>
+            <li><b>{members.data?.length ?? "–"}</b> members</li>
+            <li><b>{total(workspaces.data)}</b> workspaces</li>
+            <li><b>{total(projects.data)}</b> projects</li>
+            <li>Created {fmtDate(current.created_at)}</li>
+          </ul>
+          <details className="st-fold"><summary>Organization ID</summary><code className="text-sm break-all">{current.id}</code></details>
+          {workspaces.error && <ErrorNotice error={workspaces.error} onRetry={() => workspaces.refetch()} />}
+          {projects.error && <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} />}
+        </div>
+      </section>
+      <div className="st-grid mt-4">
+        <div className="st-col">
         <section className="mb-3 grid gap-3 sm:grid-cols-2 min-[1100px]:hidden" aria-label="Organization shortcuts">
           {shortcuts.map(({ href, icon, tone, title, text }) => (
             <Link key={href} href={href} className="panel flex items-center gap-3 p-3 hover:bg-hover">
@@ -120,7 +138,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
             </Button></div>}
           </form>
           {!access.loading && !canEdit && <p className="mt-3 text-xs text-slate-500">Only owners and admins can change the name.</p>}
-          {save.isSuccess && <div className="mt-3"><SuccessNotice>Organization settings saved.</SuccessNotice></div>}
+          {save.isSuccess && <p role="status" className="st-saved">Saved. {name.trim()} keeps new code archives {days ? `for ${days} days` : "until you delete them"}.</p>}
           <ErrorNotice error={save.error} />
         </Card>
         <Card title="People by role" className="xl:flex-1" actions={<Link className="font-semibold text-link" href="/app/members/">{access.can("members:manage") ? "Manage members" : "View members"}</Link>}>
@@ -142,7 +160,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
           {roles.error && <ErrorNotice error={roles.error} onRetry={() => roles.refetch()} />}
         </Card>
         <OrgSecurity canManage={access.can("security:manage")} />
-        <div className="grid gap-3 md:grid-cols-2 xl:!flex-none">
+        <div className="st-danger-zone">
         <Card title="Leave organization">
           <p className="text-sm text-fg-muted">
             You lose access to {current.name} immediately. An owner can invite you again. The last owner cannot leave.
@@ -187,20 +205,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
         </Card>}
         </div>
         </div>
-        <div>
-          <Card title="About this organization">
-            <Facts items={[
-              ["Created", fmtDate(current.created_at)],
-              ["Your role", membership?.role_name ?? "–"],
-              ["Members", members.data?.length ?? "–"],
-              ["Workspaces", total(workspaces.data)],
-              ["Projects", total(projects.data)],
-            ]} />
-            {workspaces.error && <ErrorNotice error={workspaces.error} onRetry={() => workspaces.refetch()} />}
-            {projects.error && <ErrorNotice error={projects.error} onRetry={() => projects.refetch()} />}
-            <p className="mt-3 text-slate-500">Organization ID</p>
-            <code className="text-xs">{current.id}</code>
-          </Card>
+        <div className="st-col">
           <RecentChanges title="Recent organization changes" resource="organization" none="No organization changes recorded." />
         </div>
       </div>

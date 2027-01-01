@@ -24,3 +24,8 @@
 .dark .st-saved { color: #9fe3d2; }
 .st-danger { grid-column: 1 / -1; box-shadow: inset 6px 0 0 #b0122e; }
 @media (prefers-reduced-motion: reduce) { .st-track, .st-track::after { transition: none; } }
+.st-org-mark { display: grid; flex: none; place-items: center; width: 76px; height: 76px; border-radius: 24px; font-size: 2rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, #b5512f, #82366d); }
+.st-col { display: grid; gap: 16px; min-width: 0; }
+.st-col > .panel, .st-col > section { margin: 0; }
+.st-danger-zone { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.st-danger-zone > .panel { margin: 0; box-shadow: inset 6px 0 0 #b0122e; }
