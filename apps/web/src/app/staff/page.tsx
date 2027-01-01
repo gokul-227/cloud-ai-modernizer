@@ -264,10 +264,10 @@ export default function StaffPage() {
   const entry = (key: string) => sections.find(([k]) => k === key)!;
   const link = (key: string, rail: boolean, close?: () => void) => {
     const [, label, Icon] = entry(key);
-    return <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
+    return <a key={key} href={"#"+key} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
       className={rail ? "flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-hover aria-[current=page]:bg-tint aria-[current=page]:text-link" :
         "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted aria-[current=page]:text-link"}>
-      <span className={rail ? "rail-tile grid size-9 shrink-0 place-items-center" : "grid place-items-center"}><Icon size={rail ? 18 : 22} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-micro font-semibold">{TAB_LABEL[key] ?? label}</span>}
+      <span className={rail ? "rail-tile grid size-9 shrink-0 place-items-center" : "grid place-items-center"}><Icon size={rail ? 18 : 22} aria-hidden /></span>{rail ? label : <><span className="sr-only">{label}</span><span aria-hidden className="max-w-full truncate px-1 text-micro font-semibold">{TAB_LABEL[key] ?? label}</span></>}
     </a>;
   };
   const matches = groups.map(([group, keys]) => ({

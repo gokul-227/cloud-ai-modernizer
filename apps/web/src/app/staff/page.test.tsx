@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Providers } from "../providers";
 import StaffPage from "./page";
@@ -138,8 +138,9 @@ it("filters staff navigation without searching records", async () => {
 it("gives phone tabs short visible names that fit, keeping full accessible names", async () => {
   open("usage",{ items:[] });
   const tabs = await screen.findByRole("navigation",{name:"Quick links"});
-  const names = [...tabs.querySelectorAll("a")].map(a => [a.getAttribute("aria-label"), a.textContent]);
+  const names = [...tabs.querySelectorAll("a")].map(a => [a.querySelector(".sr-only")?.textContent, a.querySelector("[aria-hidden]:not(svg)")?.textContent]);
   expect(names).toEqual([["Overview","Overview"],["Organizations","Orgs"],["Users","Users"],["Review jobs","Jobs"]]);
+  for (const name of ["Overview","Organizations","Users","Review jobs"]) expect(within(tabs).getByRole("link",{name})).toBeTruthy();
   expect(tabs.querySelector("[class*='text-[11px]']")).toBeNull();
   expect(screen.getByRole("button",{name:"All sections"}).textContent).toBe("Menu");
 });
