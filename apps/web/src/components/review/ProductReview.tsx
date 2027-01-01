@@ -7,7 +7,7 @@ import { FileText, GitBranch, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
-import { Badge, Button, Card, Empty, ErrorNotice, Field, Input, Loading, Select, fmtDate, sentence } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNotice, Field, FilePicker, Input, Loading, Select, fmtDate, sentence } from "@/components/ui";
 import { api, uploadArchive, type Integration, type Review, type Source } from "@/lib/api";
 import { ListFooter, PagesFooter } from "@/components/ListFooter";
 import { isActive, useProjectReviews, useSteps } from "@/lib/lists";
@@ -168,7 +168,7 @@ export function ProductReview({ projectId, canRun = true }: { projectId: string;
             if (f) addZip.mutate(f);
           }}>
             <Field label="Code archive" hint="A .zip of your repository, up to 50 MB. node_modules, build output and .git are ignored.">
-              <input ref={fileRef} required type="file" accept=".zip,application/zip" className="text-sm" />
+              <FilePicker ref={fileRef} required accept=".zip,application/zip" prompt="Choose a .zip file" />
             </Field>
             <ErrorNotice error={addZip.error} />
             <Button type="submit" loading={addZip.isPending}>Upload</Button>

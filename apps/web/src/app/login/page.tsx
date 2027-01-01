@@ -2,12 +2,13 @@
 
 import { takeInvitation } from "@/lib/invitations";
 import { Building2, Check, FileSearch, MailOpen } from "lucide-react";
-import WorkOS from "./WorkOS";
+import WorkOS, { ChoicesPlaceholder } from "./WorkOS";
 import { PublicShell } from "@/components/public/PublicShell";
 import { BRAND, Mark } from "@/components/Brand";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, ErrorNotice, Field, Input, Loading } from "@/components/ui";
+import { Button, ErrorNotice, Field, Input } from "@/components/ui";
+import { Art } from "@/components/Art";
 import { api, session } from "@/lib/api";
 import { useAuthMode } from "@/lib/hooks";
 
@@ -42,7 +43,7 @@ export default function Login() {
   return (
     <PublicShell compact>
       <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 py-8 md:min-h-[calc(100dvh-7.5rem)] md:py-12 md:grid-cols-[minmax(0,1fr)_396px] md:px-6 lg:gap-16">
-        <header className="max-md:text-center">
+        <header className="max-md:text-center md:head-surface md:rounded-2xl md:p-8 md:shadow-card">
           <h1 className="flex items-center gap-3 text-[28px] leading-8 font-bold text-link max-md:justify-center md:text-[32px] md:leading-9">
             <Mark size={48} /> {BRAND}
           </h1>
@@ -54,12 +55,13 @@ export default function Login() {
               <li key={text} className="flex items-start gap-2"><Check size={18} className="mt-0.5 shrink-0 text-link" aria-hidden />{text}</li>
             ))}
           </ul>
+          <Art scene="reviews" size={320} className="mt-6 hidden md:block" />
         </header>
 
         <div className="space-y-4">
         <section aria-labelledby="sign-in" className="rounded-lg bg-surface p-4 shadow-card sm:p-6">
           <h2 id="sign-in" className="mb-4 text-xl font-bold">{mode === "workos" ? "Sign in or sign up" : "Sign in"}</h2>
-          {!mode ? <Loading label="Loading sign-in options" /> : mode === "unavailable" ? (
+          {!mode ? <div className="space-y-3"><ChoicesPlaceholder /><div aria-hidden className="h-[4.5rem] animate-pulse rounded-md bg-pressed motion-reduce:animate-none" /></div> : mode === "unavailable" ? (
             <p role="alert">Could not load sign-in options. <a className="text-link underline" href="/login/">Try again</a></p>
           ) : mode === "dev" || demo ? (
             <form onSubmit={submit} aria-busy={busy} className="space-y-4">

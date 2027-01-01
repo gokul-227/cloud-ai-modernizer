@@ -8,7 +8,7 @@ it("labels the report as an example and sends both review actions to sign-in", (
   render(<Landing />);
   expect(document.querySelectorAll("#example")).toHaveLength(1);
   expect(screen.getByRole("link", { name: /Quick scan without sign-in/ }).getAttribute("href")).toMatch(/^\/quick-scan\/?$/);
-  const example = within(screen.getByRole("article"));
+  const example = within(document.querySelector("#example article") as HTMLElement);
   expect(example.getByText("Example report")).toBeTruthy();
   expect(example.getByText("FROM python:latest")).toBeTruthy();
   expect(example.getByText("Recommendation")).toBeTruthy();
@@ -59,11 +59,19 @@ it("shows free EUR pricing and lists only public canonical pages", async () => {
   expect(paths).toEqual(publicPageEntries.map(({ path }) => path).filter((path) => path !== "/login/"));
 });
 
-it("uses the high contrast foreground on pressed guide labels", () => {
+it("colours each guide category consistently with token chips", () => {
   render(<Landing />);
-  const labels = document.querySelectorAll('a[href^="/guides/"] span.bg-pressed');
-  expect(labels.length).toBeGreaterThan(0);
-  labels.forEach(label => expect(label.classList.contains("text-fg")).toBe(true));
+  const chips = [...document.querySelectorAll("[data-tone]")];
+  expect(chips.length).toBeGreaterThan(0);
+  chips.forEach(chip => expect(chip.className).toMatch(new RegExp(`bg-cat-${chip.getAttribute("data-tone")}-soft text-cat-`)));
+  const runtime = chips.filter(chip => chip.textContent === "Runtime Upgrade").map(chip => chip.getAttribute("data-tone"));
+  expect(new Set(runtime).size).toBeLessThanOrEqual(1);
+});
+
+it("gives the home hero one main action on the brand gradient", () => {
+  render(<Landing />);
+  const main = document.querySelector('section[aria-labelledby="hero"] a[href^="/login"]')!;
+  expect(main.className).toContain("brand-gradient");
 });
 
 it("keeps the launch plan flat inside the pricing card, with no card inside a card", async () => {

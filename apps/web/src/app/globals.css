@@ -54,7 +54,14 @@
   --color-fg-disabled: var(--text-disabled);
   --color-link: var(--link);
   --color-tint: var(--brand-tint);
+  --color-cat-orange: var(--cat-orange); --color-cat-orange-soft: var(--cat-orange-soft); --color-cat-orange-solid: #a74a25;
+  --color-cat-coral: var(--cat-coral); --color-cat-coral-soft: var(--cat-coral-soft); --color-cat-coral-solid: #9f3f22;
+  --color-cat-gold: var(--cat-gold); --color-cat-gold-soft: var(--cat-gold-soft); --color-cat-gold-solid: #8a5a00;
+  --color-cat-teal: var(--cat-teal); --color-cat-teal-soft: var(--cat-teal-soft); --color-cat-teal-solid: #0f766e;
+  --color-cat-plum: var(--cat-plum); --color-cat-plum-soft: var(--cat-plum-soft); --color-cat-plum-solid: #7e3a83;
+  --color-cat-ink: var(--cat-ink); --color-cat-ink-soft: var(--cat-ink-soft); --color-cat-ink-solid: #1f1b16;
   --shadow-card: 0 1px 2px rgba(0,0,0,.2);
+  --shadow-raise: var(--raise);
   --shadow-menu: 0 12px 28px rgba(0,0,0,.2), 0 2px 4px rgba(0,0,0,.1);
 }
 :root {
@@ -64,6 +71,20 @@
   --text-primary: #080809; --text-secondary: #65686c; --text-disabled: #bcc0c4; --divider: #ced0d4;
   --link: #a14121;
   --danger-text: #b3132f; --danger-tint: #fdecee;
+  /* Visual layer. Decorative gradients carry no text; --gradient-brand reaches 4.5:1 with white at every stop. */
+  --gradient-hero: linear-gradient(135deg, #d97757 0%, #b5512f 52%, #e9a23b 100%);
+  --gradient-brand: linear-gradient(135deg, #b5512f 0%, #983e20 55%, #8a5a00 100%);
+  --gradient-head: linear-gradient(115deg, #fff1ea 0%, #fff8f1 48%, #fdf0dc 100%);
+  --glow-head: radial-gradient(55% 140% at 88% 0%, rgb(233 162 59 / 30%), transparent 70%), radial-gradient(40% 120% at 60% 110%, rgb(217 119 87 / 18%), transparent 70%);
+  --head-muted: #4f5256; --head-link: #8a3b1c;
+  --art-paper: #ffffff; --art-line: #eadfd6; --art-ink: #1f1b16;
+  --raise: 0 10px 28px rgb(31 27 22 / 12%), 0 2px 6px rgb(31 27 22 / 8%);
+  --cat-orange: #8a3b1c; --cat-orange-soft: #fff1ea; --cat-orange-grad: linear-gradient(135deg, #d97757, #e9a23b);
+  --cat-coral: #9f3f22; --cat-coral-soft: #fbe9e1; --cat-coral-grad: linear-gradient(135deg, #b5512f, #d97757);
+  --cat-gold: #7a4a0a; --cat-gold-soft: #fdf3e1; --cat-gold-grad: linear-gradient(135deg, #e9a23b, #f5c46b);
+  --cat-teal: #0f5e58; --cat-teal-soft: #e3f4f1; --cat-teal-grad: linear-gradient(135deg, #0f766e, #2dd4bf);
+  --cat-plum: #6b2f70; --cat-plum-soft: #f5eaf6; --cat-plum-grad: linear-gradient(135deg, #7e3a83, #c084fc);
+  --cat-ink: #1f1b16; --cat-ink-soft: #ece9e4; --cat-ink-grad: linear-gradient(135deg, #1f1b16, #57534e);
 }
 .dark {
   color-scheme: dark;
@@ -72,6 +93,17 @@
   --text-primary: #e2e5e9; --text-secondary: #b0b3b8; --text-disabled: #6b6e72; --divider: #3a3b3c;
   --link: #ff9e78;
   --danger-text: #ff8a99; --danger-tint: rgb(228 30 63 / 18%);
+  --gradient-head: linear-gradient(115deg, #3a2a22 0%, #2a2624 50%, #33291a 100%);
+  --glow-head: radial-gradient(55% 140% at 88% 0%, rgb(233 162 59 / 18%), transparent 70%), radial-gradient(40% 120% at 60% 110%, rgb(217 119 87 / 14%), transparent 70%);
+  --head-muted: #c3c6cb; --head-link: #ffb594;
+  --art-paper: #2f2b29; --art-line: #4a403a; --art-ink: #f3ede8;
+  --raise: 0 10px 28px rgb(0 0 0 / 45%), 0 2px 6px rgb(0 0 0 / 30%);
+  --cat-orange: #ffb594; --cat-orange-soft: rgb(217 119 87 / 20%);
+  --cat-coral: #ffa88a; --cat-coral-soft: rgb(181 81 47 / 26%);
+  --cat-gold: #f5c46b; --cat-gold-soft: rgb(233 162 59 / 18%);
+  --cat-teal: #5eead4; --cat-teal-soft: rgb(20 184 166 / 16%);
+  --cat-plum: #e8a8ef; --cat-plum-soft: rgb(192 132 252 / 16%);
+  --cat-ink: #e2e5e9; --cat-ink-soft: rgb(255 255 255 / 9%); --cat-ink-grad: linear-gradient(135deg, #57534e, #a8a29e);
   --color-slate-500: #b0b3b8;
   --color-slate-600: #b0b3b8;
   --color-slate-700: #c8cbcf;
@@ -84,7 +116,15 @@
   }
   :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
   button, select, summary { cursor: pointer; }
-  summary { align-content: center; }
+  summary { align-content: center; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  /* One drawn chevron instead of the browser's disclosure triangle; it turns when the section opens. */
+  summary::before {
+    content: ""; display: inline-block; flex: none; width: .95em; height: .95em; margin-right: .4em; vertical-align: -.12em;
+    background: var(--link); transition: rotate .15s;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  details[open] > summary::before { rotate: 90deg; }
   button, select, input:not([type=checkbox]), summary, a { min-height: 24px; }
   a { display: inline-block; }
   /* Links inside running text stay inline so a sentence does not break around them (WCAG 2.5.8 inline exception). */
@@ -115,6 +155,24 @@
 .public-layout { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; }
 @media (width >= 1100px) { .public-layout { grid-template-columns: 240px minmax(0,1fr); } .public-layout > .public-rail:first-child { display: block; } }
 .public-content > section.panel h2:first-child { margin-bottom: .25rem; }
+/* Tinted page head with a warm glow; dark text stays above 4.5:1 on every stop. */
+@utility head-surface {
+  background: var(--glow-head), var(--gradient-head);
+  --text-secondary: var(--head-muted); --link: var(--head-link);
+}
+/* Text-bearing brand gradient (white text passes at every stop). */
+@utility brand-gradient {
+  background: var(--gradient-brand); color: #fff;
+}
+@utility hero-gradient {
+  background: var(--gradient-hero);
+}
+/* Cards that lead somewhere rise a little on hover. */
+@utility lift {
+  @apply transition-[box-shadow,translate] duration-150 hover:-translate-y-0.5 hover:shadow-raise motion-reduce:hover:translate-y-0;
+}
+@keyframes pop-in { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.12); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes confetti { 0% { transform: translate(0,0) rotate(0); opacity: 1 } 100% { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0 } }
 @utility action {
   @apply inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-semibold sm:min-h-9;
 }

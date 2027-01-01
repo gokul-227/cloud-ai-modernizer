@@ -82,7 +82,7 @@ export default function Projects() {
 
   return (
     <>
-      <PageHeader title="Projects" description="A project is one application or system you want to understand, modernize or migrate."
+      <PageHeader scene="projects" title="Projects" description="A project is one application or system you want to understand, modernize or migrate."
         actions={canAnywhere("repository:analyze") && <Link href="/app/get-started/" className="action bg-brand-600 text-white hover:bg-brand-700">Start a review</Link>} />
       <div className="mb-3 flex flex-wrap gap-2" aria-label="Project portfolio overview"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.total != null ? `${projects.total} ${projects.total === 1 ? "project" : "projects"}${term || filter ? " found" : ""}` : "Projects loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{workspaces.data ? `${pageTotal(workspaces.data)} ${workspaces.data.items.length === 1 ? "workspace" : "workspaces"}` : "Workspaces loading"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{summary.data ? `${summary.data.total} ${summary.data.total === 1 ? "review" : "reviews"}` : summary.error ? "Reviews unavailable" : "Reviews loading"}</span></div>
       <div className="page-grid">

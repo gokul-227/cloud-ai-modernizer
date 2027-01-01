@@ -1,3 +1,4 @@
+import { HeadArt } from "@/components/public/HeadArt";
 import Link from "next/link";
 import { PublicPageFrame } from "@/components/public/PublicArticle";
 import { origin, publicMetadata } from "@/lib/publicPages";
@@ -16,7 +17,8 @@ export default function QuickScan() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
       }]}
     >
-      <header className="panel p-5 sm:p-8">
+      <header className="panel head-surface relative overflow-hidden p-6 sm:p-8 md:pr-72">
+        <HeadArt scene="scan" />
         <div>
           <p className="text-sm font-bold text-link">Free · No sign-in · No AI key</p>
           <h1 className="mt-1 text-3xl font-bold">Legacy code quick scan</h1>

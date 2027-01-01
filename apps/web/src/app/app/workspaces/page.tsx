@@ -48,7 +48,7 @@ export default function Workspaces() {
 
   return (
     <>
-      <PageHeader title="Workspaces" description="Group projects by team, product or client." />
+      <PageHeader scene="workspaces" title="Workspaces" description="Group projects by team, product or client." />
       <div className="mb-3 flex flex-wrap gap-2" aria-label="Workspace overview"><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{list.total ?? "…"} {term ? "found" : archived ? "archived and active" : "active"}</span><span className="rounded bg-pressed px-2 py-0.5 text-xs font-semibold">{projects.data ? `${pageTotal(projects.data)} ${pageTotal(projects.data) === 1 ? "project" : "projects"}` : "Projects loading"}</span></div>
       <div className="page-grid">
         <div>

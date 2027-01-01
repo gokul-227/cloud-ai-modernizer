@@ -47,7 +47,7 @@ function Account({ onDeleted }: { onDeleted: () => void }) {
 
   return (
     <>
-      <PageHeader title="Your account" description="Your personal sign-in details and data. Organization settings are managed separately." />
+      <PageHeader scene="settings" title="Your account" description="Your personal sign-in details and data. Organization settings are managed separately." />
       <div className="page-grid">
         <div>
           <Card title="Profile">

@@ -311,7 +311,7 @@ function Report() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader scene="reviews"
         crumbs={[["Product reviews", "/app/reviews/"]]}
         title={project.data ? `${project.data.name} review` : "Product review"}
         description={`${fmtDate(r.created_at)} · ${stageLabel(r.product_stage)} · ${cloudLabel(r.target_cloud)}`}

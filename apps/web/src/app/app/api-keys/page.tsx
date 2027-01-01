@@ -52,14 +52,14 @@ export default function ApiKeys() {
 
   if (!allowed) return (
     <>
-      <PageHeader title="API keys" description="Keys authenticate automation against the REST API." />
+      <PageHeader scene="keys" title="API keys" description="Keys authenticate automation against the REST API." />
       {access.loading ? <Loading /> : <NoAccess title="API keys are managed by admins" permission="apikeys:manage">Ask one of them to create a key for you.</NoAccess>}
     </>
   );
 
   return (
     <>
-      <PageHeader
+      <PageHeader scene="keys"
         title="API keys"
         description="Keys authenticate automation against the REST API. Each key belongs to this organization and acts with the role you choose, never more than you can do yourself. A key stops working if you leave the organization."
         actions={

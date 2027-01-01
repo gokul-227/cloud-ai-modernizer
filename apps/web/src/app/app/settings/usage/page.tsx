@@ -54,7 +54,7 @@ export default function UsagePage() {
   const description = "AI calls and tokens used by this organization's reviews. Counts only: no code or prompts are kept.";
   if (blocked) return (
     <>
-      <PageHeader crumbs={CRUMBS} title="Usage" description={description} />
+      <PageHeader scene="usage" crumbs={CRUMBS} title="Usage" description={description} />
       <NoAccess title="Usage is visible to owners and admins" permission="org:update" />
     </>
   );
@@ -68,14 +68,14 @@ export default function UsagePage() {
   );
   if (!usage.data) return (
     <>
-      <PageHeader crumbs={CRUMBS} title="Usage" description={description} actions={picker} />
+      <PageHeader scene="usage" crumbs={CRUMBS} title="Usage" description={description} actions={picker} />
       {usage.isLoading ? <Loading /> : <ErrorNotice error={usage.error} onRetry={() => usage.refetch()} />}
     </>
   );
   const { totals, by_stage, by_provider, trial } = usage.data;
   return (
     <>
-      <PageHeader crumbs={CRUMBS} title="Usage" description={description} actions={picker} />
+      <PageHeader scene="usage" crumbs={CRUMBS} title="Usage" description={description} actions={picker} />
       <StatTiles items={[
         { icon: Activity, tone: "purple", label: "AI calls", value: n(totals.calls) },
         { icon: Sparkles, tone: "blue", label: "Tokens in / out", value: `${n(totals.tokens_in)} / ${n(totals.tokens_out)}` },

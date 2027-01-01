@@ -4,7 +4,9 @@ import { ArrowRight, Check, Gauge, KeyRound, ClipboardList, Bot, Bug, ChartLine,
 import Link from "next/link";
 import { PublicShell } from "@/components/public/PublicShell";
 import { ReportExample } from "@/components/public/ReportExample";
+import { GuideCard } from "@/components/public/GuideCard";
 import { GUIDES } from "@/lib/guides";
+import { TONES, TONE_CHIP, TONE_SOLID } from "@/lib/palette";
 import { LANDING_INTEGRATIONS, STATUS_HEADING, groupByStatus } from "@/lib/landing";
 
 export const metadata = publicMetadata("/");
@@ -41,23 +43,23 @@ const questions = [
 
 function StartReview() {
   return (
-    <Link href="/login/" className="action bg-brand-600 text-white hover:bg-brand-700 max-sm:w-full">
+    <Link href="/login/" className="action brand-gradient shadow-raise hover:brightness-110 max-sm:w-full">
       Start free <ArrowRight size={18} aria-hidden />
     </Link>
   );
 }
 
-const icon = "grid size-10 shrink-0 place-items-center rounded-full bg-tint text-link";
+const tile = (i: number) => `grid size-11 shrink-0 place-items-center rounded-xl text-white shadow-card ${TONE_SOLID[TONES[i % TONES.length]]}`;
 
 export default function Landing() {
   return (
     <PublicShell landing>
       {siteJsonLd().map((data) => <JsonLd key={data["@type"]} data={data} />)}
-      <section aria-labelledby="hero" className="border-b border-divider bg-surface">
+      <section aria-labelledby="hero" className="head-surface relative overflow-hidden border-b border-divider">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[5fr_6fr] lg:py-12">
           <div>
-            <p className="flex items-center gap-2 text-sm font-semibold text-link"><Workflow size={18} aria-hidden /> Legacy code review and migration planning</p>
-            <h1 id="hero" className="mt-3 max-w-xl text-[28px] leading-8 font-bold sm:text-[32px] sm:leading-9">Know what your system does, what could break and what to fix first.</h1>
+            <p className="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-sm font-semibold text-link shadow-card"><Workflow size={18} aria-hidden /> Legacy code review and migration planning</p>
+            <h1 id="hero" className="mt-3 max-w-xl text-[30px] leading-9 font-extrabold tracking-tight sm:text-[40px] sm:leading-[46px]">Know what your system does, what could break and what to fix first.</h1>
             <p className="mt-3 max-w-lg text-[17px] leading-6 text-fg-muted">
               AI Software Modernizer reads your code, requirements and infrastructure files without running them.
               It maps the architecture, ranks findings by severity with file evidence, and compares a move to AWS, Azure or Google Cloud.
@@ -65,8 +67,8 @@ export default function Landing() {
             <p className="mt-3 font-semibold">Free during launch — bring your own AI key</p>
             <div className="my-5 flex flex-wrap gap-2">
               <StartReview />
-              <Link href="/quick-scan/" className="action soft max-sm:w-full"><FileSearch size={18} aria-hidden /> Quick scan without sign-in</Link>
-              <a href="#report" className="action bg-pressed hover:brightness-95 max-sm:w-full">See what you get</a>
+              <Link href="/quick-scan/" className="action bg-surface text-link shadow-card hover:bg-hover max-sm:w-full"><FileSearch size={18} aria-hidden /> Quick scan without sign-in</Link>
+              <a href="#report" className="action text-link hover:underline max-sm:w-full">See what you get</a>
             </div>
             <ul className="grid gap-2 text-sm sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
               {["Start with a description, ZIP file or repository", "Your code is read without running it", "No cloud account needed"].map(text => (
@@ -74,13 +76,17 @@ export default function Landing() {
               ))}
             </ul>
           </div>
-          <div id="example"><ReportExample /></div>
+          <div id="example" className="relative">
+            <div aria-hidden className="hero-gradient absolute -inset-3 rotate-2 rounded-2xl opacity-90 shadow-raise sm:-inset-5" />
+            <div aria-hidden className="absolute -inset-3 -rotate-1 rounded-2xl bg-surface/40 sm:-inset-5" />
+            <div className="relative rounded-lg shadow-raise"><ReportExample /></div>
+          </div>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <section aria-label="Modernisation workflow" className="my-6 grid gap-3 sm:grid-cols-3">
-          {[[Gauge, "3-review trial", "Try the review workflow before choosing a provider"], [KeyRound, "Bring your own AI key", "You control the AI provider and its usage"], [ShieldCheck, "Read only analysis", "Source files are inspected without running your code"]].map(([Icon, title, body]) => { const I = Icon as typeof Cloud; return <div key={title as string} className="panel flex gap-3 p-4"><span className={icon}><I size={20} aria-hidden /></span><div><h2 className="font-bold">{title as string}</h2><p className="mt-0.5 text-sm text-fg-muted">{body as string}</p></div></div>; })}
+          {[[Gauge, "3-review trial", "Try the review workflow before choosing a provider"], [KeyRound, "Bring your own AI key", "You control the AI provider and its usage"], [ShieldCheck, "Read only analysis", "Source files are inspected without running your code"]].map(([Icon, title, body], i) => { const I = Icon as typeof Cloud; return <div key={title as string} className="panel flex gap-3 p-4"><span className={tile(i)}><I size={20} aria-hidden /></span><div><h2 className="font-bold">{title as string}</h2><p className="mt-0.5 text-sm text-fg-muted">{body as string}</p></div></div>; })}
         </section>
 
         <section id="how" className="py-4">
@@ -88,7 +94,7 @@ export default function Landing() {
           <ol className="panel grid divide-divider sm:grid-cols-2 sm:divide-x lg:grid-cols-4 max-sm:divide-y">
             {steps.map(({ icon: Icon, title, text }, index) => (
               <li key={title} className="p-4">
-                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-fg-muted"><span className={icon}><Icon size={20} aria-hidden /></span>Step {index + 1}</div>
+                <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-fg-muted"><span className={tile(index)}><Icon size={20} aria-hidden /></span><span className="brand-gradient rounded-full px-2 py-0.5">Step {index + 1}</span></div>
                 <h3 className="text-[17px] font-semibold">{title}</h3>
                 <p className="mt-1 text-sm text-fg-muted">{text}</p>
               </li>
@@ -100,9 +106,9 @@ export default function Landing() {
           <h2 className="text-2xl font-bold">What you get</h2>
           <p className="mt-1 text-fg-muted">Report sections depend on your sources, product stage and which checks finish.</p>
           <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {outputs.map(({ icon: Icon, title, text }) => (
+            {outputs.map(({ icon: Icon, title, text }, i) => (
               <li key={title} className="flex gap-3">
-                <span className={icon}><Icon size={20} aria-hidden /></span>
+                <span className={tile(i)}><Icon size={20} aria-hidden /></span>
                 <div><h3 className="text-[17px] font-semibold">{title}</h3>
                   <p className="text-sm text-fg-muted">{text}</p>
                 </div>
@@ -116,11 +122,11 @@ export default function Landing() {
             <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-divider text-xs text-fg-muted"><th className="p-2 font-semibold">Cloud</th><th className="p-2 font-semibold">Design focus</th><th className="p-2 font-semibold">Estimate</th></tr></thead>
               <tbody className="divide-y divide-divider">{[["AWS", "Broad managed service options"], ["Azure", "Microsoft ecosystem integration"], ["Google Cloud", "Data and container platforms"]].map(([cloud, focus]) => <tr key={cloud}><td className="whitespace-nowrap p-2 font-semibold">{cloud}</td><td className="p-2">{focus}</td><td className="p-2 text-fg-muted">Shown when verified data is available</td></tr>)}</tbody></table></div></div>
           <div className="panel p-5"><h2 className="text-xl font-bold">Languages and frameworks</h2><p className="mt-1 text-sm text-fg-muted">Static checks cover common application stacks.</p>
-            <ul className="mt-4 flex flex-wrap gap-2">{["TypeScript", "Python", "Java", "Go", "PHP", "Ruby", "Docker", "Kubernetes", "Terraform"].map((item) => <li key={item} className="rounded-md bg-pressed px-2.5 py-1 text-sm font-semibold">{item}</li>)}</ul></div>
+            <ul className="mt-4 flex flex-wrap gap-2">{["TypeScript", "Python", "Java", "Go", "PHP", "Ruby", "Docker", "Kubernetes", "Terraform"].map((item, i) => <li key={item} className={`rounded-full px-3 py-1 text-sm font-semibold ${TONE_CHIP[TONES[i % TONES.length]]}`}>{item}</li>)}</ul></div>
         </section>
 
         <section className="my-6"><div className="mb-3 flex items-end justify-between gap-2"><h2 className="text-2xl font-bold">Guides for the work ahead</h2><Link href="/guides/" className="font-semibold text-link hover:underline">All guides</Link></div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{GUIDES.slice(0, 4).map((guide) => <Link key={guide.slug} href={guide.path} className="panel p-4 hover:bg-hover"><span className="rounded bg-pressed px-1.5 py-0.5 text-xs font-semibold text-fg">{guide.category}</span><h3 className="mt-2 text-[17px] font-bold">{guide.headline}</h3><p className="mt-1 text-sm text-fg-muted">{guide.summary}</p></Link>)}</div></section>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{GUIDES.slice(0, 4).map((guide) => <GuideCard key={guide.slug} guide={guide} compact />)}</div></section>
 
         <section id="integrations" className="py-4">
           <h2 className="text-2xl font-bold">Inputs and integrations</h2>

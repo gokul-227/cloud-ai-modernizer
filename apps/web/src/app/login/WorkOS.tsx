@@ -6,6 +6,7 @@ import { track } from "@/lib/analytics";
 import { attributionHeader, clearAttribution } from "@/lib/attribution";
 
 const base = "/api/v1/auth/workos/";
+const PROVIDERS_KEY = "acf.auth-providers";
 const LABELS: Record<string, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
 const request = <T,>(path: string, body: unknown, headers?: Record<string, string>) =>
   api<T>(base + path, { body, org: false, ...(headers && Object.keys(headers).length ? { headers } : {}) });
@@ -51,6 +52,14 @@ function ProviderMark({ id }: { id: string }) {
   </svg>;
 }
 
+/** Button-shaped placeholders while the provider list arrives, so the form does not jump. */
+export function ChoicesPlaceholder({ rows = 2 }: { rows?: number }) {
+  return <div role="status" aria-label="Loading sign-in options" className="space-y-3">
+    {Array.from({ length: rows }, (_, i) => <div key={i} aria-hidden className="h-11 animate-pulse rounded-md bg-pressed motion-reduce:animate-none" />)}
+    <p aria-hidden className="text-center text-fg-muted">or use your email</p>
+  </div>;
+}
+
 export default function WorkOS() {
   const [email, setEmail] = useState("");
   const [digits, setDigits] = useState<string[] | null>(null);
@@ -62,8 +71,14 @@ export default function WorkOS() {
   const [providers, setProviders] = useState<string[] | null>(null);
 
   useEffect(() => {
+    // Show the remembered choices at once, then the live list from the server.
+    try { const known = localStorage.getItem(PROVIDERS_KEY); if (known !== null) queueMicrotask(() => setProviders(p => p ?? known.split(",").filter(id => id in LABELS))); } catch { /* storage may be blocked */ }
     api<{ providers: string[] }>(base + "config", { org: false })
-      .then(c => setProviders(Object.keys(LABELS).filter(id => c.providers.includes(id)))).catch(() => setProviders([]));
+      .then(c => {
+        const list = Object.keys(LABELS).filter(id => c.providers.includes(id));
+        try { localStorage.setItem(PROVIDERS_KEY, list.join(",")); } catch { /* storage may be blocked */ }
+        setProviders(list);
+      }).catch(() => setProviders(p => p ?? []));
   }, []);
 
   useEffect(() => {
@@ -133,7 +148,7 @@ export default function WorkOS() {
   }}>
     <ErrorNotice error={error} />
     {!digits ? <>
-      {providers === null ? <p role="status">Loading sign-in options…</p> : providers.length > 0 && <>
+      {providers === null ? <ChoicesPlaceholder /> : providers.length > 0 && <>
         {providers.map(id =>
           <Button key={id} type="button" className="w-full h-11" variant="secondary"
             disabled={busy || !!opening} loading={opening === id}
@@ -182,7 +197,7 @@ export default function WorkOS() {
     {!digits && <>
       <div className="space-y-2 border-t border-divider pt-4 text-center">
         <p className="text-xs text-fg-muted">New here? Enter your email above to receive a verification code.</p>
-        <button type="submit" className="action bg-[#247c21] text-white hover:bg-[#1e691c]" disabled={busy || !!opening}>Create new account</button>
+        <button type="submit" className="action soft hover:brightness-95 dark:hover:brightness-125" disabled={busy || !!opening}>Create new account</button>
       </div>
     </>}
     <p className="text-xs text-slate-500">By continuing, you agree to our <a className="text-link underline" href="/terms/">Terms</a> and acknowledge our <a className="text-link underline" href="/privacy/">Privacy notice</a>.</p>

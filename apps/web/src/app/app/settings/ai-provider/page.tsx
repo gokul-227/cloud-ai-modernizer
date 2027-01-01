@@ -166,20 +166,20 @@ export default function AIProviders() {
   const description = "Use your own AI key for reviews. Add up to three providers; they are tried in order.";
   if (blocked) return (
     <>
-      <PageHeader crumbs={CRUMBS} title="AI provider" description="The AI service that reads your code during a review." />
+      <PageHeader scene="ai" crumbs={CRUMBS} title="AI provider" description="The AI service that reads your code during a review." />
       <NoAccess title="AI providers are managed by owners and admins" permission="org:update">Reviews still use the provider they have set up.</NoAccess>
     </>
   );
   if (!list.data) return (
     <>
-      <PageHeader crumbs={CRUMBS} title="AI provider" description={description} />
+      <PageHeader scene="ai" crumbs={CRUMBS} title="AI provider" description={description} />
       {list.isLoading ? <Loading /> : <ErrorNotice error={list.error} onRetry={() => list.refetch()} />}
     </>
   );
   const { items, platform_fallback } = list.data;
   return (
     <>
-      <PageHeader crumbs={CRUMBS} title="AI provider" description={description}
+      <PageHeader scene="ai" crumbs={CRUMBS} title="AI provider" description={description}
         actions={<Link href="/app/get-started/" className="action soft">Start a review</Link>} />
       <section className="panel mb-3 px-4 py-3" aria-label="AI provider overview">
         <div>
