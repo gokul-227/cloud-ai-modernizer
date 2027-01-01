@@ -54,3 +54,31 @@ it("lines up the general settings fields from the top", async () => {
   expect(form.className).toContain("items-start");
   expect(form.className).not.toContain("items-end");
 });
+
+it("explains why the only owner cannot leave and disables the button", async () => {
+  const { session } = await import("@/lib/api");
+  session.setToken("t"); session.setOrg("org-1");
+  const owner = (id: string, role_key: string) => ({ user_id: id, display_name: id, email: `${id}@example.org`, role_key, role_name: role_key });
+  let members = [owner("me", "org_owner"), owner("dev", "developer")];
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/api/v1/me")) return Response.json({ display_name: "me", email: "me@example.org", memberships: [{ organization: { id: "org-1", name: "Northwind" }, role_key: "org_owner", role_name: "Owner" }] });
+    if (url.includes("/organizations/current")) return Response.json({ id: "org-1", name: "Northwind", slug: "northwind", created_at: "2026-01-01T00:00:00Z" });
+    if (url.includes("/members")) return Response.json(members);
+    if (url.includes("/workspaces") || url.includes("/projects")) return Response.json({ items: [], next_cursor: null });
+    if (url.includes("/audit-events")) return Response.json({ items: [] });
+    return Response.json([]);
+  });
+  const view = render(<Providers><Settings /></Providers>);
+  expect((await screen.findByText(/You are the only owner/)).id).toBe("leave-sole-owner");
+  const leave = screen.getByRole("button", { name: "Leave organization" }) as HTMLButtonElement;
+  expect(leave.disabled).toBe(true);
+  expect(leave.getAttribute("aria-describedby")).toBe("leave-sole-owner");
+  view.unmount(); cleanup();
+  members = [owner("me", "org_owner"), owner("other", "org_owner")];
+  render(<Providers><Settings /></Providers>);
+  await screen.findByText("2 people");
+  expect((screen.getByRole("button", { name: "Leave organization" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(screen.queryByText(/You are the only owner/)).toBeNull();
+  localStorage.clear();
+});

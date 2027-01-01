@@ -6,7 +6,7 @@ import { chooseOrganization } from "@/lib/organization";
 import clsx from "clsx";
 import {
   Activity, Building2, ChevronDown, CircleHelp, ClipboardList, FileSearch, Folder, FolderPlus, Gauge, House, KeyRound, LogOut, Menu as MenuIcon,
-  Grid3X3, Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, UserRound, Users, type LucideIcon,
+  Grid3X3, MessageSquare, Moon, PauseCircle, Plug, Plus, Search, Settings, ShieldCheck, Sparkles, UserPlus, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -31,7 +31,7 @@ const isAccountPage = (path: string | null) => !!path && path.replace(/\/?$/, "/
 const RECENT_KEY = "acf.recent-search";
 const icons: Record<string, LucideIcon> = {
   "/app/dashboard/": House, "/app/get-started/": Sparkles, "/app/projects/": Folder, "/app/reviews/": FileSearch,
-  "/app/integrations/": Plug, "/app/link-slack/": Plug, "/app/workspaces/": Building2, "/app/members/": Users,
+  "/app/integrations/": Plug, "/app/link-slack/": MessageSquare, "/app/workspaces/": Building2, "/app/members/": Users,
   "/app/api-keys/": KeyRound, "/app/audit/": ClipboardList, "/app/settings/": Settings, "/app/settings/ai-provider/": Sparkles,
   "/app/settings/usage/": Activity, "/app/settings/plan/": Gauge, "/app/settings/account/": UserRound,
 };

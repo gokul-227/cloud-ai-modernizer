@@ -66,6 +66,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
   const projects = useRecentProjects();
   const access = useAccess();
   const canEdit = access.can("org:update");
+  const soleOwner = membership?.role_key === "org_owner" && members.data?.filter((m) => m.role_key === "org_owner").length === 1;
   const shortcuts = [
     { href: "/app/members/", icon: Users, tone: "slate" as Tone, title: "People and roles", text: access.can("members:manage") ? "Invite members and manage access" : "See who can access this organization" },
     ["org_owner", "org_admin"].includes(membership?.role_key ?? "") && { href: "/app/settings/ai-provider/", icon: Sparkles, tone: "slate" as Tone, title: "AI provider", text: "Add your own AI key and set the order" },
@@ -148,7 +149,8 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
           </p>
           <div className="mt-4">
             <Dialog title="Leave organization?" trigger={open =>
-              <Button variant="danger" loading={leave.isPending} onClick={open}>Leave organization</Button>
+              <Button variant="danger" loading={leave.isPending} onClick={open} disabled={soleOwner}
+                aria-describedby={soleOwner ? "leave-sole-owner" : undefined}>Leave organization</Button>
             }>
               {close => <>
                 <p>You will lose access to {current.name} immediately.</p>
@@ -159,6 +161,7 @@ function SettingsForm({ org: current, onGone }: { org: Org; onGone: () => void }
               </>}
             </Dialog>
           </div>
+          {soleOwner && <p id="leave-sole-owner" className="mt-3 text-sm text-fg-muted">You are the only owner. <Link className="font-semibold text-link hover:underline" href="/app/members/">Make another member an owner</Link> first, or delete the organization.</p>}
           {leave.error ? (
             <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">
               {leaveErrorMessage(leave.error)}
