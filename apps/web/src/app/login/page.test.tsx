@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { BRAND } from "@/components/Brand";
 import { api } from "@/lib/api";
@@ -70,11 +70,15 @@ it("offers email codes with six code boxes without local credentials", async () 
   expect((boxes[0] as HTMLInputElement).value).toBe("");
   expect(screen.getByText(/Resend in/).hasAttribute("disabled")).toBe(true);
   vi.mocked(api).mockRejectedValueOnce(new Error("Please try again."));
-  fireEvent.change(boxes[0], { target: { value: "123456" } });
+  fireEvent.paste(boxes[0], { clipboardData: { getData: () => "123 456" } });
   fireEvent.click(screen.getByText("Verify code"));
   expect((await screen.findByRole("alert")).textContent).toContain("Please try again.");
   expect(api).toHaveBeenLastCalledWith("/api/v1/auth/workos/magic-auth/verify",
     { org: false, body: { email: "test@example.org", code: "123456" } });
+  fireEvent.click(screen.getByText("Change email"));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Email")));
+  expect((document.activeElement as HTMLInputElement).value).toBe("test@example.org");
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 it("rejects an OAuth redirect without matching browser state and clears the URL", async () => {

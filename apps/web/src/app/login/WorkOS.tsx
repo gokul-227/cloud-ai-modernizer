@@ -150,23 +150,32 @@ export default function WorkOS() {
           </Button>)}
         <p className="text-center text-fg-muted">or use your email</p>
       </>}
-      <Field label="Email"><Input autoComplete="email" type="email" required disabled={busy}
+      <Field label="Email"><Input name="email" autoComplete="email" type="email" required disabled={busy}
         value={email} onChange={event => setEmail(event.target.value)} /></Field>
     </> : <>
-      <p role="status">Enter the code sent to <strong>{email}</strong>.</p>
+      <p role="status">Enter the code sent to <strong className="wrap-anywhere">{email}</strong>.</p>
       <fieldset className="grid grid-cols-6 gap-1">
         <legend className="sr-only">Six-digit email code</legend>
         {digits.map((digit, i) => <input key={i} ref={node => { if (node) boxes.current[i] = node; }}
           aria-label={`Digit ${i + 1}`} inputMode="numeric" required pattern="[0-9]" value={digit}
           className="h-11 min-w-0 rounded-md bg-slate-50 text-center text-xl dark:bg-slate-800"
           autoComplete={i === 0 ? "one-time-code" : "off"} onFocus={e => e.target.select()}
-          onPaste={e => { e.preventDefault(); enter(i, e.clipboardData.getData("text").trim()); }}
+          onPaste={e => { e.preventDefault(); enter(i, e.clipboardData.getData("text").replace(/\s/g, "")); }}
           onChange={e => enter(i, e.target.value)}
           onKeyDown={e => { if (e.key === "Backspace" && !digit) boxes.current[i - 1]?.focus(); }} />)}
       </fieldset>
       <div className="flex flex-wrap justify-between">
         <Button type="button" variant="ghost" disabled={busy || !!wait} onClick={send}>{wait ? `Resend in ${wait}s` : "Resend code"}</Button>
-        <Button type="button" variant="ghost" disabled={busy} onClick={() => { setDigits(null); setError(null); }}>Change email</Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={event => {
+          const form = event.currentTarget.form;
+          setDigits(null);
+          setError(null);
+          requestAnimationFrame(() => {
+            const input = form?.querySelector<HTMLInputElement>('input[name="email"]');
+            input?.focus();
+            input?.select();
+          });
+        }}>Change email</Button>
       </div>
     </>}
     <Button className="w-full" type="submit" disabled={!!opening} loading={busy && !opening}>{digits ? "Verify code" : "Send code"}</Button>
