@@ -97,7 +97,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
 
   // Share: a read-only link opens without signing in.
   await page.getByRole("button", { name: "Create share link" }).click();
-  const link = await page.getByLabel("Share link").inputValue();
+  const link = await page.getByRole("textbox", { name: "Share link", exact: true }).inputValue();
   expect(link).toMatch(/^https?:\/\//);
   const visitor = await browser.newContext();
   const shared = await visitor.newPage();
