@@ -134,3 +134,12 @@ it("filters staff navigation without searching records", async () => {
   expect(screen.getByText("No matching sections")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Platform audit" })).toBeNull();
 });
+
+it("gives phone tabs short visible names that fit, keeping full accessible names", async () => {
+  open("usage",{ items:[] });
+  const tabs = await screen.findByRole("navigation",{name:"Quick links"});
+  const names = [...tabs.querySelectorAll("a")].map(a => [a.getAttribute("aria-label"), a.textContent]);
+  expect(names).toEqual([["Overview","Overview"],["Organizations","Orgs"],["Users","Users"],["Review jobs","Jobs"]]);
+  expect(tabs.querySelector("[class*='text-[11px]']")).toBeNull();
+  expect(screen.getByRole("button",{name:"All sections"}).textContent).toBe("Menu");
+});

@@ -23,6 +23,8 @@ const prompts: Record<string, string> = {
   organizations: "Organization name or ID", users: "Exact email or user ID", usage: "Organization name or ID",
   audit: "Action, actor ID or target", operators: "Staff role or user ID",
 };
+/** Shorter names under the phone tab icons, so each fits a fifth of a 320px screen; the full name stays the accessible name. */
+const TAB_LABEL: Record<string, string> = { organizations: "Orgs", jobs: "Jobs" };
 const labels: Record<string, string> = {
   name: "Name", email: "Email", action: "Action", organizations: "Organizations", failures_24h: "Failures in 24 hours", failures_30d: "Failures in 30 days",
   duration_seconds: "Duration", id: "ID", last_activity: "Last activity", disabled_at: "Staff access",
@@ -264,7 +266,7 @@ export default function StaffPage() {
     return <a key={key} href={"#"+key} aria-label={label} title={label} onClick={close} aria-current={key===view ? "page" : undefined}
       className={rail ? "flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 font-semibold hover:bg-hover aria-[current=page]:bg-tint aria-[current=page]:text-link" :
         "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-fg-muted aria-[current=page]:text-link"}>
-      <span className={rail ? "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white" : "grid place-items-center"}><Icon size={rail ? 18 : 22} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
+      <span className={rail ? "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white" : "grid place-items-center"}><Icon size={rail ? 18 : 22} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-micro font-semibold">{TAB_LABEL[key] ?? label}</span>}
     </a>;
   };
   const matches = groups.map(([group, keys]) => ({
@@ -324,7 +326,7 @@ export default function StaffPage() {
     </div>
     <nav aria-label="Quick links" className="fixed inset-x-0 bottom-0 z-30 flex bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_2px_rgba(0,0,0,.15)] lg:hidden">
       {quick.map(key => link(key, false))}
-      <Dialog title="Staff" trigger={open => <button className={"flex h-14 flex-1 items-center justify-center " + (quick.includes(view) ? "text-fg-muted" : "text-link")} aria-label="All sections" onClick={open}><Menu /></button>}>
+      <Dialog title="Staff" trigger={open => <button className={"flex h-14 flex-1 items-center justify-center " + (quick.includes(view) ? "text-fg-muted" : "text-link")} aria-label="All sections" onClick={open}><span className="flex flex-col items-center gap-0.5"><Menu size={22} aria-hidden /><span aria-hidden className="text-micro font-semibold">Menu</span></span></button>}>
         {close => rail(close)}
       </Dialog>
     </nav>
