@@ -150,7 +150,7 @@ export default function Dashboard() {
     : failed ? `${failed} ${failed === 1 ? "review" : "reviews"} did not finish`
     : running ? `${running} ${running === 1 ? "review is" : "reviews are"} running`
     : summary.data && !summary.data.total ? "Start with your first review"
-    : summary.data ? "All clear today" : "Loading your day";
+    : summary.data ? (Object.values(summary.data.findings ?? {}).some((n) => Number(n) > 0) ? "Nothing urgent today" : "All clear today") : "Loading your day";
   const connected = integrations.data?.filter((i) => i.status === "active") ?? [];
   const setup = firstRunChecklist({
     projects: projects.data?.items.length ?? 0,

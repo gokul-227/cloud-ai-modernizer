@@ -13,11 +13,10 @@
 :root:root .db-actions .db-soft { color: #2a0f05; background: rgb(255 255 255 / .85); }
 :root:root.dark .db-actions .db-soft { color: #fff3ec; background: rgb(255 255 255 / .12); }
 .db-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.db-stat { display: flex; align-items: center; gap: 12px; min-width: 0; height: 100%; padding: 16px; border-radius: 24px; background: rgb(255 255 255 / .82); color: #2a0f05; }
-.dark .db-stat { background: rgb(0 0 0 / .3); color: #fff3ec; }
+/* Tile colours come from the shared [data-stat] fills; text stays white on them. */
+.db-stat { display: flex; align-items: center; gap: 12px; min-width: 0; height: 100%; }
 .db-stat-value { font-size: 2rem; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-.db-stat-label { font-size: .9375rem; color: #5b3a2c; overflow-wrap: anywhere; }
-.dark .db-stat-label { color: #f2d5c8; }
+.db-stat-label { font-size: .9375rem; color: #ffece2; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .db-hero { grid-template-columns: 1fr; } .db-actions .action { flex: 1; } }
 
 .db-new > h2, .db-needs > h2 { margin: 4px 4px 12px; font-size: clamp(1.625rem, 2vw, 1.75rem); line-height: 1.14; letter-spacing: -.03em; font-weight: 800; }
