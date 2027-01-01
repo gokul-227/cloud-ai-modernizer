@@ -4,9 +4,10 @@ import { PublicShell } from "@/components/public/PublicShell";
 
 export type Step = [LucideIcon, string, string];
 
-export function Setup({ title, children, signedOut = false, invite = false, create = false, steps: given, active: current }: {
+export function Setup({ title, children, onSignIn, signedOut = false, invite = false, create = false, steps: given, active: current }: {
   title: string;
   children: ReactNode;
+  onSignIn?: () => void;
   signedOut?: boolean;
   invite?: boolean;
   create?: boolean;
@@ -25,7 +26,7 @@ export function Setup({ title, children, signedOut = false, invite = false, crea
   ];
 
   return (
-    <PublicShell account={!signedOut} compact>
+    <PublicShell onSignIn={onSignIn} account={!signedOut} compact>
       <div className="mx-auto grid max-w-5xl items-start gap-5 px-3 py-6 sm:px-6 md:grid-cols-[320px_1fr] md:gap-6 md:py-10">
         <aside aria-label="Account setup" className="panel overflow-hidden">
           <div className="hidden border-b border-divider p-4 md:block">

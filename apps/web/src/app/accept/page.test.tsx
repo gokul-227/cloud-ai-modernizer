@@ -74,3 +74,14 @@ it("renders the same markup on the server whether or not the browser is signed i
   session.setToken(crypto.randomUUID());
   expect(renderToString(<Providers><AcceptPage /></Providers>)).toBe(signedOut);
 });
+
+it("returns to the invitation after using the header sign-in link", async () => {
+  const token = crypto.randomUUID();
+  history.replaceState(null, "", "/accept/#token=" + token);
+  render(<Providers><AcceptPage /></Providers>);
+  const link = document.querySelector("header a[href^='/login']")!;
+  expect(link.textContent).toBe("Sign in");
+  link.addEventListener("click", event => event.preventDefault());
+  fireEvent.click(link);
+  expect(takeInvitation()).toBe("/accept/#token=" + token);
+});

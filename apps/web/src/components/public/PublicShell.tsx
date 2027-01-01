@@ -109,6 +109,7 @@ export function PublicShell({
   landing = false,
   currentPath,
   account = false,
+  onSignIn,
   compact = false,
 }: {
   children: ReactNode;
@@ -116,6 +117,7 @@ export function PublicShell({
   compact?: boolean;
   /** Set on account setup pages, where the visitor is already signed in. */
   account?: boolean;
+  onSignIn?: () => void;
   landing?: boolean;
   currentPath?: string;
 }) {
@@ -169,9 +171,9 @@ export function PublicShell({
             </Dialog>
             <span className="max-sm:hidden">{themeButton}</span>
             {account ? <SignOut /> : <>
-              <Link href="/login/" className="hidden h-9 items-center rounded-md px-3 font-semibold text-link hover:bg-hover lg:flex">Sign in</Link>
-              <Link href="/login/" className="action hidden bg-brand-600 text-white hover:bg-brand-700 lg:inline-flex">Start free</Link>
-              <Link href="/login/" aria-label="Start free" className="action bg-brand-600 px-3 text-white lg:hidden">Start free</Link>
+              <Link href="/login/" onClick={onSignIn} className="hidden h-9 items-center rounded-md px-3 font-semibold text-link hover:bg-hover lg:flex">Sign in</Link>
+              <Link href="/login/" onClick={onSignIn} className="action hidden bg-brand-600 text-white hover:bg-brand-700 lg:inline-flex">Start free</Link>
+              <Link href="/login/" onClick={onSignIn} aria-label="Start free" className="action bg-brand-600 px-3 text-white lg:hidden">Start free</Link>
             </>}
             <Dialog title="Menu" trigger={(open) => (
               <button type="button" className="round-control lg:hidden" aria-label="Open menu" onClick={open}><Menu size={20} /></button>
@@ -184,7 +186,7 @@ export function PublicShell({
                       <span className="grid size-9 place-items-center rounded-full bg-pressed"><Icon size={18} aria-hidden /></span>{label}
                     </Link>
                   ))}
-                  {!account && <Link href="/login/" onClick={close} className="flex min-h-11 items-center gap-3 rounded-lg px-2 font-semibold hover:bg-hover"><span className="grid size-9 place-items-center rounded-full bg-pressed"><LogIn size={18} aria-hidden /></span>Sign in</Link>}
+                  {!account && <Link href="/login/" onClick={() => { onSignIn?.(); close(); }} className="flex min-h-11 items-center gap-3 rounded-lg px-2 font-semibold hover:bg-hover"><span className="grid size-9 place-items-center rounded-full bg-pressed"><LogIn size={18} aria-hidden /></span>Sign in</Link>}
                   <div className="pt-2 sm:hidden">{themeButton}</div>
                 </nav>
               )}
@@ -208,7 +210,7 @@ export function PublicShell({
         </div>
       </footer> :
       <footer className="mt-8 border-t border-divider bg-surface px-4 py-8 text-xs sm:px-6">
-        {!account && <div className="mx-auto mb-7 max-w-[1232px] rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
+        {!account && <div className="mx-auto mb-7 max-w-[1232px] rounded-lg bg-app p-5 sm:flex sm:items-center sm:justify-between"><div><p className="text-[17px] font-bold text-fg">Modernize with evidence, not guesswork.</p><p className="mt-1 text-sm text-fg-muted">Free during launch. Bring your own AI key or start with the 3-review trial.</p></div><Link href="/login/" onClick={onSignIn} className="action mt-3 bg-brand-600 text-white hover:bg-brand-700 sm:mt-0">Start free <ArrowRight size={16}/></Link></div>}
         <div className="mx-auto grid max-w-[1232px] grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
           <div>
             <p className="font-bold text-fg">Product</p>
@@ -270,7 +272,7 @@ export function PublicShell({
               <li><a href="/.well-known/security.txt" className="hover:underline">security.txt</a></li>
               <li><a href={STATUS_URL} className="hover:underline" rel="noopener">Service status</a></li>
               {!account && <li>
-                <Link href="/login/" className="hover:underline">Workspace sign-in</Link>
+                <Link href="/login/" onClick={onSignIn} className="hover:underline">Workspace sign-in</Link>
               </li>}
               <li>
                 <a href={`mailto:${CONTACT_EMAIL}`} className="hover:underline">

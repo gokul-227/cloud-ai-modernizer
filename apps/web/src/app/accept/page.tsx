@@ -51,7 +51,7 @@ function Accept() {
     }
   };
   return (
-    <Setup title="Join organization" invite signedOut={signedOut}>
+    <Setup title="Join organization" invite signedOut={signedOut} onSignIn={token ? () => rememberInvitation(token) : undefined}>
       <div className="flex items-start gap-3">
         <span className="soft grid size-10 shrink-0 place-items-center rounded-full">
           <MailOpen size={20} aria-hidden />
