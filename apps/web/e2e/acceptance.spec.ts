@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { cspViolations } from "./csp";
 import { zip } from "./zip";
 
 // ASM-F-110: sign in (dev auth) → organization → project → upload a code archive → review → findings →
@@ -48,6 +49,7 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   const stamp = Date.now().toString(36);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  const violations = cspViolations(page);
 
   // Sign in with the development flow.
   await page.goto("/login/");
@@ -129,4 +131,5 @@ test("acceptance: sign in to migration plan", async ({ page, browser }) => {
   expect((await triage.json()).status).toBe("dismissed");
 
   expect(errors).toEqual([]);
+  expect(violations).toEqual([]);
 });

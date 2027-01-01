@@ -35,7 +35,7 @@ curl -fs "http://127.0.0.1:${API_PORT}/health/ready" >/dev/null || { echo "API d
 if [ "${E2E_SKIP_BUILD:-}" != 1 ]; then
   (cd "$WEB" && NEXT_PUBLIC_API_URL="http://127.0.0.1:${API_PORT}" npm run build)
 fi
-node "$HERE/serve.mjs" "$WEB/out" "$WEB_PORT" > "$LOGS/web.log" 2>&1 &
+E2E_API_ORIGIN="http://127.0.0.1:${API_PORT}" node "$HERE/serve.mjs" "$WEB/out" "$WEB_PORT" > "$LOGS/web.log" 2>&1 &
 pids+=($!)
 sleep 1
 (cd "$WEB" && E2E_WEB_URL="http://127.0.0.1:${WEB_PORT}" npx playwright test "$@")

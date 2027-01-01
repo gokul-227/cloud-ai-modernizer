@@ -73,3 +73,16 @@ curl -sI https://ai-software-modernizer.com/health/ready | grep -i -E 'cache-con
 
 The second request for `/pricing/` should show `cf-cache-status: HIT`; `/app/` and the API must show
 `BYPASS` or `DYNAMIC` and `no-store`.
+
+## Content-Security-Policy for scripts
+
+Pages allow no inline script except the ones they were built with: `npm run build` runs
+`apps/web/scripts/csp-hashes.mjs`, which hashes every inline script in each exported page and writes
+`apps/web/csp/pages.caddy` (copied into the Caddy image as `/etc/caddy/csp/`). Caddy looks the page up and
+sends `script-src 'self' https://static.cloudflareinsights.com 'sha256-…'` for it; pages without an
+entry get no inline scripts at all. There is no `'unsafe-inline'` for scripts.
+
+Keep these Cloudflare features **off** for the zone, because they rewrite or add inline scripts after the
+build and the browser would block them: Rocket Loader, Auto Minify (HTML/JS), Zaraz, and any HTML
+injection other than Web Analytics (its beacon is an external script from the allowed host).
+The browser suite (`apps/web/e2e/run.sh`) serves the same policy and fails on any violation.
