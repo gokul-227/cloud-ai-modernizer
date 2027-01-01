@@ -186,7 +186,7 @@ function Records({ view, actor, initial }: { view: string; actor: Actor; initial
         event.preventDefault();
         if (!jobs) {setPage(1); setQ(term.trim());}
       }}>
-        <Input type="search" value={term} aria-label={prompt} placeholder={prompt} maxLength={320}
+        <Input type="search" className="rounded-full! bg-field!" value={term} aria-label={prompt} placeholder={prompt} maxLength={320}
           onChange={event => {
             setTerm(event.target.value);
             if (!jobs && !event.target.value) {setPage(1); setQ("");}
@@ -196,7 +196,7 @@ function Records({ view, actor, initial }: { view: string; actor: Actor; initial
       <div className="flex flex-wrap items-center gap-1">
         <span className="mr-1 text-xs text-slate-500">{jobs ? "Job status" : "On this page"}</span>
         {["",...options[view]].map(value => <button key={value} aria-pressed={(jobs ? q : choice) === value}
-          className="action bg-slate-100 aria-pressed:soft dark:bg-slate-800"
+          className="action rounded-full! bg-pressed aria-pressed:soft"
           onClick={() => {if (jobs) {setPage(1); setQ(value);} else setChoice(value);}}>{sentence(value || "All")}</button>)}
       </div>
     </div>}
@@ -239,6 +239,7 @@ function toggleTheme() {
 }
 
 export default function StaffPage() {
+  const [sectionQuery, setSectionQuery] = useState("");
   const [lookup, setLookup] = useState({ search: "", revision: 0 });
   const cache = useQueryClient();
   const hash = useSyncExternalStore(subscribe, () => location.hash.slice(1), () => "");
@@ -266,13 +267,20 @@ export default function StaffPage() {
       <span className={rail ? "grid size-9 shrink-0 place-items-center rounded-full bg-pressed text-fg [[aria-current=page]_&]:bg-brand-600 [[aria-current=page]_&]:text-white" : "grid place-items-center"}><Icon size={rail ? 18 : 22} aria-hidden /></span>{rail ? label : <span aria-hidden className="max-w-full truncate px-1 text-[11px] font-semibold leading-4">{label}</span>}
     </a>;
   };
+  const matches = groups.map(([group, keys]) => ({
+    group,
+    keys: keys.filter(key => (group + " " + entry(key)[1]).toLowerCase().includes(sectionQuery.trim().toLowerCase())),
+  })).filter(group => group.keys.length);
   const rail = (close?: () => void) => <nav aria-label={close ? "All sections" : "Staff sections"} className="space-y-3">
-    {groups.map(([group, keys]) => <div key={group || "top"}>{group && <h2 className="mb-1 px-2 text-xs font-semibold text-fg-muted">{group}</h2>}{keys.map(key => link(key, true, close))}</div>)}
+    <Input type="search" className="rounded-full! bg-field!" aria-label="Search staff sections"
+      placeholder="Search staff sections" value={sectionQuery} onChange={event => setSectionQuery(event.target.value)} />
+    {!matches.length && <p role="status" className="p-2 text-fg-muted">No matching sections</p>}
+    {matches.map(({ group, keys }) => <div key={group || "top"}>{group && <h2 className="mb-1 px-2 text-xs font-semibold text-fg-muted">{group}</h2>}{keys.map(key => link(key, true, close))}</div>)}
     <p className="border-t border-divider px-2 pt-3 text-xs text-fg-muted">Billing is switched off during launch</p>
   </nav>;
   const quick = ["overview", "organizations", "users", "jobs"];
   return <>
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-surface px-3 shadow-card">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 bg-surface px-2 shadow-[0_2px_4px_rgba(0,0,0,.1)] sm:px-4">
       <Link href="/app/dashboard/" aria-label="Back to AI Software Modernizer" className="max-xl:[&_span]:text-[0px] max-xl:[&_span]:gap-0"><Brand /></Link>
       <strong className="whitespace-nowrap rounded-md bg-tint px-2 py-1 text-sm text-link max-sm:hidden">Staff console</strong><strong className="rounded-md bg-tint px-2 py-1 text-sm text-link sm:hidden">Staff</strong>
       <Dialog title="Find a user" trigger={open => <button onClick={open} aria-label="Find a user" className="round-control"><Search size={20} /></button>}>
@@ -301,7 +309,7 @@ export default function StaffPage() {
       <button onClick={toggleTheme} aria-label="Toggle colour theme" className="round-control"><Moon size={20} className="dark:hidden" /><Sun size={20} className="hidden dark:block" /></button>
     </header>
     <div className="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5 pb-[calc(6rem+env(safe-area-inset-bottom))]">
-      <aside className="sticky top-[4.75rem] hidden h-[calc(100dvh-6rem)] w-[280px] shrink-0 overflow-auto lg:block">{rail()}</aside>
+      <aside className="sticky top-[4.75rem] hidden h-[calc(100dvh-6rem)] w-[320px] shrink-0 overflow-auto rounded-lg bg-surface p-2 shadow-card lg:block">{rail()}</aside>
       <main className="flex min-h-[calc(100dvh-6rem)] flex-1 flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div><p className="text-xs font-semibold text-fg-muted">Platform operations</p><h1 className="text-2xl font-bold">{title}</h1>

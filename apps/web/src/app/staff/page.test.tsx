@@ -124,3 +124,13 @@ it("shows this week's funnel counts next to last week's", async () => {
   expect(screen.getByText("Reviews started").parentElement!.textContent).toContain("Last week: 0");
   expect(screen.getByText(/Week starting 2026-12-21/)).toBeTruthy();
 });
+
+it("filters staff navigation without searching records", async () => {
+  open("users", { items: [], more: false });
+  const input = await screen.findByLabelText("Search staff sections");
+  fireEvent.change(input, { target: { value: "platform" } });
+  expect(screen.getByRole("link", { name: "Platform audit" })).toBeTruthy();
+  fireEvent.change(input, { target: { value: "no section matches" } });
+  expect(screen.getByText("No matching sections")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Platform audit" })).toBeNull();
+});
