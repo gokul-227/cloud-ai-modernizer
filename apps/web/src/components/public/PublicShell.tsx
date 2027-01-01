@@ -9,7 +9,7 @@ import { session } from "@/lib/api";
 import { GUIDES } from "@/lib/guides";
 import { LANDING_INTEGRATIONS } from "@/lib/landing";
 import { PRODUCT_CAPABILITIES } from "@/lib/productPages";
-import { CONTACT_EMAIL, STATUS_URL } from "@/lib/publicPages";
+import { CONTACT_EMAIL, LINKEDIN_URL, STATUS_URL } from "@/lib/publicPages";
 
 const primaryNav = [
   { href: "/", label: "Home", icon: House },
@@ -284,7 +284,7 @@ export function PublicShell({
             </ul>
           </div>
         </div>
-        <p className="mx-auto mt-8 max-w-[1232px] border-t border-divider pt-4 text-fg-muted">© {process.env.NEXT_PUBLIC_BUILD_YEAR} {BRAND}</p>
+        <p className="mx-auto mt-8 max-w-[1232px] border-t border-divider pt-4 text-fg-muted">© {process.env.NEXT_PUBLIC_BUILD_YEAR} {BRAND} · <a href={LINKEDIN_URL} target="_blank" rel="noopener" className="text-link hover:underline">LinkedIn<span className="sr-only"> (opens in a new tab)</span></a></p>
       </footer>}
     </div>
   );
